@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "statcensus"
+version = "0.1.0.dev0"
+description = "A living, certified census of the distribution and special functions statistical code depends on: how many digits each library gets right, per release, precision and device."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+authors = [{ name = "statcensus contributors" }]
+# The core needs Arb (python-flint) and nothing else. Target libraries are never imported
+# here: each runs in its own locked environment under envs/ and writes a results file.
+dependencies = ["python-flint==0.8.0", "mpmath==1.3.0"]
+
+[project.scripts]
+statcensus = "statcensus.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    # Reference implementations for the statcensus.stats tests only.
+    "statsmodels>=0.14.5",
+    "scipy>=1.16",
+    "numpy>=2.0",
+]
+
+[tool.uv]
+# Lock only releases at least a week old; move this date deliberately.
+exclude-newer = "2026-11-06T00:00:00Z"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/statcensus"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["slow: rebuilds and long enclosures (run with --runslow)"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["tmp", "runs", "import"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Runner and adapters run under every target's interpreter: Python 3.9 syntax, no f-string rules.
+"src/statcensus/targets/**" = ["UP031", "UP032", "SIM115"]

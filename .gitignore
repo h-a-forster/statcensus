@@ -3,3 +3,10 @@ tmp/
 *.env
 .venv/
 __pycache__/
+runs/
+envs/*/.venv/
+.cache/
+*.pending
+backlog.md
+.pytest_cache/
+.ruff_cache/

@@ -1,0 +1,76 @@
+# Target environments. Each is a uv project under envs/<name>/ with a committed uv.lock;
+# its .venv is ignored. The core never imports a target: runner.py runs under the env's
+# interpreter and writes a results file (docs/VECTORS.md section 3).
+#
+# runs: "<format>/<device>" for battery 1; strd: the same for battery 2. sets: vector sets evaluated by battery 1 (certified tables).
+# Battery 3 (drift) runs every release of a chain on the drift sets; adjacent releases share
+# a toolchain (python and fixed pins), so a change between them comes from the library.
+
+exclude_newer = "2026-11-06T00:00:00Z"
+census_sets = ["grid", "random", "everyday", "beta", "objects"]
+drift_sets = ["grid", "everyday"]
+
+[[envs]]
+name = "scipy-1.18.1"
+adapter = "scipy"
+python = "3.12"
+pins = { scipy = "1.18.1" }
+runs = ["binary64/cpu"]
+strd = ["binary64/cpu", "binary32/cpu"]
+
+[[envs]]
+name = "statsmodels-0.15.0"
+adapter = "statsmodels"
+python = "3.12"
+pins = { statsmodels = "0.15.0" }
+runs = ["binary64/cpu"]
+strd = ["binary64/cpu"]
+
+[[envs]]
+name = "torch-2.15.0-cpu"
+adapter = "torch"
+python = "3.12"
+pins = { torch = "2.15.0" }
+runs = ["binary64/cpu", "binary32/cpu"]
+strd = ["binary64/cpu", "binary32/cpu"]
+
+[[envs]]
+name = "jax-0.12.0.1"
+adapter = "jax"
+python = "3.12"
+pins = { jax = "0.12.0.1", jaxlib = "0.12.0.1" }
+runs = ["binary64/cpu", "binary32/cpu"]
+strd = ["binary64/cpu", "binary32/cpu"]
+
+[[envs]]
+name = "tfp-0.25.0"
+adapter = "tfp"
+python = "3.12"
+pins = { tensorflow-probability = "0.25.0", tensorflow = "2.21.0", tf-keras = "2.21.0" }
+runs = ["binary64/cpu", "binary32/cpu"]
+
+# GPU battery: the official CUDA build from the PyTorch index (Windows CUDA wheels are not
+# on PyPI). Runs only where CUDA works; the adapter refuses to fall back to the CPU.
+[[envs]]
+name = "torch-2.15.0-cu132"
+adapter = "torch"
+python = "3.12"
+pins = { torch = "2.15.0+cu132" }
+index = "https://download.pytorch.org/whl/cu132"
+runs = ["binary64/cuda", "binary32/cuda"]
+strd = ["binary64/cuda", "binary32/cuda"]
+gpu = true
+
+[[chains]]
+lib = "scipy"
+adapter = "scipy"
+python = "3.12"
+fixed = { numpy = "2.0.2" }
+versions = ["1.13.1", "1.14.1", "1.15.3", "1.16.3", "1.17.1", "1.18.1"]
+
+[[chains]]
+lib = "torch"
+adapter = "torch"
+python = "3.12"
+fixed = { numpy = "2.0.2" }
+versions = ["2.5.1", "2.8.0", "2.10.0", "2.12.1", "2.14.1", "2.15.0"]

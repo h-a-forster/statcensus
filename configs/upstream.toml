@@ -1,0 +1,33 @@
+# Upstream reports that came out of certified-table checks. `statcensus upstream --refresh`
+# reads each one with `gh api` (read-only) into results/upstream.json; the scoreboard's
+# outcomes table is built from that snapshot. Never post from this repo.
+
+[[issues]]
+repo = "scipy/scipy"
+number = 26692
+finding = "`stats.f.isf` loses the upper tail (inf below q = 1.1e-16)"
+filed = "2026-11-12"
+
+[[issues]]
+repo = "JuliaStats/Distributions.jl"
+number = 2111
+finding = "`KSDist` cdf: missing power in `cdf_durbin` (33% off in the body)"
+filed = "2026-11-09"
+
+[[issues]]
+repo = "pytorch/pytorch"
+number = 204127
+finding = "`special.gammainc`: single-precision pi in the asymptotic series (7 digits lost at Chi2(50).cdf(50))"
+filed = "2026-11-09"
+
+[[issues]]
+repo = "jax-ml/jax"
+number = 42458
+finding = "`gammainc`/`gammaincc` at large a: cancellation in the prefactor"
+filed = "2026-11-09"
+
+[[issues]]
+repo = "tensorflow/probability"
+number = 2040
+finding = "`survival_function` falls back to `1 - cdf` for Chi2, Gamma, Beta, Binomial"
+filed = "2026-11-09"
