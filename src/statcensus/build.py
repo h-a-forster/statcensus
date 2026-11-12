@@ -108,7 +108,7 @@ def build_set(
     errors_path.write_text("", encoding="utf-8")  # retried every run
     todo = [p.id for p in points if p.id not in rows and p.id not in final]
     log(
-        f"{name}-{fmt}: {len(points)} points, {len(rows)} done, {len(final)} final, {len(todo)} to do"
+        f"{name}-{fmt}: {len(points)} points, {len(rows)} done, {len(todo)} to do"
     )
     t0 = time.monotonic()
     stopped = False
