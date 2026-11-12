@@ -1,0 +1,6 @@
+julia 1.13.3 Distributions 0.25.134
+500/1596 evals=500 2s
+1000/1596 evals=1000 4s
+1500/1596 evals=1500 5s
+finished points=1596 evals=1596 6s
+DONE
