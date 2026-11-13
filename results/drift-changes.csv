@@ -492,10 +492,10 @@ scipy,1.16.3,1.17.1,fix,grid,t.ppf(df=7.5;p=0.05),stats.t.ppf,-1.875747479196380
 scipy,1.16.3,1.17.1,fix,grid,t.ppf(df=7.5;p=0.5),stats.t.ppf,6.862307365104668e-17,0.0,15.0,15.0
 scipy,1.16.3,1.17.1,fix,grid,t.ppf(df=7.5;p=0.95),stats.t.ppf,1.8757474791963804,1.8757474792112878,11.1,15.0
 scipy,1.16.3,1.17.1,fix,grid,t.ppf(df=7.5;p=1e-200),stats.t.ppf,-3.3121292081212305e+27,-9.788661150231076e+26,0.0,14.5
-scipy,1.16.3,1.17.1,regression,grid,f.ppf(dfn=1.0;dfd=10.0;p=1e-200),stats.f.ppf,0.0,2.225073858507201e-307,15.0,15.0
-scipy,1.16.3,1.17.1,regression,grid,f.ppf(dfn=1.0;dfd=10.0;p=1e-300),stats.f.ppf,0.0,2.225073858507201e-307,15.0,15.0
-scipy,1.16.3,1.17.1,regression,grid,f.ppf(dfn=1.0;dfd=1000.0;p=1e-200),stats.f.ppf,0.0,2.225073858507201e-305,15.0,15.0
-scipy,1.16.3,1.17.1,regression,grid,f.ppf(dfn=1.0;dfd=1000.0;p=1e-300),stats.f.ppf,0.0,2.225073858507201e-305,15.0,15.0
+scipy,1.16.3,1.17.1,regression,grid,f.ppf(dfn=1.0;dfd=10.0;p=1e-200),stats.f.ppf,0.0,2.225073858507201e-307,15.0,0.0
+scipy,1.16.3,1.17.1,regression,grid,f.ppf(dfn=1.0;dfd=10.0;p=1e-300),stats.f.ppf,0.0,2.225073858507201e-307,15.0,0.0
+scipy,1.16.3,1.17.1,regression,grid,f.ppf(dfn=1.0;dfd=1000.0;p=1e-200),stats.f.ppf,0.0,2.225073858507201e-305,15.0,0.0
+scipy,1.16.3,1.17.1,regression,grid,f.ppf(dfn=1.0;dfd=1000.0;p=1e-300),stats.f.ppf,0.0,2.225073858507201e-305,15.0,0.0
 scipy,1.16.3,1.17.1,worse,grid,t.isf(df=3.0;p=1e-300),stats.t.isf,1e+100,-inf,1.5,-
 scipy,1.16.3,1.17.1,worse,grid,t.ppf(df=3.0;p=1e-300),stats.t.ppf,-1e+100,inf,1.5,-
 scipy,1.17.1,1.18.1,fix,everyday,cp.lower(n=1000;k=1;level=0.95),stats.binomtest.proportion_ci(exact),2.5317487491674634e-05,2.5317487491294062e-05,10.8,15.0

@@ -128,7 +128,8 @@ def test_quantiles_beyond_the_range_get_rows_and_are_scored():
     v, s = score("chi2.ppf(df=0.1;p=1e-300)", "0x0p+0")
     assert v.lo == "0" and "below-2^-1100" in v.method and s.status == "correct"
     assert score("chi2.ppf(df=0.1;p=1e-300)", "0x1p-1074")[1].status == "correct"  # subnormal
-    assert score("chi2.ppf(df=0.1;p=1e-300)", "0x1p-1000")[1].status == "wrong"
+    s = score("chi2.ppf(df=0.1;p=1e-300)", "0x1p-1000")[1]
+    assert s.status == "wrong" and s.lre_lo == 0.0  # not 15 absolute digits
 
 
 def test_lower_format_points_and_cp_levels():

@@ -230,7 +230,12 @@ def _value_verdicts(vec: Vector, fmt: str, value: str) -> tuple:
         abs_ = floor if vec.is_probability or tiny else 0.0
         vd = verdict(v, lo, hi, rel, abs_)
         tight = verdict(v, lo, hi, TIGHT[fmt], abs_)
-        lo_l, hi_l = lre_bounds(v, lo, hi)
+        if lo == 0 < hi and vd == "wrong":
+            # A quantile below 2^-1100 (table v2) is positive, so a wrong value (at least
+            # DBL_MIN away) has no correct relative digit; its absolute error would read as 15.
+            lo_l = hi_l = 0.0
+        else:
+            lo_l, hi_l = lre_bounds(v, lo, hi)
         out = (vd, lo_l, hi_l, miss_ulps(v, lo, hi, fmt), tiny, tight)
     _VERDICTS[key] = out
     return out
