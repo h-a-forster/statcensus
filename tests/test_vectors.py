@@ -24,6 +24,7 @@ from statcensus.vectors import (
 
 ROOT = Path(__file__).resolve().parents[1]
 VEC = ROOT / "vectors" / TABLE
+V1 = ROOT / "vectors" / "statcensus-v1"
 
 
 def test_hexfloat_round_trips_and_is_c99():
@@ -93,7 +94,7 @@ def test_identical_to_certtables_v1_sample():
     the full comparison, 16,087 of 16,087 identical, is in docs/DESIGN.md 3.4)."""
     ours = {}
     for f in ("grid-binary64.csv", "random-binary64.csv"):
-        ours |= {v.id: v for v in read_vectors(VEC / f)}
+        ours |= {v.id: v for v in read_vectors(V1 / f)}
     with open(ROOT / "tests" / "data" / "certtables-v1-sample.csv", newline="") as fh:
         rows = list(csv.DictReader(fh))
     assert len(rows) > 150
@@ -104,3 +105,41 @@ def test_identical_to_certtables_v1_sample():
 def test_everyday_set_holds_the_spotlight_point():
     ids = {p.id for p in set_points("everyday", "binary64")}
     assert "chi2.cdf(df=50.0;x=50.0)" in ids
+
+
+def test_quantiles_beyond_the_range_get_rows_and_are_scored():
+    """Table v2 turns a proof that a quantile lies beyond 2^+-1100 into a row (v1 left 353
+    such points unscored): only an infinity of the right sign, or 0 / a subnormal, is right."""
+    from statcensus.score import score_row
+
+    def score(pid, value):
+        pt = parse_id(pid)
+        v = make_vector(pt, "binary64", enclose_point(pt))
+        check_vector(v)
+        return v, score_row(
+            {"id": pid, "api": "x", "value": value, "dtype": "float64"}, v, "binary64"
+        )
+
+    v, s = score("t.isf(df=0.1;p=1e-100)", "inf")
+    assert v.hi == "inf" and v.overflow == 1 and s.status == "correct"
+    assert score("t.isf(df=0.1;p=1e-100)", "0x1.fffffffffffffp+1023")[1].status == "wrong"
+    v, s = score("t.ppf(df=0.1;p=1e-100)", "-inf")
+    assert v.lo == "-inf" and s.status == "correct"
+    v, s = score("chi2.ppf(df=0.1;p=1e-300)", "0x0p+0")
+    assert v.lo == "0" and "below-2^-1100" in v.method and s.status == "correct"
+    assert score("chi2.ppf(df=0.1;p=1e-300)", "0x1p-1074")[1].status == "correct"  # subnormal
+    assert score("chi2.ppf(df=0.1;p=1e-300)", "0x1p-1000")[1].status == "wrong"
+
+
+def test_lower_format_points_and_cp_levels():
+    from statcensus.enclose import cp_alpha
+    from statcensus.sets import by_level, low_point
+
+    assert low_point(parse_id("norm.cdf(x=100000.0)"), "binary16") is None  # overflow
+    assert low_point(parse_id("norm.ppf(p=1e-05)"), "binary16") is None  # subnormal in binary16
+    q = low_point(parse_id("t.cdf(df=3.0;x=0.1)"), "bfloat16")
+    assert q is not None and q.p["x"] == 0.10009765625
+    assert low_point(parse_id("norm.ppf(p=1e-05)"), "bfloat16") is not None
+    (pt,) = by_level([parse_id("cp.lower(n=10;k=3;alpha=0.05)")])
+    assert pt.id == "cp.lower(n=10;k=3;level=0.95)"
+    assert Fraction(cp_alpha(pt.p)) == 1 - Fraction(0.95)

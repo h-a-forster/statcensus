@@ -54,7 +54,9 @@ def test_readme_prose_numbers_are_copied_from_the_scoreboard():
     """A sentence in the README that states a result is a generated line of the scoreboard
     ("What stands out" and the notes), copied verbatim; design constants live in the design
     sections."""
-    board = {ln.strip() for ln in (ROOT / "results" / "scoreboard.md").read_text("utf-8").splitlines()}
+    board = {
+        ln.strip() for ln in (ROOT / "results" / "scoreboard.md").read_text("utf-8").splitlines()
+    }
     prose = _result_prose((ROOT / "README.md").read_text(encoding="utf-8"))
     assert prose, "the README should state results"
     stale = [ln for ln in prose if ln not in board and "(by hand)" not in ln]
