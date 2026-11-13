@@ -28,6 +28,7 @@ from flint import arb, ctx
 from statcensus.enclose.arbutil import (
     BASE_PREC,
     MAX_PREC,
+    POINT_BITS,
     EnclosureError,
     arb_to_fraction,
     certified_root,
@@ -48,10 +49,11 @@ TINY = Fraction(1, 2**1100)
 
 @dataclass(frozen=True)
 class Enclosure:
-    """A certified (or, for ``kind='reference'``, uncertified) interval for one value."""
+    """A certified (or, for ``kind='reference'``, uncertified) interval for one value.
+    ``hi`` None means unbounded above (a value proved above 2^1100), ``lo`` None below."""
 
-    lo: Fraction
-    hi: Fraction
+    lo: Fraction | None
+    hi: Fraction | None
     method: str
     prec: int
     kind: str = "certified"  # certified | exact | reference
@@ -188,9 +190,15 @@ def _check_params(family: str, params: dict[str, float]) -> list[float]:
     return vals
 
 
-def value(family: str, function: str, x: float, params: dict[str, float]) -> Enclosure:
+def value(
+    family: str,
+    function: str,
+    x: float,
+    params: dict[str, float],
+    rel_width: float = VALUE_REL_WIDTH,
+) -> Enclosure:
     """Enclosure of ``cdf`` or ``sf`` at the double ``x``, escalating precision until the
-    relative radius is at most :data:`VALUE_REL_WIDTH`."""
+    relative radius is at most ``rel_width`` (:data:`VALUE_REL_WIDTH` by default)."""
     cdf, sf, _, label, _ = FAMILIES[family]
     vals = _check_params(family, params)
     if function not in ("cdf", "sf"):
@@ -205,7 +213,7 @@ def value(family: str, function: str, x: float, params: dict[str, float]) -> Enc
             v = fn(arb(x), *[arb(p) for p in vals])
             if v.is_finite():
                 last = (v, prec)
-                if v.is_exact() or v.rad() <= abs(v.mid()) * arb(VALUE_REL_WIDTH):
+                if v.is_exact() or v.rad() <= abs(v.mid()) * arb(rel_width):
                     break
         prec *= 2
     if last is None:
@@ -213,7 +221,7 @@ def value(family: str, function: str, x: float, params: dict[str, float]) -> Enc
         other = sf if function == "cdf" else cdf
         with precision(MAX_PREC):
             v = 1 - other(arb(x), *[arb(p) for p in vals])
-            if v.is_finite() and v.rad() <= abs(v.mid()) * arb(VALUE_REL_WIDTH):
+            if v.is_finite() and v.rad() <= abs(v.mid()) * arb(rel_width):
                 last = (v, MAX_PREC)
     if last is None:
         raise EnclosureError(f"{family}.{function}({x}, {vals}): no finite ball")
@@ -225,7 +233,14 @@ def value(family: str, function: str, x: float, params: dict[str, float]) -> Enc
     return Enclosure(max(lo, Fraction(0)), min(hi, Fraction(1)), f"arb:{label}", prec)
 
 
-def quantile(family: str, function: str, p: float, params: dict[str, float]) -> Enclosure:
+def quantile(
+    family: str,
+    function: str,
+    p: float,
+    params: dict[str, float],
+    rel_width: float = ROOT_REL_WIDTH,
+    point_bits: int = POINT_BITS,
+) -> Enclosure:
     """Enclosure of ``ppf(p)`` (root of ``CDF(x) - p``) or ``isf(p)`` (root of ``SF(x) - p``)
     at the double ``p`` in (0, 1). The search starts at 1 on purpose: a starting guess from
     SciPy would make the digits of the reference depend on an implementation under test."""
@@ -251,15 +266,23 @@ def quantile(family: str, function: str, p: float, params: dict[str, float]) -> 
         G,
         1.0,
         increasing=function == "ppf",
-        rel_width=ROOT_REL_WIDTH,
+        rel_width=rel_width,
         lower=lower,
         x_max=X_MAX,
         x_min=TINY if lower is not None else None,
+        point_bits=point_bits,
     )
     return Enclosure(br.lo, br.hi, f"arb-root:{label}", br.prec)
 
 
-def clopper_pearson(k: int, n: int, alpha: float, side: str) -> Enclosure:
+def clopper_pearson(
+    k: int,
+    n: int,
+    alpha: float,
+    side: str,
+    rel_width: float = ROOT_REL_WIDTH,
+    point_bits: int = POINT_BITS,
+) -> Enclosure:
     """Exact (Clopper-Pearson) bound for ``k`` successes in ``n`` trials at level
     ``1 - alpha``: ``lower`` solves ``P(X >= k | p) = alpha/2`` (beta ``ppf(alpha/2; k,
     n-k+1)``), ``upper`` solves ``P(X <= k | p) = alpha/2`` (beta ``isf(alpha/2; k+1, n-k)``).
@@ -271,48 +294,119 @@ def clopper_pearson(k: int, n: int, alpha: float, side: str) -> Enclosure:
     if side == "lower":
         if k == 0:
             return Enclosure(Fraction(0), Fraction(0), "exact:boundary", 0, "exact")
-        return quantile("beta", "ppf", alpha / 2, {"a": float(k), "b": float(n - k + 1)})
+        shapes = {"a": float(k), "b": float(n - k + 1)}
+        return quantile("beta", "ppf", alpha / 2, shapes, rel_width, point_bits)
     if side == "upper":
         if k == n:
             return Enclosure(Fraction(1), Fraction(1), "exact:boundary", 0, "exact")
-        return quantile("beta", "isf", alpha / 2, {"a": float(k + 1), "b": float(n - k)})
+        shapes = {"a": float(k + 1), "b": float(n - k)}
+        return quantile("beta", "isf", alpha / 2, shapes, rel_width, point_bits)
     raise ValueError(f"side must be 'lower' or 'upper', got {side!r}")
 
 
 # --------------------------------------------------- Clopper-Pearson by binomial sums (new)
-# A second certified route, used by statcensus.stats: the binomial CDF as a finite sum of
-# min(k + 1, n - k) terms in ball arithmetic. beta_lower can take minutes for one bound with
-# a large n and a small k (for example k = 2, n = 10^4); the sum takes milliseconds. Tests
-# check that both routes overlap. Not used for the vector files, whose cp rows keep the
-# certtables v1 method.
+# A second certified route, used by statcensus.stats and by table v2: the binomial CDF as a
+# sum of ball terms that starts at the k end of the tail away from the mode, so the terms
+# fall geometrically and the rest of the tail has a rigorous geometric bound. beta_lower can
+# take minutes for one bound with a large n and a small k (for example k = 2, n = 10^4); the
+# sum takes milliseconds. Tests check that both routes overlap. Table v1's cp rows keep the
+# certtables v1 (beta) method.
 
 
 def binom_cdf_ball(k: int, n: int, p: arb) -> arb:
-    """Ball for P(X <= k), X ~ Binomial(n, p), 0 <= p <= 1 exact; summed on the shorter side."""
+    """Ball for P(X <= k), X ~ Binomial(n, p), ``p`` an exact point in [0, 1].
+
+    Below the mode (k < (n+1)p) the lower tail is summed downward from i = k, where the term
+    ratio i q / ((n-i+1) p) is below 1 and falls as i falls; otherwise P(X <= k) = 1 - P(X > k)
+    with the upper tail summed upward from i = k + 1, where the ratio (n-i) p / ((i+1) q) is
+    below 1 and falls as i grows (P(X <= k) is then about 1/2 or more, so the complement does
+    not cancel). After a term t with ratio r the rest of the tail is at most t r / (1 - r);
+    summation stops when that is below 2^-(prec+10) of the sum, and the bound is added."""
     if k < 0:
         return arb(0)
     if k >= n:
         return arb(1)
+    if p.is_zero():
+        return arb(1)
     q = 1 - p
-    if k + 1 <= n - k:
-        t = q**n
-        s = t
-        for i in range(k):
-            t = t * (n - i) / (i + 1) * p / q if not q.is_zero() else arb(0)
-            s += t
-        return s
-    t = arb(math.comb(n, k + 1)) * p ** (k + 1) * q ** (n - k - 1)
-    s = t
-    for i in range(k + 1, n):
-        t = t * (n - i) / (i + 1) * p / q if not q.is_zero() else arb(0)
-        s += t
-    return 1 - s
+    if q.is_zero():
+        return arb(0)
+    eps = arb(2) ** (-ctx.prec - 10)
+    lower_tail = bool(k < (n + 1) * p)
+    i = k if lower_tail else k + 1
+    t = arb.bin_uiui(n, i) * p**i * q ** (n - i)
+    total = t
+    while True:
+        if lower_tail:
+            if i == 0:
+                break
+            r = arb(i) * q / (arb(n - i + 1) * p)
+        else:
+            if i == n:
+                break
+            r = arb(n - i) * p / (arb(i + 1) * q)
+        if r < 1:
+            bound = t * r / (1 - r)
+            if bound < total * eps:
+                total += arb(0, bound.upper())
+                break
+        t = t * r
+        total += t
+        i = i - 1 if lower_tail else i + 1
+    return total if lower_tail else 1 - total
 
 
-def clopper_pearson_sum(k: int, n: int, alpha: float, side: str) -> Enclosure:
+def _binom_cdf_float(k: int, n: int, p: float) -> float:
+    """Float approximation of P(X <= k) by the same tail sums (for a starting guess only)."""
+    if k < 0:
+        return 0.0
+    if k >= n or p <= 0.0:
+        return 1.0
+    if p >= 1.0:
+        return 0.0
+    q = 1.0 - p
+    lower_tail = k < (n + 1) * p
+    i = k if lower_tail else k + 1
+    logt = math.lgamma(n + 1) - math.lgamma(i + 1) - math.lgamma(n - i + 1)
+    logt += i * math.log(p) + (n - i) * math.log1p(-p)
+    t = math.exp(logt) if logt > -745 else 0.0
+    total = t
+    while t > 1e-18 * total and (i > 0 if lower_tail else i < n):
+        if lower_tail:
+            t *= i * q / ((n - i + 1) * p)
+            i -= 1
+        else:
+            t *= (n - i) * p / ((i + 1) * q)
+            i += 1
+        total += t
+    return total if lower_tail else 1.0 - total
+
+
+def _cp_guess(kk: int, n: int, target: float) -> float:
+    """Float root of P(X <= kk | p) = target by bisection on log10 p (speed only)."""
+    lo, hi = -320.0, 0.0
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        if _binom_cdf_float(kk, n, 10.0**mid) > target:
+            lo = mid
+        else:
+            hi = mid
+    return 10.0 ** ((lo + hi) / 2)
+
+
+def clopper_pearson_sum(
+    k: int,
+    n: int,
+    alpha: float,
+    side: str,
+    rel_width: float = ROOT_REL_WIDTH,
+    point_bits: int = POINT_BITS,
+) -> Enclosure:
     """The same bounds as :func:`clopper_pearson`, by a certified sign change of the
     binomial CDF (strictly decreasing in p): lower solves ``P(X <= k-1 | p) = 1 - alpha/2``,
-    upper solves ``P(X <= k | p) = alpha/2``."""
+    upper solves ``P(X <= k | p) = alpha/2``. The search starts from a float guess (bisection
+    on the same sums in floating point) with a first step of 1e-9 of it; the guess affects
+    only the speed, never the validity of the bracket."""
     if not (isinstance(k, int) and isinstance(n, int) and 0 <= k <= n and n >= 1):
         raise ValueError(f"need integers 0 <= k <= n, n >= 1; got k={k!r}, n={n!r}")
     if not (0.0 < alpha < 1.0):
@@ -332,8 +426,17 @@ def clopper_pearson_sum(k: int, n: int, alpha: float, side: str) -> Enclosure:
         target = 1 - arb(half) if side == "lower" else arb(half)
         return binom_cdf_ball(kk, n, x) - target
 
-    guess = Fraction(max(k, 1), n + 1)
+    guess = _cp_guess(kk, n, 1 - half if side == "lower" else half)
+    if not 0.0 < guess < 1.0:
+        guess = max(k, 1) / (n + 1)
     br = certified_root(
-        G, guess, increasing=False, rel_width=ROOT_REL_WIDTH, lower=Fraction(0), x_min=TINY
+        G,
+        guess,
+        increasing=False,
+        rel_width=rel_width,
+        lower=Fraction(0),
+        x_min=TINY,
+        point_bits=point_bits,
+        step=Fraction(guess) / 10**9,
     )
     return Enclosure(br.lo, br.hi, "arb-root:binomial-sum", br.prec)

@@ -5,8 +5,6 @@ methods, ``binomtest(...).proportion_ci(method='exact')`` and the beta quantile 
 Clopper-Pearson, ``fisher_exact``, ``wilcoxon`` and ``mannwhitneyu`` (exact), ``kstwo``.
 """
 
-import warnings
-
 NAME = "scipy"
 PACKAGES = ["scipy", "numpy"]
 CONT = ("norm", "t", "chi2", "f", "beta")
@@ -50,14 +48,18 @@ def setup(fmt, device):
 
 
 def _f(v):
-    return float(v), str(getattr(v, "dtype", "float64"))
+    dtype = getattr(v, "dtype", None)
+    if dtype is None:
+        dtype = "float64" if isinstance(v, float) else type(v).__name__
+    return float(v), str(dtype)
 
 
 def _quiet(fn):
+    """A call returning (value, dtype). Warnings are not silenced: the runner records them
+    in the row's ``warnings`` field."""
+
     def call():
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            return _f(fn())
+        return _f(fn())
 
     return call
 
@@ -77,10 +79,13 @@ def apis(function, a, ctx):
             _quiet(lambda: getattr(stats.norm, fn)(arg, loc=a["loc"], scale=a["scale"])),
         )
     elif fam == "cp":
-        n, k, alpha = a["n"], a["k"], a["alpha"]
+        n, k = a["n"], a["k"]
+        # Table v2 gives the level itself, so SciPy receives exactly the reference's input;
+        # table v1 gave alpha, and 1 - alpha rounds (about 1e-12 relative at alpha = 1e-4).
+        level = a["level"] if "level" in a else 1 - a["alpha"]
 
         def ci():
-            r = stats.binomtest(k, n).proportion_ci(confidence_level=1 - alpha, method="exact")
+            r = stats.binomtest(k, n).proportion_ci(confidence_level=level, method="exact")
             return r.low if fn == "lower" else r.high
 
         yield "stats.binomtest.proportion_ci(exact)", _quiet(ci)

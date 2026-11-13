@@ -4,8 +4,15 @@
 commit 134b0c9f19a88721a47376903ce5abee91fadba0; ``miss_ulps`` from the 2026-11-09
 four-library study's score.py. Tolerances per format:
 
-- binary64: relative 1e-12, absolute floor DBL_MIN for probabilities (certtables v1 rule);
-- binary32: the same number of ulps, relative 1e-12 * 2^29 = 5.4e-4, floor FLT_MIN.
+- binary64: relative 1e-12, absolute floor DBL_MIN (certtables v1 rule);
+- binary32: the same number of ulps, relative 1e-12 * 2^29 = 5.4e-4, floor FLT_MIN;
+- binary16 and bfloat16: relative 2^(4-p) (8 to 16 ulps): the same-ulps rule would allow
+  errors above 100% with 11 or 8 bits.
+
+The absolute floor (the format's smallest normal number) applies to probabilities and to any
+reference that lies entirely below the normal range. A second, tight tier uses relative
+2^(2-p) (2 to 4 ulps) in every format. A reference beyond the format's range (|c| >= 2^emax,
+including the ``inf`` rows of table v2) is matched only by an infinity of the right sign.
 """
 
 from __future__ import annotations
@@ -23,8 +30,17 @@ from statcensus.vectors import FORMATS, Vector
 TOL = {
     "binary64": (1e-12, 2.0**-1022),
     "binary32": (1e-12 * 2**29, 2.0**-126),
+    "binary16": (2.0**-7, 2.0**-14),
+    "bfloat16": (2.0**-4, 2.0**-126),
 }
-DTYPE = {"binary64": "float64", "binary32": "float32"}
+#: The tight tier: relative 2^(2-p), 2 to 4 ulps of the reference.
+TIGHT = {f: 2.0 ** (2 - FORMATS[f][0]) for f in TOL}
+DTYPE = {
+    "binary64": "float64",
+    "binary32": "float32",
+    "binary16": "float16",
+    "bfloat16": "bfloat16",
+}
 
 
 def _log10(x: Fraction) -> float:
@@ -101,16 +117,31 @@ def miss_ulps(v: float, lo: Fraction, hi: Fraction, fmt: str) -> float:
         return math.inf
 
 
+def overflow_side(vec: Vector) -> int:
+    """+1 (-1) when the reference lies entirely at or above 2^emax (at or below -2^emax) of
+    the row's format, so the correctly rounded answer is +inf (-inf); 0 otherwise."""
+    if vec.overflow:
+        return vec.overflow
+    big = Fraction(2) ** FORMATS[vec.format][2]
+    if vec.lo_q >= big:
+        return 1
+    if vec.hi_q <= -big:
+        return -1
+    return 0
+
+
 def out_of_range(vec: Vector) -> bool:
-    """A non-probability reference outside the format's normal range (not scored)."""
-    if vec.is_probability:
+    """A reference that straddles the overflow threshold of its format: between the largest
+    finite number and 2^emax the rounded answer is either; not scored."""
+    if vec.overflow:
         return False
-    _, emin, emax = FORMATS[vec.format]
+    prec, _, emax = FORMATS[vec.format]
+    top = (2 - Fraction(2) ** (1 - prec)) * Fraction(2) ** (emax - 1)
     lo, hi = abs(vec.lo_q), abs(vec.hi_q)
     mx, mn = max(lo, hi), min(lo, hi)
-    if mx == 0:
-        return False
-    return mx >= Fraction(2) ** emax or mn < Fraction(2) ** emin
+    if vec.lo_q < 0 < vec.hi_q:
+        mn = Fraction(0)
+    return mx >= top and mn < Fraction(2) ** emax
 
 
 def parse_value(s: str) -> float:
@@ -131,6 +162,7 @@ class Scored:
     ulps: float
     tiny: bool  # reference below the format's normal range (scored by verdict only)
     note: str = ""
+    tight: str = ""  # verdict at the tight tier (relative 2^(2-p)); "" when not scored
 
 
 def score_row(rec: dict, vec: Vector | None, fmt: str) -> Scored:
@@ -157,13 +189,25 @@ def score_row(rec: dict, vec: Vector | None, fmt: str) -> Scored:
         )
     v = parse_value(rec["value"])
     rel, floor = TOL[fmt]
+    side = overflow_side(vec)
+    if side:
+        ok = math.isinf(v) and (v > 0) == (side > 0)
+        vd = "correct" if ok else "wrong"
+        lre = float(EXACT_CAP) if ok else (math.nan if math.isnan(v) else 0.0)
+        return Scored(
+            pid, api, vec.function, rec["value"], vd, lre, lre, 0.0 if ok else math.inf, False,
+            "", vd,
+        )  # fmt: skip
     lo, hi = vec.lo_q, vec.hi_q
-    vd = verdict(v, lo, hi, rel, floor if vec.is_probability else 0.0)
+    tiny = max(abs(lo), abs(hi)) < Fraction(floor)
+    abs_ = floor if vec.is_probability or tiny else 0.0
+    vd = verdict(v, lo, hi, rel, abs_)
+    tight = verdict(v, lo, hi, TIGHT[fmt], abs_)
     lo_l, hi_l = lre_bounds(v, lo, hi)
-    tiny = vec.is_probability and hi < Fraction(floor)
     return Scored(
-        pid, api, vec.function, rec["value"], vd, lo_l, hi_l, miss_ulps(v, lo, hi, fmt), tiny
-    )
+        pid, api, vec.function, rec["value"], vd, lo_l, hi_l, miss_ulps(v, lo, hi, fmt), tiny,
+        "", tight,
+    )  # fmt: skip
 
 
 def read_results(path: Path) -> tuple[dict, list[dict], bool]:

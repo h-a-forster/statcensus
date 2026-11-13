@@ -15,11 +15,20 @@ def setup(fmt, device):
     return {"proportion": proportion}
 
 
+def _dtype(v):
+    """The result's real type: a Python float is binary64; a NumPy scalar names its dtype."""
+    dtype = getattr(v, "dtype", None)
+    if dtype is not None:
+        return str(dtype)
+    return "float64" if isinstance(v, float) else type(v).__name__
+
+
 def _quiet(fn):
+    """A call returning (value, dtype); warnings go to the runner's ``warnings`` field."""
+
     def call():
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            return float(fn()), "float64"
+        v = fn()
+        return float(v), _dtype(v)
 
     return call
 
@@ -29,11 +38,11 @@ def apis(function, a, ctx):
     fam, fn = function.split(".")
     if fam == "cp":
         i = 0 if fn == "lower" else 1
+        # table v2 gives the level; 1 - level is exact in binary64 for a level in [1/2, 1)
+        alpha = 1 - a["level"] if "level" in a else a["alpha"]
         yield (
             "stats.proportion.proportion_confint(beta)",
-            _quiet(
-                lambda: prop.proportion_confint(a["k"], a["n"], alpha=a["alpha"], method="beta")[i]
-            ),
+            _quiet(lambda: prop.proportion_confint(a["k"], a["n"], alpha=alpha, method="beta")[i]),
         )
     elif fam == "binom":
         bt = getattr(prop, "binom_test", None)

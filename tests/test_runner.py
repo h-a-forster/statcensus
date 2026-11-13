@@ -53,8 +53,7 @@ def _setup(tmp_path: Path, monkeypatch, mode: str):
 def _run(tmp_path, vfile, timeout=60.0):
     out = tmp_path / "out" / "r.jsonl"
     f = envs.run_target(
-        Path(sys.executable),
-        "fake",
+        envs.python_command(sys.executable, "fake"),
         vfile,
         out,
         "binary64",
@@ -118,6 +117,7 @@ def test_a_device_request_never_falls_back(tmp_path, monkeypatch):
     vfile, _ = _setup(tmp_path, monkeypatch, "")
     out = tmp_path / "out" / "cuda.jsonl"
     with pytest.raises(RuntimeError, match="before its first call"):
-        envs.run_target(Path(sys.executable), "fake", vfile, out, "binary64", "cuda",
-                        target="fake-0", vectors_sha256="x", log=lambda m: None)  # fmt: skip
+        cmd = envs.python_command(sys.executable, "fake")
+        envs.run_target(cmd, vfile, out, "binary64", "cuda", target="fake-0",
+                        vectors_sha256="x", log=lambda m: None)  # fmt: skip
     assert not out.exists() or "value" not in out.read_text()

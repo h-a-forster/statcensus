@@ -22,8 +22,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-RUNNER = Path(__file__).with_name("targets") / "runner.py"
-ADAPTERS = Path(__file__).with_name("targets") / "adapters"
+TARGETS = Path(__file__).with_name("targets")
+RUNNER = TARGETS / "runner.py"
+ADAPTERS = TARGETS / "adapters"
 CALL_TIMEOUT = 180.0  # seconds without a new call before the runner counts as hung
 CALL_MARK = "statcensus-call "  # must match targets/runner.py
 THREAD_LIMITS = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")
@@ -42,6 +43,9 @@ class Env:
     gpu: bool = False
     chain: str = ""
     strd: tuple[str, ...] = ()
+    runner: str = "python"  # a key of [runners] in configs/targets.toml
+    julia: str = ""  # Julia version for runner = "julia"
+    call_timeout: float = CALL_TIMEOUT
 
 
 def load_config(root: Path = ROOT) -> dict:
@@ -56,14 +60,17 @@ def environments(config: dict) -> list[Env]:
             Env(
                 e["name"],
                 e["adapter"],
-                e["python"],
-                tuple(sorted(e["pins"].items())),
+                e.get("python", ""),
+                tuple(sorted(e.get("pins", {}).items())),
                 tuple(e["runs"]),
-                tuple(config["census_sets"]),
+                tuple(e.get("sets", config["census_sets"])),
                 "census",
                 e.get("index", ""),
                 bool(e.get("gpu", False)),
                 strd=tuple(e.get("strd", ())),
+                runner=e.get("runner", "python"),
+                julia=e.get("julia", ""),
+                call_timeout=float(e.get("call_timeout", CALL_TIMEOUT)),
             )
         )
     for c in config.get("chains", []):
@@ -116,7 +123,14 @@ def _uv(*args: str, cwd: Path) -> None:
 
 
 def create_env(env: Env, root: Path = ROOT, sync: bool = True) -> None:
-    """Write the env's project, lock it if the lock is missing or stale, and sync it."""
+    """Write the env's project, lock it if the lock is missing or stale, and sync it. A
+    Julia env instead gets the pinned Julia (downloaded and checksummed once, outside the
+    repo) and instantiates its committed Manifest.toml."""
+    if env.runner == "julia":
+        from statcensus import julia
+
+        julia.instantiate(root / "envs" / env.name, env.julia, root)
+        return
     cfg = load_config(root)
     d = root / "envs" / env.name
     d.mkdir(parents=True, exist_ok=True)
@@ -129,6 +143,8 @@ def create_env(env: Env, root: Path = ROOT, sync: bool = True) -> None:
 
 
 def check_lock(env: Env, root: Path = ROOT) -> None:
+    if env.runner != "python":
+        return  # a Julia Manifest.toml is the lock; Pkg.instantiate checks it
     _uv("lock", "--check", "--quiet", "--python", env.python, cwd=root / "envs" / env.name)
 
 
@@ -141,13 +157,49 @@ def clean_env(env: Env, root: Path = ROOT) -> None:
     shutil.rmtree(root / "envs" / env.name / ".venv", ignore_errors=True)
 
 
-def child_environ() -> dict[str, str]:
+def python_command(python: Path | str, adapter: str, root: Path = ROOT) -> list[str]:
+    """The Python runner's command for an adapter (the ``[runners.python]`` template)."""
+    env = Env("", adapter, "", (), (), (), "census")
+    return runner_command(env, root, python=Path(python))
+
+
+def runner_command(env: Env, root: Path = ROOT, python: Path | None = None) -> list[str]:
+    """The command that runs ``env``'s target: its runner's template from
+    ``configs/targets.toml`` ``[runners]`` with the placeholders filled in. statcensus
+    appends the common arguments (``run_target``). Fails loudly when the interpreter is
+    missing, before anything is started."""
+    runners = load_config(root)["runners"]
+    if env.runner not in runners:
+        raise ValueError(f"{env.name}: unknown runner {env.runner!r}")
+    fill = {
+        "targets": str(Path(__file__).with_name("targets")),
+        "env": str(root / "envs" / env.name),
+        "adapter": env.adapter,
+        "adapters": str(ADAPTERS),
+    }
+    if env.runner == "python":
+        py = python or python_of(env, root)
+        if not py.exists():
+            raise FileNotFoundError(f"{env.name}: run `statcensus envs --only {env.name}` first")
+        fill["python"] = str(py)
+    if env.runner == "julia":
+        from statcensus import julia
+
+        fill["julia"] = str(julia.executable(env.julia))
+    return [part.format(**fill) for part in runners[env.runner]["command"]]
+
+
+def child_environ(runner: str = "python") -> dict[str, str]:
     """One thread and a fixed hash seed, so a run depends only on the pinned packages."""
     environ = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
     environ |= dict.fromkeys(THREAD_LIMITS, "1")
     environ["PYTHONHASHSEED"] = "0"
     environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
     environ["XLA_FLAGS"] = "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1"
+    if runner == "julia":
+        from statcensus import julia
+
+        environ |= julia.environ()
     return environ
 
 
@@ -177,8 +229,7 @@ def _trim_torn(path: Path) -> None:
 
 
 def run_target(
-    python: Path,
-    adapter: str,
+    command: list[str],
     vectors: Path | None,
     out: Path,
     fmt: str,
@@ -189,19 +240,18 @@ def run_target(
     timeout: float = CALL_TIMEOUT,
     tasks: Path | None = None,
     log=print,
+    runner: str = "python",
 ) -> dict[str, int]:
-    """Run or resume one results file. A call that hangs or kills the process becomes a row
-    (``Timeout`` or ``Crash:<code>``) and the runner restarts after it."""
+    """Run or resume one results file with a runner ``command`` (any language: it gets the
+    common arguments below and must honour the results-file contract and the call mark). A
+    call that hangs or kills the process becomes a row (``Timeout`` or ``Crash:<code>``) and
+    the runner restarts after it."""
     out.parent.mkdir(parents=True, exist_ok=True)
     pending = Path(str(out) + ".pending")
     failures = {"timeouts": 0, "crashes": 0}
     while True:
         cmd = [
-            str(python),
-            "-I",
-            str(RUNNER),
-            "--adapter",
-            str(ADAPTERS / f"{adapter}_.py"),
+            *command,
             *(["--tasks", str(tasks)] if tasks else ["--vectors", str(vectors)]),
             "--out",
             str(out),
@@ -219,7 +269,7 @@ def run_target(
             stdout=subprocess.PIPE,
             encoding="utf-8",
             errors="replace",
-            env=child_environ(),
+            env=child_environ(runner),
             cwd=out.parent,
         )
         lines: queue.Queue = queue.Queue()

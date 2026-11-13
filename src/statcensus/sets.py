@@ -12,6 +12,7 @@ import math
 import random
 import struct
 from collections.abc import Callable, Iterator
+from fractions import Fraction
 
 from statcensus.points import (
     RANDOM_FAMILIES,
@@ -20,6 +21,7 @@ from statcensus.points import (
     deterministic_grid,
     random_points,
 )
+from statcensus.vectors import FORMATS, TABLE, round_to_format
 
 # ------------------------------------------------------------------------ everyday range
 # Parameters and arguments as they appear in ordinary statistical work: small or integer
@@ -57,7 +59,23 @@ EVERYDAY_BINOM = (
 EVERYDAY_CP_N = (10, 20, 50, 100, 200, 500, 1000)
 
 
-def _cont(family: str, dfs: list[dict[str, float]], xs) -> Iterator[Point]:
+# Table v2 (docs/VECTORS.md, Sets): the same construction with an honest range. Levels
+# 0.001 to 0.999, |z| <= 5, |t| <= 5, df <= 1000; anything deeper is the grid's and the
+# random draws' job. v1's set reached p = 1e-10, |z| = 8, |t| = 10 and df = 5000.
+EVERYDAY_V2_P = (
+    0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.975, 0.99, 0.995, 0.999,
+)  # fmt: skip
+EVERYDAY_V2_NORM_X = tuple(i / 4 for i in range(-20, 21))
+EVERYDAY_V2_T_X = (
+    -5.0, -3.0, -2.5, -2.0, -1.96, -1.645, -1.0, -0.5, 0.0, 0.5, 1.0, 1.645, 1.96, 2.0, 2.5,
+    3.0, 5.0,
+)  # fmt: skip
+EVERYDAY_V2_CHI2_DF = (1.0, 2.0, 3.0, 4.0, 5.0, 10.0, 20.0, 30.0, 50.0, 100.0, 200.0, 500.0, 1000.0)
+#: Level of the everyday Clopper-Pearson intervals (v2 parametrises cp by level).
+EVERYDAY_CP_LEVEL = 0.95
+
+
+def _cont(family: str, dfs: list[dict[str, float]], xs, ps=EVERYDAY_P) -> Iterator[Point]:
     for params in dfs:
         items = tuple(params.items())
         xgrid = xs(params) if callable(xs) else xs
@@ -65,22 +83,25 @@ def _cont(family: str, dfs: list[dict[str, float]], xs) -> Iterator[Point]:
             for x in xgrid:
                 yield Point(family, fn, (*items, ("x", float(x))))
         for fn in ("ppf", "isf"):
-            for p in EVERYDAY_P:
+            for p in ps:
                 yield Point(family, fn, (*items, ("p", float(p))))
 
 
-def everyday_points() -> list[Point]:
-    """The everyday-range set, in a fixed order."""
+def everyday_points(v2: bool = False) -> list[Point]:
+    """The everyday-range set, in a fixed order (table v1's, or v2's with ``v2``)."""
+    ps = EVERYDAY_V2_P if v2 else EVERYDAY_P
     pts: list[Point] = []
-    pts += _cont("norm", [{}], EVERYDAY_NORM_X)
-    pts += _cont("t", [{"df": d} for d in EVERYDAY_T_DF], EVERYDAY_T_X)
+    pts += _cont("norm", [{}], EVERYDAY_V2_NORM_X if v2 else EVERYDAY_NORM_X, ps)
+    t_x = EVERYDAY_V2_T_X if v2 else EVERYDAY_T_X
+    pts += _cont("t", [{"df": d} for d in EVERYDAY_T_DF], t_x, ps)
     pts += _cont(
         "chi2",
-        [{"df": d} for d in EVERYDAY_CHI2_DF],
+        [{"df": d} for d in (EVERYDAY_V2_CHI2_DF if v2 else EVERYDAY_CHI2_DF)],
         lambda prm: [prm["df"] * r for r in EVERYDAY_CHI2_REL_X],
+        ps,
     )
-    pts += _cont("f", [{"dfn": a, "dfd": b} for a, b in EVERYDAY_F_DF], EVERYDAY_F_X)
-    pts += _cont("beta", [{"a": a, "b": b} for a, b in EVERYDAY_BETA_AB], EVERYDAY_BETA_X)
+    pts += _cont("f", [{"dfn": a, "dfd": b} for a, b in EVERYDAY_F_DF], EVERYDAY_F_X, ps)
+    pts += _cont("beta", [{"a": a, "b": b} for a, b in EVERYDAY_BETA_AB], EVERYDAY_BETA_X, ps)
     for n, p in EVERYDAY_BINOM:
         sd = math.sqrt(n * p * (1 - p))
         ks = {round(n * p + z * sd) for z in (-3, -2, -1, 0, 1, 2, 3)}
@@ -90,7 +111,8 @@ def everyday_points() -> list[Point]:
     for n in EVERYDAY_CP_N:
         for k in sorted({0, 1, n // 20, n // 10, n // 2, n - 1, n}):
             for side in ("lower", "upper"):
-                pts.append(Point("cp", side, (("n", n), ("k", k), ("alpha", 0.05))))
+                level = ("level", EVERYDAY_CP_LEVEL) if v2 else ("alpha", 0.05)
+                pts.append(Point("cp", side, (("n", n), ("k", k), level)))
     return pts
 
 
@@ -154,7 +176,7 @@ def objects_points(n: int = 600) -> list[Point]:
     return list(out.values())
 
 
-# ----------------------------------------------------------------------------- binary32
+# ---------------------------------------------- lower formats (binary32, binary16, bfloat16)
 
 
 def f32(x: float) -> float:
@@ -165,21 +187,35 @@ def f32(x: float) -> float:
         return math.inf if x > 0 else -math.inf
 
 
-#: Families with binary32 sets. Discrete families and Clopper-Pearson take integers or a
+def round_input(x: float, fmt: str) -> float:
+    """Nearest value of ``fmt`` (ties to even) as the exact double; inf on overflow."""
+    if fmt == "binary64":
+        return x
+    if fmt == "binary32":
+        return f32(x)
+    r = round_to_format(Fraction(x), fmt)
+    if r is None:
+        return math.inf if x > 0 else -math.inf
+    return float(r)
+
+
+#: Families with lower-format sets. Discrete families and Clopper-Pearson take integers or a
 #: level that the frameworks route through other functions; they are binary64 only.
-F32_FAMILIES = ("norm", "t", "chi2", "f", "beta")
+LOW_FAMILIES = ("norm", "t", "chi2", "f", "beta")
+F32_FAMILIES = LOW_FAMILIES
 
 
-def f32_point(pt: Point) -> Point | None:
-    """``pt`` with float inputs rounded to binary32, or None when an input does not survive
+def low_point(pt: Point, fmt: str) -> Point | None:
+    """``pt`` with float inputs rounded to ``fmt``, or None when an input does not survive
     (overflow, a nonzero value that becomes 0 or subnormal, a probability that rounds to 0
-    or 1). The binary64 enclosure says nothing about the rounded input, so binary32 rows are
-    enclosed afresh."""
+    or 1). The binary64 enclosure says nothing about the rounded input, so lower-format rows
+    are enclosed afresh."""
+    _, emin, _ = FORMATS[fmt]
     out: list[tuple[str, int | float | str]] = []
     for k, v in pt.params:
         if isinstance(v, float):
-            w = f32(v)
-            if not math.isfinite(w) or (v != 0.0 and abs(w) < 2.0**-126):
+            w = round_input(v, fmt)
+            if not math.isfinite(w) or (v != 0.0 and abs(w) < 2.0**emin):
                 return None
             if k == "p" and not 0.0 < w < 1.0:
                 return None
@@ -189,14 +225,24 @@ def f32_point(pt: Point) -> Point | None:
     return Point(pt.family, pt.function, tuple(out))
 
 
-def to_binary32(points: list[Point]) -> list[Point]:
+def f32_point(pt: Point) -> Point | None:
+    return low_point(pt, "binary32")
+
+
+def to_format(points: list[Point], fmt: str) -> list[Point]:
+    if fmt == "binary64":
+        return points
     out: dict[str, Point] = {}
     for pt in points:
-        if pt.family in F32_FAMILIES:
-            q = f32_point(pt)
+        if pt.family in LOW_FAMILIES:
+            q = low_point(pt, fmt)
             if q is not None:
                 out.setdefault(q.id, q)
     return list(out.values())
+
+
+def to_binary32(points: list[Point]) -> list[Point]:
+    return to_format(points, "binary32")
 
 
 def random_all() -> list[Point]:
@@ -206,32 +252,60 @@ def random_all() -> list[Point]:
     return pts
 
 
-#: name -> (point maker, also built in binary32)
-SETS: dict[str, tuple[Callable[[], list[Point]], bool]] = {
-    "grid": (deterministic_grid, True),
-    "random": (random_all, True),
-    "everyday": (everyday_points, True),
-    "beta": (beta_points, False),
-    "objects": (objects_points, False),
+def by_level(points: list[Point]) -> list[Point]:
+    """Table v2: Clopper-Pearson points take the level ``1 - alpha`` (a double) instead of
+    ``alpha``. For a level in [1/2, 1), ``1 - level`` is exact in binary64 (Sterbenz), so an
+    API that takes a level (SciPy's ``proportion_ci``) and one that takes ``alpha``
+    (statsmodels) receive the same number, and the reference is at that number."""
+    out: dict[str, Point] = {}
+    for pt in points:
+        if pt.family == "cp":
+            p = pt.p
+            level = ("level", 1.0 - p["alpha"])
+            pt = Point("cp", pt.function, (("n", p["n"]), ("k", p["k"]), level))
+        out.setdefault(pt.id, pt)
+    return list(out.values())
+
+
+Maker = Callable[[], list[Point]]
+_LOW = ("binary64", "binary32")
+_ALL = ("binary64", "binary32", "binary16", "bfloat16")
+#: table -> set name -> (point maker for binary64, formats). Lower formats round the binary64
+#: points (:func:`to_format`). Table v1 is frozen: its points are pinned by MANIFEST hashes.
+TABLE_SETS: dict[str, dict[str, tuple[Maker, tuple[str, ...]]]] = {
+    "statcensus-v1": {
+        "grid": (deterministic_grid, _LOW),
+        "random": (random_all, _LOW),
+        "everyday": (everyday_points, _LOW),
+        "beta": (beta_points, ("binary64",)),
+        "objects": (objects_points, ("binary64",)),
+    },
+    "statcensus-v2": {
+        "grid": (lambda: by_level(deterministic_grid()), _ALL),
+        "random": (lambda: by_level(random_all()), _ALL),
+        "everyday": (lambda: everyday_points(v2=True), _ALL),
+        "beta": (beta_points, ("binary64",)),
+        "objects": (objects_points, ("binary64",)),
+    },
 }
-FORMATS = ("binary64", "binary32")
+SETS = TABLE_SETS[TABLE]
+FORMATS_ALL = _ALL
 
 
-def set_points(name: str, fmt: str) -> list[Point]:
-    if name not in SETS:
-        raise ValueError(f"unknown vector set {name!r}")
-    make, has32 = SETS[name]
-    if fmt == "binary64":
-        return make()
-    if fmt == "binary32" and has32:
-        return to_binary32(make())
-    raise ValueError(f"no {fmt} vectors for set {name!r}")
+def set_formats(name: str, table: str = TABLE) -> tuple[str, ...]:
+    if name not in TABLE_SETS[table]:
+        raise ValueError(f"unknown vector set {name!r} in {table}")
+    return TABLE_SETS[table][name][1]
 
 
-def all_sets() -> list[tuple[str, str]]:
-    out = []
-    for name, (_, has32) in SETS.items():
-        out.append((name, "binary64"))
-        if has32:
-            out.append((name, "binary32"))
-    return out
+def set_points(name: str, fmt: str, table: str = TABLE) -> list[Point]:
+    if name not in TABLE_SETS[table]:
+        raise ValueError(f"unknown vector set {name!r} in {table}")
+    make, formats = TABLE_SETS[table][name]
+    if fmt not in formats:
+        raise ValueError(f"no {fmt} vectors for set {name!r} in {table}")
+    return to_format(make(), fmt)
+
+
+def all_sets(table: str = TABLE) -> list[tuple[str, str]]:
+    return [(name, f) for name, (_, formats) in TABLE_SETS[table].items() for f in formats]

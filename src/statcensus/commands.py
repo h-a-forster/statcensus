@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from statcensus.envs import ROOT
-from statcensus.sets import SETS
+from statcensus.sets import set_formats
 
 
 def raw_path(root: Path, env: str, vset: str, fmt: str, device: str) -> Path:
@@ -50,15 +50,16 @@ def _run(a: argparse.Namespace) -> int:
     if not a.gpu:
         chosen = [e for e in chosen if not e.gpu]
     for env in chosen:
-        py = E.python_of(env)
-        if not py.exists():
-            raise SystemExit(f"{env.name}: run `statcensus envs --only {env.name}` first")
+        try:
+            cmd = E.runner_command(env)
+        except FileNotFoundError as exc:
+            raise SystemExit(str(exc)) from None
         with E.env_lock(env.name):
-            _run_env(env, py, man, a.set)
+            _run_env(env, cmd, man, a.set)
     return 0
 
 
-def _run_env(env, py: Path, man: dict, sets: list[str] | None) -> None:
+def _run_env(env, cmd: list[str], man: dict, sets: list[str] | None) -> None:
     from statcensus import envs as E
     from statcensus.vectors import TABLE
 
@@ -66,8 +67,8 @@ def _run_env(env, py: Path, man: dict, sets: list[str] | None) -> None:
         fmt, device = run.split("/")
         for vset in sets or env.sets:
             fname = f"{vset}-{fmt}.csv"
-            if fmt == "binary32" and not SETS[vset][1]:
-                continue  # the set has no binary32 vectors
+            if fmt not in set_formats(vset):
+                continue  # the set has no vectors in this format
             if fname not in man["files"]:
                 raise SystemExit(f"{fname} is not built: run `statcensus build --set {vset}`")
             vec = ROOT / "vectors" / TABLE / fname
@@ -76,14 +77,15 @@ def _run_env(env, py: Path, man: dict, sets: list[str] | None) -> None:
                 continue
             work = ROOT / "runs" / "raw" / env.name / out.name.removesuffix(".gz")
             f = E.run_target(
-                py,
-                env.adapter,
+                cmd,
                 vec,
                 work,
                 fmt,
                 device,
                 target=env.name,
                 vectors_sha256=man["files"][fname]["sha256"],
+                timeout=env.call_timeout,
+                runner=env.runner,
             )
             finalize(work, out)
             print(f"{env.name} {vset} {fmt} {device}: done {f}", flush=True)
@@ -118,12 +120,12 @@ def _strd_env(env, tasks: Path) -> None:
         if out.exists():
             continue
         work = ROOT / "runs" / "strd" / "raw" / env.name / out.name.removesuffix(".gz")
-        py = E.python_of(env)
-        if not py.exists():
-            raise SystemExit(f"{env.name}: run `statcensus envs --only {env.name}` first")
+        try:
+            cmd = E.runner_command(env)
+        except FileNotFoundError as exc:
+            raise SystemExit(str(exc)) from None
         f = E.run_target(
-            py,
-            env.adapter,
+            cmd,
             None,
             work,
             fmt,
@@ -131,6 +133,8 @@ def _strd_env(env, tasks: Path) -> None:
             target=env.name,
             vectors_sha256="",
             tasks=tasks,
+            timeout=env.call_timeout,
+            runner=env.runner,
         )
         finalize(work, out)
         print(f"{env.name} strd {fmt} {device}: done {f}", flush=True)

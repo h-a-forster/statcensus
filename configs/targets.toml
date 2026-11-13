@@ -7,6 +7,20 @@
 # a toolchain (python and fixed pins), so a change between them comes from the library.
 
 exclude_newer = "2026-11-06T00:00:00Z"
+
+# Runners. A target runs as a command in its own environment; statcensus appends
+#   --vectors FILE | --tasks FILE, --out FILE, --format F, --device D, --target NAME,
+#   --vectors-sha256 HEX
+# and the runner writes the results file (docs/VECTORS.md section 3), printing
+# "statcensus-call <n>" and writing <out>.pending before each call so the watchdog can
+# record a hang or a crash. Placeholders: {python} the env's interpreter, {julia} the pinned
+# Julia, {env} the env folder, {targets} src/statcensus/targets, {adapters} its adapters
+# folder, {adapter} the env's adapter. Any language can be a runner.
+[runners.python]
+command = ["{python}", "-I", "{targets}/runner.py", "--adapter", "{adapters}/{adapter}_.py"]
+
+[runners.julia]
+command = ["{julia}", "--startup-file=no", "--history-file=no", "--project={env}", "{targets}/julia/runner.jl"]
 census_sets = ["grid", "random", "everyday", "beta", "objects"]
 drift_sets = ["grid", "everyday"]
 

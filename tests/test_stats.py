@@ -11,6 +11,7 @@ from statsmodels.stats.multitest import multipletests
 from statsmodels.stats.proportion import proportion_confint
 
 from statcensus import stats
+from statcensus.enclose import cp_alpha
 from statcensus.vectors import TABLE, read_vectors
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,16 +30,23 @@ def test_holm_and_bh_match_statsmodels(seed):
         assert np.allclose(ours(ps), ref, rtol=1e-14, atol=0)
 
 
-def test_nan_stays_nan_and_leaves_the_family():
+def test_nan_stays_nan_and_stays_in_the_family():
+    """A NaN p-value counts in m as if it were 1: the same adjusted values as with p = 1
+    in its place (dropping it would shrink m and be anti-conservative)."""
     ps = [0.01, math.nan, 0.04, 0.03]
     for f in (stats.holm, stats.bh):
         out = f(ps)
         assert math.isnan(out[1])
-        assert out[0] == f([0.01, 0.04, 0.03])[0]  # m = 3, not 4
+        ref = f([0.01, 1.0, 0.04, 0.03])
+        assert [out[i] for i in (0, 2, 3)] == [ref[i] for i in (0, 2, 3)]
+    assert stats.holm(ps)[0] == 0.04  # m = 4, not 3
     assert stats.holm([]) == [] and stats.bh([]) == []
     assert all(math.isnan(x) for x in stats.holm([math.nan, math.nan]))
-    with pytest.raises(ValueError):
-        stats.holm([1.5])
+    for bad in ([1.5], ["0.5"], [True], [None]):
+        for f in (stats.holm, stats.bh):
+            with pytest.raises(ValueError):
+                f(bad)
+    assert stats.holm([np.float64(0.5), np.float32(0.25)]) == [0.5, 0.5]
 
 
 def test_clopper_pearson_contains_certified_enclosures():
@@ -57,7 +65,7 @@ def test_clopper_pearson_contains_certified_enclosures():
     assert len(rows) > 150
     for v in rows:
         p = v.point.p
-        lo, hi = stats.clopper_pearson(p["k"], p["n"], p["alpha"])
+        lo, hi = stats.clopper_pearson(p["k"], p["n"], cp_alpha(p))
         # Outward rounding: the end can never be inside the exact interval, so it is never
         # past the far side of the enclosure, and it is within one ulp of the near side.
         u = Fraction(math.ulp(lo if v.function == "cp.lower" else hi) or 2.0**-1074)
@@ -78,6 +86,18 @@ def test_clopper_pearson_and_wilson_match_statsmodels(k, n, alpha):
     assert np.allclose(stats.wilson(k, n, alpha), ref, rtol=1e-12, atol=1e-15)
 
 
+def test_clopper_pearson_is_fast_for_large_n():
+    """DESIGN 2.6 promises milliseconds; the old summation from the far end took 17-30 s at
+    k = 50000, n = 100000 (it summed every term and recomputed C(n, k) exactly)."""
+    import time
+
+    t = time.perf_counter()
+    lo, hi = stats.clopper_pearson(50000, 100000, 0.05)
+    assert time.perf_counter() - t < 3.0
+    ref = proportion_confint(50000, 100000, alpha=0.05, method="beta")
+    assert np.allclose((lo, hi), ref, rtol=1e-12, atol=0)
+
+
 def test_proportion_contracts():
     assert stats.wilson(0, 0) == (0.0, 1.0)
     assert stats.clopper_pearson(0, 0) == (0.0, 1.0)
@@ -96,8 +116,11 @@ def test_sign_flip_exact_small_case():
     assert stats.sign_flip_test([1, 0, 2, 0, 3], "less") == 1.0
     assert stats.sign_flip_test([0.0, 0.0]) == 1.0
     assert math.isnan(stats.sign_flip_test([]))
+    for bad in ([1.0, math.nan], [1, 2, math.inf], [-math.inf, 1.0]):
+        with pytest.raises(ValueError):
+            stats.sign_flip_test(bad)
     with pytest.raises(ValueError):
-        stats.sign_flip_test([1.0, math.nan])
+        stats.sign_flip_test([0.1 * i for i in range(1, 30)], n_resamples=0)
 
 
 def test_sign_flip_matches_scipy_permutation_test():
@@ -122,8 +145,11 @@ def test_cluster_bootstrap_contracts_and_coverage():
     assert all(math.isnan(x) for x in stats.cluster_bootstrap([], []))
     est, lo, hi = stats.cluster_bootstrap([1.0, 2.0, 3.0], ["a", "a", "a"])
     assert est == 2.0 and math.isnan(lo) and math.isnan(hi)
+    for bad in ([1.0, math.nan], [1.0, math.inf]):
+        with pytest.raises(ValueError):
+            stats.cluster_bootstrap(bad, ["a", "b"])
     with pytest.raises(ValueError):
-        stats.cluster_bootstrap([1.0, math.nan], ["a", "b"])
+        stats.cluster_bootstrap([1.0, 2.0], ["a", "b"], n_resamples=0)
     rng = random.Random(0)
     vals, cl = [], []
     for c in range(30):

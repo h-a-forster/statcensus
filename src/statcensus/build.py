@@ -24,6 +24,7 @@ from statcensus.sets import set_points
 from statcensus.vectors import (
     COLUMNS,
     TABLE,
+    TABLES,
     Vector,
     _line,
     check_vector,
@@ -36,17 +37,17 @@ from statcensus.vectors import (
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def _work(args: tuple[str, str]) -> tuple[str, str, str]:
+def _work(args: tuple[str, str, str]) -> tuple[str, str, str]:
     """Worker: (id, status, payload). status is row | out-of-range | error."""
-    pid, fmt = args
+    pid, fmt, table = args
     from statcensus.enclose import enclose_point
     from statcensus.enclose.arbutil import RootOutOfRange
 
     pt = parse_id(pid)
     t0 = time.monotonic()
     try:
-        enc = enclose_point(pt)
-        v = make_vector(pt, fmt, enc)
+        enc = enclose_point(pt, table)
+        v = make_vector(pt, fmt, enc, table)
         return pid, "row", _line(v)
     except RootOutOfRange as exc:
         return pid, "out-of-range", str(exc)[:200]
@@ -93,13 +94,14 @@ def build_set(
     name: str,
     fmt: str,
     *,
+    table: str = TABLE,
     root: Path = ROOT,
     workers: int = max(1, (os.cpu_count() or 2) - 2),
     max_minutes: float | None = None,
     log=print,
 ) -> dict:
-    points = set_points(name, fmt)
-    work = root / "runs" / "build" / TABLE / f"{name}-{fmt}"
+    points = set_points(name, fmt, table)
+    work = root / "runs" / "build" / table / f"{name}-{fmt}"
     work.mkdir(parents=True, exist_ok=True)
     rows_path, final_path = work / "rows.csv", work / "not_enclosed.jsonl"
     errors_path = work / "errors.jsonl"
@@ -120,7 +122,7 @@ def build_set(
         ):
             last = time.monotonic()
             for i, (pid, status, payload) in enumerate(
-                pool.imap_unordered(_work, [(p, fmt) for p in todo], chunksize=1), 1
+                pool.imap_unordered(_work, [(p, fmt, table) for p in todo], chunksize=1), 1
             ):
                 if status == "row":
                     rh.write(payload)
@@ -162,19 +164,25 @@ def build_set(
     if missing:
         log(f"{name}-{fmt}: {len(missing)} points without a row; rerun to retry ({out})")
         return out
-    path = root / "vectors" / TABLE / f"{name}-{fmt}.csv"
+    path = root / "vectors" / table / f"{name}-{fmt}.csv"
     write_vectors(path, [rows[p.id] for p in points if p.id in rows])
-    _manifest_update(root, name, fmt, points, path, final)
+    _manifest_update(root, table, name, fmt, points, path, final)
     log(f"{name}-{fmt}: wrote {path.name} ({out})")
     return out
 
 
 def _manifest_update(
-    root: Path, name: str, fmt: str, points: list[Point], path: Path, final: dict[str, str]
+    root: Path,
+    table: str,
+    name: str,
+    fmt: str,
+    points: list[Point],
+    path: Path,
+    final: dict[str, str],
 ) -> None:
-    mpath = root / "vectors" / TABLE / "MANIFEST.json"
+    mpath = root / "vectors" / table / "MANIFEST.json"
     man = json.loads(mpath.read_text(encoding="utf-8")) if mpath.exists() else {}
-    man.setdefault("table", TABLE)
+    man.setdefault("table", table)
     man.setdefault("spec", "docs/VECTORS.md")
     man["tools"] = {"python-flint": version("python-flint"), "mpmath": version("mpmath")}
     files = man.setdefault("files", {})
@@ -191,21 +199,33 @@ def _manifest_update(
     mpath.write_text(json.dumps(man, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
-def verify(root: Path = ROOT) -> list[str]:
-    """Check every vector file against the manifest and its declared points. Returns the
-    problems found (empty when all is well)."""
+def verify(root: Path = ROOT, tables: list[str] | None = None) -> list[str]:
+    """Check every vector file of every table (or of ``tables``) against its manifest and
+    its declared points. Returns the problems found (empty when all is well)."""
     problems: list[str] = []
-    mpath = root / "vectors" / TABLE / "MANIFEST.json"
-    man = json.loads(mpath.read_text(encoding="utf-8"))
+    for table in tables or list(TABLES):
+        mpath = root / "vectors" / table / "MANIFEST.json"
+        if not mpath.exists():
+            problems.append(f"{table}: no MANIFEST.json")
+            continue
+        problems += _verify_table(root, table, json.loads(mpath.read_text(encoding="utf-8")))
+    return problems
+
+
+def _verify_table(root: Path, table: str, man: dict) -> list[str]:
+    problems: list[str] = []
     for fname, ent in man["files"].items():
-        path = root / "vectors" / TABLE / fname
+        path = root / "vectors" / table / fname
+        fname = f"{table}/{fname}"
         if file_sha256(path) != ent["sha256"]:
             problems.append(f"{fname}: file sha256 differs from MANIFEST")
-        pts = set_points(ent["set"], ent["format"])
+        pts = set_points(ent["set"], ent["format"], table)
         if points_hash(pts) != ent["points_sha256"]:
             problems.append(f"{fname}: declared points changed (publish a new table version)")
         rows = {}
         for v in _iter_checked(path, problems):
+            if v.table != table or v.format != ent["format"]:
+                problems.append(f"{fname}: {v.id} has table {v.table}, format {v.format}")
             rows[v.id] = v
         for p in pts:
             if (p.id in rows) == (p.id in ent["not_enclosed"]):

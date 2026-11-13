@@ -5,22 +5,27 @@ Standard library only, plus python-flint for the certified Clopper-Pearson bound
 
 Contracts (every function):
 
-- **NaN p-values** (``holm``, ``bh``): a NaN stays NaN in the output and leaves the family:
-  ``m`` counts only the non-NaN p-values. A p-value outside [0, 1] raises ``ValueError``.
+- **NaN p-values** (``holm``, ``bh``): a NaN stays NaN in the output but stays in the
+  family: ``m`` counts every hypothesis, and a NaN is ranked as if it were 1. A test that
+  failed to run is still a hypothesis that was tested; dropping it would shrink ``m`` and be
+  anti-conservative. A p-value outside [0, 1], or one that is not a real number (a string,
+  a bool), raises ``ValueError``.
 - **Empty input**: ``holm([])`` and ``bh([])`` return ``[]``.
 - **n = 0 for a proportion** (``wilson``, ``clopper_pearson``): ``(0.0, 1.0)``, the whole
   parameter space. No data rules nothing out; this is also the Clopper-Pearson definition
   applied literally (``k = 0`` gives lower 0, ``k = n`` gives upper 1).
 - **n = 0 for a test or an estimate** (``sign_flip_test``, ``cluster_bootstrap``): NaN.
-- **NaN data** (``sign_flip_test``, ``cluster_bootstrap``): ``ValueError``. Missing data is
-  the caller's decision, never silently dropped.
-- Bad arguments (``k > n``, non-integer counts, ``alpha`` outside (0, 1)) raise
-  ``ValueError``.
+- **NaN or infinite data** (``sign_flip_test``, ``cluster_bootstrap``): ``ValueError``.
+  Missing data is the caller's decision, never silently dropped; an infinite difference
+  would make every sign pattern tie or none.
+- Bad arguments (``k > n``, non-integer counts, ``alpha`` outside (0, 1), fewer than one
+  resample) raise ``ValueError``.
 """
 
 from __future__ import annotations
 
 import math
+import numbers
 import random
 from collections.abc import Callable, Hashable, Sequence
 from fractions import Fraction
@@ -32,7 +37,11 @@ EXACT_SIGN_FLIP_MAX = 16
 
 
 def _check_p(pvalues: Sequence[float]) -> list[float]:
-    ps = [float(p) for p in pvalues]
+    ps = []
+    for p in pvalues:
+        if isinstance(p, bool) or not isinstance(p, numbers.Real):
+            raise ValueError(f"p-value is not a real number: {p!r}")
+        ps.append(float(p))
     for p in ps:
         if not math.isnan(p) and not 0.0 <= p <= 1.0:
             raise ValueError(f"p-value outside [0, 1]: {p!r}")
@@ -40,10 +49,11 @@ def _check_p(pvalues: Sequence[float]) -> list[float]:
 
 
 def holm(pvalues: Sequence[float]) -> list[float]:
-    """Holm step-down adjusted p-values, in input order (NaN contract above)."""
+    """Holm step-down adjusted p-values, in input order (NaN contract above: NaN p-values
+    count in ``m`` and rank last)."""
     ps = _check_p(pvalues)
     idx = sorted((i for i, p in enumerate(ps) if not math.isnan(p)), key=lambda i: ps[i])
-    m = len(idx)
+    m = len(ps)
     out = [math.nan] * len(ps)
     running = 0.0
     for rank, i in enumerate(idx):
@@ -53,13 +63,14 @@ def holm(pvalues: Sequence[float]) -> list[float]:
 
 
 def bh(pvalues: Sequence[float]) -> list[float]:
-    """Benjamini-Hochberg step-up adjusted p-values (q-values), in input order."""
+    """Benjamini-Hochberg step-up adjusted p-values (q-values), in input order. NaN p-values
+    count in ``m`` and rank last as if they were 1, so they cap nothing below 1."""
     ps = _check_p(pvalues)
     idx = sorted((i for i, p in enumerate(ps) if not math.isnan(p)), key=lambda i: ps[i])
-    m = len(idx)
+    m = len(ps)
     out = [math.nan] * len(ps)
     running = 1.0
-    for rank in range(m - 1, -1, -1):
+    for rank in range(len(idx) - 1, -1, -1):
         i = idx[rank]
         running = min(running, ps[i] * m / (rank + 1))
         out[i] = min(1.0, running)
@@ -127,7 +138,14 @@ def _check_data(xs: Sequence[float], what: str) -> list[float]:
     out = [float(x) for x in xs]
     if any(math.isnan(x) for x in out):
         raise ValueError(f"NaN in {what}: drop or impute missing values first")
+    if any(math.isinf(x) for x in out):
+        raise ValueError(f"infinite value in {what}")
     return out
+
+
+def _check_resamples(n: int) -> None:
+    if isinstance(n, bool) or int(n) != n or n < 1:
+        raise ValueError(f"n_resamples must be a positive integer, got {n!r}")
 
 
 def sign_flip_test(
@@ -146,6 +164,7 @@ def sign_flip_test(
     ``alternative``: ``two-sided``, ``greater`` (mean > 0) or ``less``."""
     if alternative not in ("two-sided", "greater", "less"):
         raise ValueError(f"unknown alternative {alternative!r}")
+    _check_resamples(n_resamples)
     d = _check_data(differences, "differences")
     if not d:
         return math.nan
@@ -196,6 +215,7 @@ def cluster_bootstrap(
         raise ValueError("values and clusters differ in length")
     if not 0.0 < alpha < 1.0:
         raise ValueError(f"alpha must be in (0, 1), got {alpha!r}")
+    _check_resamples(n_resamples)
     xs = _check_data(values, "values")
     if not xs:
         return math.nan, math.nan, math.nan

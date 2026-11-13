@@ -32,8 +32,39 @@ from pathlib import Path
 
 from statcensus.points import Point, parse_id
 
-TABLE = "statcensus-v1"
-DIGITS = 25
+
+@dataclass(frozen=True)
+class TableSpec:
+    """What a table version fixes besides its points (docs/VECTORS.md section 1)."""
+
+    name: str
+    digits: int  # significant digits of lo and hi, rounded outward
+    value_rel_width: float  # target relative radius of a function value
+    root_rel_width: float  # target relative width of a quantile bracket
+    point_bits: int  # mantissa bits of a bracket point (bounds the attainable width)
+    formats: tuple[str, ...]
+    out_of_range_rows: bool  # a quantile proved beyond 2^+-1100 gets a row (v2), not a gap
+    cp_route: str  # beta (certtables v1) | binomial-sum
+
+
+TABLES = {
+    "statcensus-v1": TableSpec(
+        "statcensus-v1", 25, 1e-22, 1e-20, 120, ("binary64", "binary32"), False, "beta"
+    ),
+    "statcensus-v2": TableSpec(
+        "statcensus-v2",
+        40,
+        1e-42,
+        1e-42,
+        160,
+        ("binary64", "binary32", "binary16", "bfloat16"),
+        True,
+        "binomial-sum",
+    ),
+}
+#: The current table: what `statcensus run` evaluates and `statcensus report` scores.
+TABLE = "statcensus-v2"
+DIGITS = TABLES[TABLE].digits
 COLUMNS = (
     "id",
     "function",
@@ -50,7 +81,14 @@ COLUMNS = (
 )
 
 #: format -> (precision bits, minimum normal exponent, maximum exponent (exclusive))
-FORMATS = {"binary64": (53, -1022, 1024), "binary32": (24, -126, 128)}
+FORMATS = {
+    "binary64": (53, -1022, 1024),
+    "binary32": (24, -126, 128),
+    "binary16": (11, -14, 16),
+    "bfloat16": (8, -126, 128),
+}
+#: Bounds of an overflow row: the true value lies beyond 2^1100 in magnitude.
+INF = ("inf", "-inf")
 
 
 def sha16(text: str) -> str:
@@ -137,11 +175,19 @@ class Vector:
 
     @property
     def lo_q(self) -> Fraction:
+        """Exact lower end (``ValueError`` for ``-inf``: see :attr:`overflow`)."""
         return Fraction(self.lo)
 
     @property
     def hi_q(self) -> Fraction:
+        """Exact upper end (``ValueError`` for ``inf``: see :attr:`overflow`)."""
         return Fraction(self.hi)
+
+    @property
+    def overflow(self) -> int:
+        """+1 when the true value is above 2^1100 (``hi`` is ``inf``), -1 when below -2^1100
+        (``lo`` is ``-inf``), 0 for a finite enclosure."""
+        return 1 if self.hi == "inf" else -1 if self.lo == "-inf" else 0
 
     @property
     def point(self) -> Point:
@@ -168,16 +214,22 @@ class Vector:
 
 
 def make_vector(pt: Point, fmt: str, enc, table: str = TABLE) -> Vector:
+    """The row for ``pt`` in ``fmt`` from an enclosure; ``enc.hi is None`` (``enc.lo is
+    None``) marks a value above 2^1100 (below -2^1100), written as ``inf`` (``-inf``)."""
     from statcensus.enclose.arbutil import to_decimal
 
-    if enc.lo > enc.hi:
+    digits = TABLES[table].digits
+    if enc.lo is not None and enc.hi is not None and enc.lo > enc.hi:
         raise ValueError(f"{pt.id}: lo > hi")
-    lo = to_decimal(enc.lo, DIGITS, "down")
-    hi = to_decimal(enc.hi, DIGITS, "up")
-    r_lo, r_hi = round_to_format(enc.lo, fmt), round_to_format(enc.hi, fmt)
+    lo = "-inf" if enc.lo is None else to_decimal(enc.lo, digits, "down")
+    hi = "inf" if enc.hi is None else to_decimal(enc.hi, digits, "up")
     nearest = ""
-    if r_lo is not None and r_lo == r_hi:
-        nearest = hexfloat(float(r_lo))
+    if enc.lo is None or enc.hi is None:
+        nearest = "-inf" if enc.lo is None else "inf"
+    else:
+        r_lo, r_hi = round_to_format(enc.lo, fmt), round_to_format(enc.hi, fmt)
+        if r_lo is not None and r_lo == r_hi:
+            nearest = hexfloat(float(r_lo))
     v = Vector(
         pt.id,
         f"{pt.family}.{pt.function}",
@@ -206,8 +258,10 @@ def check_vector(v: Vector) -> None:
         raise ValueError(f"{v.id}: unknown format {v.format}")
     if sha16(v.hash_text()) != v.sha:
         raise ValueError(f"{v.id}: sha mismatch")
-    if v.lo_q > v.hi_q:
+    if v.overflow == 0 and v.lo_q > v.hi_q:
         raise ValueError(f"{v.id}: lo > hi")
+    if v.overflow == 1 and v.lo_q < Fraction(2) ** 1024 or v.overflow == -1 and -v.hi_q < 2**1024:
+        raise ValueError(f"{v.id}: an overflow row must lie beyond every format's range")
 
 
 def _line(v: Vector) -> str:

@@ -21,7 +21,12 @@ def setup(fmt, device):
 
     tf.config.threading.set_intra_op_parallelism_threads(1)
     tf.config.threading.set_inter_op_parallelism_threads(1)
-    dt = tf.float64 if fmt == "binary64" else tf.float32
+    dt = {
+        "binary64": tf.float64,
+        "binary32": tf.float32,
+        "binary16": tf.float16,
+        "bfloat16": tf.bfloat16,
+    }[fmt]
     return {"tf": tf, "tfd": tfp.distributions, "dt": dt}
 
 
@@ -42,7 +47,8 @@ def apis(function, a, ctx):
     if fam == "cp":
         if fn != "lower" or a["k"] == 0:
             return
-        k, n, q = float(a["k"]), float(a["n"]), a["alpha"] / 2
+        alpha = 1 - a["level"] if "level" in a else a["alpha"]  # exact for a level in [1/2, 1)
+        k, n, q = float(a["k"]), float(a["n"]), alpha / 2
         yield "Beta.quantile", run(lambda: tfd.Beta(T(k), T(n - k + 1)).quantile(T(q)))
         return
     if fn not in METHOD:

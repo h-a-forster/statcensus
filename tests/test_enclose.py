@@ -4,6 +4,7 @@ import pytest
 from flint import arb
 
 from statcensus.enclose import continuous, enclose_point, exact
+from statcensus.enclose.arbutil import arb_to_fraction, precision
 from statcensus.points import parse_id
 
 
@@ -28,16 +29,17 @@ def test_two_certified_clopper_pearson_routes_overlap(k, n, alpha):
         assert b.hi - b.lo <= Fraction(1, 10**18) * max(b.hi, Fraction(1, 10**300))
 
 
-def test_binomial_sum_ball_contains_exact_cdf():
-    p = 0.3
-    for n, k in [(10, 3), (100, 70), (1000, 5), (1000, 990)]:
+@pytest.mark.parametrize("p", [0.3, 1e-4, 0.999])
+def test_binomial_sum_ball_contains_exact_cdf(p):
+    """Exact containment and a relative radius: an absolute slack would be vacuous where
+    the CDF is about 1e-150 (n = 1000, k = 5)."""
+    for n, k in [(10, 3), (100, 70), (1000, 5), (1000, 990), (1000, 300), (20, 0), (20, 19)]:
         exact_v = exact.binom_cdf(k, n, p)
-        ball = continuous.binom_cdf_ball(k, n, arb(p))
-        lo, hi = (
-            Fraction(ball.lower().str(30, radius=False)),
-            Fraction(ball.upper().str(30, radius=False)),
-        )
-        assert lo - Fraction(1, 10**25) <= exact_v <= hi + Fraction(1, 10**25)
+        with precision(128):
+            ball = continuous.binom_cdf_ball(k, n, arb(p))
+        lo, hi = arb_to_fraction(ball)
+        assert lo <= exact_v <= hi, (n, k, p)
+        assert hi - lo <= Fraction(1, 10**25) * exact_v, (n, k, p)
 
 
 def test_clopper_pearson_closed_form():

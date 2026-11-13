@@ -30,7 +30,14 @@ class EnclosureError(RuntimeError):
 
 
 class RootOutOfRange(EnclosureError):
-    """A certified sign proves the root lies beyond the search limit ``x_max`` or ``x_min``."""
+    """A certified sign proves the root lies beyond the search limit ``x_max`` or ``x_min``.
+
+    ``side`` is ``below`` (the root lies in ``(lower, limit)``) or ``beyond`` (the root lies
+    beyond ``limit`` in magnitude, on the side of its sign); ``limit`` is the exact point."""
+
+    def __init__(self, msg: str, side: str = "", limit: Fraction | None = None) -> None:
+        super().__init__(msg)
+        self.side, self.limit = side, limit
 
 
 @contextmanager
@@ -62,6 +69,9 @@ def dyadic(x: Fraction | float | int, bits: int = POINT_BITS) -> Fraction:
     scaled = a / (Fraction(2) ** e)
     m = round(scaled)
     return sign * m * (Fraction(2) ** e)
+
+
+_dyadic = dyadic
 
 
 def fraction_to_arb(x: Fraction) -> arb:
@@ -210,6 +220,8 @@ def certified_root(
     max_steps: int = 400,
     x_max: Fraction | None = None,
     x_min: Fraction | None = None,
+    point_bits: int = POINT_BITS,
+    step: Fraction | None = None,
 ) -> Bracket:
     """Enclose the unique root of a strictly monotone ``G`` by a certified sign change.
 
@@ -223,8 +235,15 @@ def certified_root(
     ``x - lower`` falls below it.
 
     Returns the narrowest bracket found: relative width at most ``rel_width`` unless the
-    precision limit is reached first (the caller records the achieved width).
+    precision limit is reached first (the caller records the achieved width). Bracket points
+    are dyadic with ``point_bits`` mantissa bits, which bounds the attainable relative width
+    at about ``2**-point_bits``. ``step`` is the first outward step from the guess (default
+    ``|guess| * 2**-48``); a caller with a good guess and a known error passes that error.
     """
+
+    def dyadic(x: Fraction | float | int) -> Fraction:
+        return _dyadic(x, point_bits)
+
     sg = _Signer(G, 1 if increasing else -1, base_prec, max_prec)
     lb = None if lower is None else Fraction(lower)
     g = dyadic(Fraction(guess))
@@ -235,11 +254,11 @@ def certified_root(
         scale = max(abs(lo), abs(hi))
         return hi - lo <= Fraction(rel_width) * scale
 
-    def beyond(limit: Fraction, wanted: int, what: str) -> EnclosureError:
+    def beyond(limit: Fraction, wanted: int, what: str, side: str) -> EnclosureError:
         """The error for a search stopped at ``limit``: ``RootOutOfRange`` when the certified
         sign there still puts the root on the far side (``wanted`` is that sign)."""
         if sg(limit) == wanted:
-            return RootOutOfRange(f"root certified {what}")
+            return RootOutOfRange(f"root certified {what}", side, limit)
         return EnclosureError(f"no certified sign change {what}")
 
     sgn = sg(g)
@@ -248,7 +267,7 @@ def certified_root(
     lo = g if sgn == -1 else None
     hi = g if sgn == 1 else None
     unit = abs(g) if g != 0 else Fraction(1)
-    step = unit * Fraction(2) ** -48
+    step = unit * Fraction(2) ** -48 if step is None else Fraction(step)
     # Expand outward until each side is certified: additive steps growing 4x, and below
     # the domain's lower bound geometric steps towards it.
     for direction in (-1, 1):
@@ -260,14 +279,14 @@ def certified_root(
             growth = Fraction(4) ** min(k, 30) * Fraction(2**16) ** max(k - 30, 0)
             x = g + direction * step * growth
             if x_max is not None and abs(x) > x_max:
-                raise beyond(direction * x_max, -direction, "beyond |x| = x_max")
+                raise beyond(direction * x_max, -direction, "beyond |x| = x_max", "beyond")
             if direction < 0 and lb is not None and x <= lb:
                 x = lb + (g - lb) * Fraction(2) ** -(2 ** min(j, 40))
                 j += 1
                 if x_min is not None and x - lb < x_min:
                     x = lb + x_min  # the last point: the root may lie just above the limit
                     if sg(x) != -1:
-                        raise beyond(x, 1, "below lower + x_min")
+                        raise beyond(x, 1, "below lower + x_min", "below")
             else:
                 k += 1
             x = dyadic(x)

@@ -25,8 +25,13 @@ def setup(fmt, device):
         name = "cpu"
     else:
         raise SystemExit("torch adapter: unknown device %r" % device)
-    dt = {"binary64": torch.float64, "binary32": torch.float32}[fmt]
-    want = {"binary64": "torch.float64", "binary32": "torch.float32"}[fmt]
+    dt = {
+        "binary64": torch.float64,
+        "binary32": torch.float32,
+        "binary16": torch.float16,
+        "bfloat16": torch.bfloat16,
+    }[fmt]
+    want = str(dt)
     return {"torch": torch, "dt": dt, "dev": device, "device_name": name, "want": want}
 
 

@@ -23,9 +23,14 @@ def setup(fmt, device):
     import jax.numpy as jnp
     from jax.scipy import stats
 
-    dt = jnp.float64 if fmt == "binary64" else jnp.float32
+    want = {
+        "binary64": "float64",
+        "binary32": "float32",
+        "binary16": "float16",
+        "bfloat16": "bfloat16",
+    }[fmt]
+    dt = getattr(jnp, want)
     got = str(jnp.asarray(1.0, dtype=dt).dtype)
-    want = "float64" if fmt == "binary64" else "float32"
     if got != want:
         raise SystemExit("jax adapter: dtype %s, wanted %s" % (got, want))
     return {

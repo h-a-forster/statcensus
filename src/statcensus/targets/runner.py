@@ -11,6 +11,7 @@ Results-file contract (docs/VECTORS.md section 3), one JSON object per line:
 
     {"meta": {...}}                                     first line
     {"id": ..., "api": ..., "value": "0x1.8p+1", "dtype": "float64"}
+    {"id": ..., "api": ..., "value": ..., "dtype": ..., "warnings": ["RuntimeWarning: ..."]}
     {"id": ..., "api": ..., "error": "ValueError: ..."}
     {"end": <rows>}                                     last line once complete
 
@@ -28,6 +29,7 @@ import math
 import os
 import platform
 import sys
+import warnings
 
 CONTRACT = 1
 CALL_MARK = "statcensus-call "
@@ -103,7 +105,9 @@ def main(argv=None):
     ap.add_argument("--vectors", default="")
     ap.add_argument("--tasks", default="", help="battery 2: StRD task file instead of vectors")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--format", required=True, choices=("binary64", "binary32"))
+    ap.add_argument(
+        "--format", required=True, choices=("binary64", "binary32", "binary16", "bfloat16")
+    )
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--target", default="")
     ap.add_argument("--vectors-sha256", default="")
@@ -153,12 +157,19 @@ def main(argv=None):
             json.dump({"id": pid, "api": api}, ph)
         print(CALL_MARK + str(n), flush=True)
         n += 1
-        try:
-            value, dtype = call()
-            rec = {"id": pid, "api": api, "value": hexval(value), "dtype": dtype}
-        except Exception as exc:  # recorded as a row, never dropped
-            msg = (type(exc).__name__ + ": " + str(exc))[:160]
-            rec = {"id": pid, "api": api, "error": msg.replace("\n", " ")}
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            try:
+                value, dtype = call()
+                rec = {"id": pid, "api": api, "value": hexval(value), "dtype": dtype}
+            except Exception as exc:  # recorded as a row, never dropped
+                msg = (type(exc).__name__ + ": " + str(exc))[:160]
+                rec = {"id": pid, "api": api, "error": msg.replace("\n", " ")}
+        warned = sorted(
+            {(w.category.__name__ + ": " + str(w.message))[:160].replace("\n", " ") for w in caught}
+        )
+        if warned:
+            rec["warnings"] = warned[:5]
         fh.write(json.dumps(rec, sort_keys=True) + "\n")
         fh.flush()
         pairs.add((pid, api))
