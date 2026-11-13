@@ -16,6 +16,8 @@ GENERATED = ("census.csv", "wrong.csv", "functions.csv", "drift.csv", "drift-cha
              "strd/scores.csv")  # fmt: skip
 #: README sections that describe the design (constants, commands), not results.
 DESIGN_SECTIONS = ("## How it works", "## Run it", "## Licence")
+#: A number: digits not inside an identifier such as binary64, f32 or cu132.
+NUMBER = re.compile(r"(?<![A-Za-z_\d])\d")
 
 
 def _table_rows(text: str) -> list[str]:
@@ -37,7 +39,7 @@ def _result_prose(text: str) -> list[str]:
             section = ln.strip()
         if fence or ln.startswith("|") or section in DESIGN_SECTIONS or ln.startswith("#"):
             continue
-        if re.search(r"\d", ln):
+        if NUMBER.search(ln):
             out.append(ln.strip())
     return out
 
