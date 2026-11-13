@@ -117,6 +117,9 @@ def score_all(root: Path, manifest: dict) -> list[FileScore]:
             or meta["vectors_sha256"] != manifest["files"][fname]["sha256"]
         ):
             raise ValueError(f"{path}: run against another {fname}; delete it and rerun")
+        pairs = [(r["id"], r["api"]) for r in rows]
+        if len(set(pairs)) != len(pairs):  # two writers, or a resume that re-ran calls
+            raise ValueError(f"{path}: duplicate (id, api) rows; delete it and rerun")
         vset = manifest["files"][fname]["set"]
         env = path.parent.name
         battery = "drift" if env.startswith("drift-") else "census"

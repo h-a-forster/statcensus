@@ -306,7 +306,9 @@ def generate(root: Path = ROOT) -> dict:
     (res / "summary.json").write_text(
         json.dumps(summary, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
     )
-    board = scoreboard(head, shared, functions, cen, steps, gpu, strd, upstream, highlights)
+    board = scoreboard(
+        head, shared, functions, cen, steps, gpu, strd, upstream, highlights, _coverage(runs)
+    )
     (res / "scoreboard.md").write_text(board, encoding="utf-8", newline="\n")
     return summary
 
@@ -362,6 +364,22 @@ def _headline(runs: dict[tuple, Run], shared: dict) -> list[dict]:
             }
         )  # fmt: skip
     return out
+
+
+def _coverage(runs: dict[tuple, Run]) -> list[list]:
+    """Per run, over every set and function: what was scored and what failed to run."""
+    rows = []
+    for r in sorted(runs.values(), key=Run.sort_key):
+        c = Counts()
+        for rs in r.by_set.values():
+            for s in rs:
+                c.add(s)
+        fns = {s.function for rs in r.by_set.values() for s in rs if s.status in SCORED}
+        rows.append(
+            [r.env, FMT[r.format], r.device, len(fns), c.scored, c.wrong, c.error, c.dtype,
+             c.out_of_range]
+        )  # fmt: skip
+    return rows
 
 
 def _function_rows(runs: dict[tuple, Run]) -> list[dict]:
@@ -575,7 +593,7 @@ UNIT_NOTE = (
 )
 
 
-def scoreboard(head, shared, functions, cen, steps, gpu, strd, upstream, highlights) -> str:
+def scoreboard(head, shared, functions, cen, steps, gpu, strd, upstream, highlights, cover) -> str:
     L = ["# statcensus scoreboard", "", INTRO, ""]
     L += ["## Headline: libraries on their shared functions (battery 1)", ""]
     cols = ["Target", "Version", "Format", "Device", "Grid wrong", "Random wrong (95% CI)",
@@ -593,6 +611,18 @@ def scoreboard(head, shared, functions, cen, steps, gpu, strd, upstream, highlig
     if highlights:
         L += ["## What stands out", "", *highlights, ""]
 
+    L += ["## Runs: every set and function (not comparable across libraries)", ""]
+    L += _table(
+        ["Env", "Format", "Device", "Functions", "Evaluations", "Wrong", "Errors", "Dtype",
+         "Out of range"],
+        cover,
+    )  # fmt: skip
+    L += [
+        "",
+        "Errors are calls that raised (for example no binary16 kernel); they are findings "
+        "about coverage and are not in any denominator.",
+        "",
+    ]
     L += ["## Per function and API (battery 1; rows with a wrong value)", ""]
     rows = []
     for fr in functions:
