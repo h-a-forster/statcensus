@@ -18,7 +18,7 @@ uv run statcensus report && git diff --exit-code results/
 Full rerun, in order (each step resumes; finished files are skipped):
 
 ```sh
-uv run statcensus build           # table v2 vectors, about 2 h on 20 cores; only if sets changed
+uv run statcensus build           # table v2 vectors, about 1 h on 20 cores; only if sets changed
 uv run statcensus envs            # lock + sync every env (several GB); fetches the pinned Julia
 uv run statcensus run --gpu       # battery 1 (and GPU); drop --gpu without CUDA
 uv run statcensus strd prepare && uv run statcensus strd run --gpu

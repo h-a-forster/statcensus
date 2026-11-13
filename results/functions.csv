@@ -1,0 +1,210 @@
+target,version,env,format,device,function,api,grid_wrong,grid_scored,random_wrong,random_scored,random_lo,random_hi,random_wrong_tight,everyday_wrong,everyday_scored,beta_wrong,beta_scored,objects_wrong,objects_scored,errors,lre_min
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,beta.cdf,cdf(Beta),0,0,0,0,,,0,0,117,0,378,0,0,0,12.8
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,beta.isf,cquantile(Beta),0,0,0,0,,,0,0,135,2,365,0,0,0,2.2
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,beta.ppf,quantile(Beta),0,0,0,0,,,0,0,135,42,346,0,0,0,0.0
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,beta.sf,ccdf(Beta),0,0,0,0,,,0,0,117,0,382,0,0,0,0.0
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,binom.cdf,cdf(Binomial),0,296,0,0,,,0,0,46,0,0,0,0,0,12.9
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,binom.sf,ccdf(Binomial),0,296,0,0,,,0,0,46,0,0,0,0,0,13.0
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,chi2.cdf,cdf(Chisq),1,306,0,527,0.000000,0.006975,91,0,130,0,0,0,0,0,0.0
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,chi2.isf,cquantile(Chisq),2,404,10,471,0.010227,0.038698,12,0,195,0,0,0,0,21,0.0
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,chi2.ppf,quantile(Chisq),0,408,3,533,0.001162,0.016360,137,0,195,0,0,0,0,0,0.0
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,chi2.sf,ccdf(Chisq),0,306,0,452,0.000000,0.008128,76,0,130,0,0,0,0,0,12.0
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,cp.lower,quantile(Beta),0,222,0,963,0.000000,0.003823,59,0,39,0,0,0,0,0,14.6
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,cp.upper,cquantile(Beta),0,222,0,896,0.000000,0.004109,29,0,39,0,0,0,0,0,12.9
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,f.cdf,cdf(FDist),1,240,37,487,0.054055,0.103203,184,0,100,0,0,0,0,0,0.0
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,f.isf,cquantile(FDist),74,360,149,480,0.269264,0.353924,324,0,150,0,0,0,0,1,0.0
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,f.ppf,quantile(FDist),22,360,104,510,0.169774,0.241542,304,0,150,0,0,0,0,0,0.0
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,f.sf,ccdf(FDist),15,240,83,522,0.128681,0.193248,196,0,100,0,0,0,0,0,1.0
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,fisher.pvalue,ccdf(Hypergeometric),0,15,0,0,,,0,0,0,0,0,0,0,0,13.1
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,fisher.pvalue,cdf(Hypergeometric),0,15,0,0,,,0,0,0,0,0,0,0,0,13.7
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,ks.cdf,cdf(KSDist),4,111,0,0,,,0,0,0,0,0,0,0,0,0.0
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,ks.sf,ccdf(KSDist),3,111,0,0,,,0,0,0,0,0,0,0,0,1.6
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,norm.cdf,"cdf(Normal(loc,scale))",0,0,0,0,,,0,0,0,0,0,0,216,0,13.0
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,norm.cdf,cdf(Normal),0,25,0,483,0.000000,0.007608,56,0,41,0,0,0,0,0,12.9
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,norm.isf,cquantile(Normal),0,24,0,534,0.000000,0.006884,42,0,15,0,0,0,0,0,14.6
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,norm.logpdf,"logpdf(Normal(loc,scale))",0,0,0,0,,,0,0,0,0,0,0,198,0,14.0
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,norm.ppf,"quantile(Normal(loc,scale))",0,0,0,0,,,0,0,0,0,0,0,186,0,14.6
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,norm.ppf,quantile(Normal),0,24,0,479,0.000000,0.007672,37,0,15,0,0,0,0,0,14.6
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,norm.sf,ccdf(Normal),0,25,0,504,0.000000,0.007292,73,0,41,0,0,0,0,0,12.9
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,t.cdf,cdf(TDist),48,500,16,498,0.018474,0.051651,86,0,221,0,0,0,0,0,0.0
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,t.isf,cquantile(TDist),146,480,135,494,0.234427,0.314870,305,2,195,0,0,0,0,0,0.0
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,t.ppf,quantile(TDist),146,480,150,506,0.256952,0.338331,285,2,195,0,0,0,0,0,0.0
+Distributions.jl,0.25.134 (Julia 1.13.3),distributionsjl-0.25.134,binary64,cpu,t.sf,ccdf(TDist),48,500,11,502,0.010988,0.038868,98,0,221,0,0,0,0,0,0.0
+JAX,0.12.0.1,jax-0.12.0.1,binary64,cpu,beta.cdf,scipy.stats.beta.cdf,0,0,0,0,,,0,0,117,64,378,0,0,0,9.8
+JAX,0.12.0.1,jax-0.12.0.1,binary64,cpu,beta.sf,scipy.stats.beta.sf,0,0,0,0,,,0,0,117,34,382,0,0,0,0.0
+JAX,0.12.0.1,jax-0.12.0.1,binary64,cpu,chi2.cdf,scipy.stats.chi2.cdf,5,306,4,527,0.002072,0.019319,139,0,130,0,0,0,0,0,9.6
+JAX,0.12.0.1,jax-0.12.0.1,binary64,cpu,chi2.sf,scipy.stats.chi2.sf,6,306,8,452,0.007671,0.034575,106,0,130,0,0,0,0,0,9.6
+JAX,0.12.0.1,jax-0.12.0.1,binary64,cpu,norm.cdf,scipy.stats.norm.cdf,0,25,0,483,0.000000,0.007608,55,0,41,0,0,0,0,0,12.8
+JAX,0.12.0.1,jax-0.12.0.1,binary64,cpu,norm.cdf,"scipy.stats.norm.cdf(loc,scale)",0,0,0,0,,,0,0,0,0,0,0,216,0,12.9
+JAX,0.12.0.1,jax-0.12.0.1,binary64,cpu,norm.isf,scipy.stats.norm.isf,0,24,0,534,0.000000,0.006884,0,0,15,0,0,0,0,0,15.0
+JAX,0.12.0.1,jax-0.12.0.1,binary64,cpu,norm.logpdf,"scipy.stats.norm.logpdf(loc,scale)",0,0,0,0,,,0,0,0,0,0,0,198,0,14.2
+JAX,0.12.0.1,jax-0.12.0.1,binary64,cpu,norm.ppf,scipy.stats.norm.ppf,0,24,0,479,0.000000,0.007672,0,0,15,0,0,0,0,0,15.0
+JAX,0.12.0.1,jax-0.12.0.1,binary64,cpu,norm.ppf,"scipy.stats.norm.ppf(loc,scale)",0,0,0,0,,,0,0,0,0,0,0,186,0,15.0
+JAX,0.12.0.1,jax-0.12.0.1,binary64,cpu,norm.sf,scipy.stats.norm.sf,0,25,0,504,0.000000,0.007292,74,0,41,0,0,0,0,0,12.9
+PyTorch,2.15.0,torch-2.15.0-cpu,binary64,cpu,chi2.cdf,distributions.Chi2.cdf = special.gammainc,15,306,12,527,0.011820,0.039437,110,23,130,0,0,0,0,0,8.9
+PyTorch,2.15.0,torch-2.15.0-cpu,binary64,cpu,chi2.sf,special.gammaincc,16,306,11,452,0.012210,0.043126,82,22,130,0,0,0,0,0,8.8
+PyTorch,2.15.0,torch-2.15.0-cpu,binary64,cpu,norm.cdf,distributions.Normal.cdf,4,25,49,483,0.075999,0.131899,69,4,41,0,0,26,216,0,0.0
+PyTorch,2.15.0,torch-2.15.0-cpu,binary64,cpu,norm.cdf,special.ndtr,4,25,49,483,0.075999,0.131899,67,4,41,0,0,0,0,0,0.0
+PyTorch,2.15.0,torch-2.15.0-cpu,binary64,cpu,norm.logpdf,distributions.Normal.log_prob,0,0,0,0,,,0,0,0,0,0,0,198,0,14.5
+PyTorch,2.15.0,torch-2.15.0-cpu,binary64,cpu,norm.ppf,distributions.Normal.icdf,9,24,468,479,0.959282,0.988482,478,0,15,0,0,141,186,0,0.0
+PyTorch,2.15.0,torch-2.15.0-cpu,binary64,cpu,norm.ppf,special.ndtri,0,24,0,479,0.000000,0.007672,0,0,15,0,0,0,0,0,15.0
+PyTorch,2.15.0,torch-2.15.0-cpu,binary64,cpu,norm.sf,special.ndtr(-x),4,25,62,504,0.095630,0.154913,81,4,41,0,0,0,0,0,0.0
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary64,cuda,chi2.cdf,distributions.Chi2.cdf = special.gammainc,1,306,5,527,0.003088,0.022001,105,6,130,0,0,0,0,0,11.8
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary64,cuda,chi2.sf,special.gammaincc,2,306,3,452,0.001371,0.019273,78,5,130,0,0,0,0,0,11.7
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary64,cuda,norm.cdf,distributions.Normal.cdf,4,25,49,483,0.075999,0.131899,69,4,41,0,0,26,216,0,0.0
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary64,cuda,norm.cdf,special.ndtr,4,25,49,483,0.075999,0.131899,68,4,41,0,0,0,0,0,0.0
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary64,cuda,norm.logpdf,distributions.Normal.log_prob,0,0,0,0,,,0,0,0,0,0,0,198,0,14.5
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary64,cuda,norm.ppf,distributions.Normal.icdf,9,24,468,479,0.959282,0.988482,478,0,15,0,0,141,186,0,0.0
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary64,cuda,norm.ppf,special.ndtri,0,24,0,479,0.000000,0.007672,0,0,15,0,0,0,0,0,15.0
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary64,cuda,norm.sf,special.ndtr(-x),4,25,62,504,0.095630,0.154913,82,4,41,0,0,0,0,0,0.0
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,beta.cdf,stats.beta.cdf,0,0,0,0,,,0,0,117,0,378,0,0,0,12.6
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,beta.isf,stats.beta.isf,0,0,0,0,,,0,0,135,14,365,0,0,0,0.0
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,beta.ppf,stats.beta.ppf,0,0,0,0,,,0,0,135,22,346,0,0,0,0.0
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,beta.sf,stats.beta.sf,0,0,0,0,,,0,0,117,0,382,0,0,0,0.0
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,binom.cdf,stats.binom.cdf,0,296,0,0,,,0,0,46,0,0,0,0,0,13.5
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,binom.sf,stats.binom.sf,0,296,0,0,,,0,0,46,0,0,0,0,0,13.7
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,chi2.cdf,stats.chi2.cdf,0,306,0,527,0.000000,0.006975,100,0,130,0,0,0,0,0,12.1
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,chi2.isf,stats.chi2.isf,0,408,0,488,0.000000,0.007531,64,0,195,0,0,0,0,0,13.6
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,chi2.ppf,stats.chi2.ppf,1,408,0,533,0.000000,0.006897,221,0,195,0,0,0,0,0,11.9
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,chi2.sf,stats.chi2.sf,1,306,1,452,0.000056,0.012264,74,0,130,0,0,0,0,0,11.2
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,cp.lower,stats.binomtest.proportion_ci(exact),0,261,0,1021,0.000000,0.003606,7,0,46,0,0,0,0,0,15.0
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,cp.upper,stats.binomtest.proportion_ci(exact),0,261,0,979,0.000000,0.003761,13,0,46,0,0,0,0,0,13.1
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,f.cdf,stats.f.cdf,0,240,0,487,0.000000,0.007546,118,0,100,0,0,0,0,0,0.0
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,f.isf,stats.f.isf,136,360,415,481,0.828763,0.892264,419,0,150,0,0,0,0,0,0.0
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,f.ppf,stats.f.ppf,8,360,84,510,0.133556,0.199802,202,0,150,0,0,0,0,0,0.0
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,f.sf,stats.f.sf,0,240,0,522,0.000000,0.007042,134,0,100,0,0,0,0,0,1.0
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,fisher.pvalue,stats.fisher_exact,0,45,0,0,,,0,0,0,0,0,0,0,0,14.7
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,ks.cdf,stats.kstwo.cdf,2,111,0,0,,,0,0,0,0,0,0,0,0,0.0
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,ks.sf,stats.kstwo.sf,1,111,0,0,,,0,0,0,0,0,0,0,0,11.1
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,mannwhitney.pvalue,stats.mannwhitneyu(exact),0,168,0,0,,,0,0,0,0,0,0,0,0,14.1
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,norm.cdf,stats.norm.cdf,0,25,0,483,0.000000,0.007608,53,0,41,0,0,0,0,0,12.8
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,norm.cdf,"stats.norm.cdf(loc,scale)",0,0,0,0,,,0,0,0,0,0,0,216,0,12.9
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,norm.isf,stats.norm.isf,0,24,0,534,0.000000,0.006884,0,0,15,0,0,0,0,0,15.0
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,norm.logpdf,"stats.norm.logpdf(loc,scale)",0,0,0,0,,,0,0,0,0,0,0,198,0,14.5
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,norm.ppf,stats.norm.ppf,0,24,0,479,0.000000,0.007672,0,0,15,0,0,0,0,0,15.0
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,norm.ppf,"stats.norm.ppf(loc,scale)",0,0,0,0,,,0,0,0,0,0,0,186,0,14.8
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,norm.sf,stats.norm.sf,0,25,0,504,0.000000,0.007292,68,0,41,0,0,0,0,0,12.9
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,t.cdf,stats.t.cdf,0,500,0,498,0.000000,0.007380,44,0,221,0,0,0,0,0,13.0
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,t.isf,stats.t.isf,17,480,81,494,0.132399,0.199621,98,0,195,0,0,0,0,0,0.0
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,t.ppf,stats.t.ppf,17,480,79,506,0.125598,0.190737,95,0,195,0,0,0,0,0,0.0
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,t.sf,stats.t.sf,0,500,0,502,0.000000,0.007321,50,0,221,0,0,0,0,0,12.8
+SciPy,1.18.1,scipy-1.18.1,binary64,cpu,wilcoxon.pvalue,stats.wilcoxon(exact),0,168,0,0,,,0,0,0,0,0,0,0,0,15.0
+statsmodels,0.15.0,statsmodels-0.15.0,binary64,cpu,binom.cdf,stats.proportion.binom_test(smaller),0,296,0,0,,,0,0,46,0,0,0,0,0,13.5
+statsmodels,0.15.0,statsmodels-0.15.0,binary64,cpu,binom.sf,stats.proportion.binom_test(larger),0,296,0,0,,,0,0,46,0,0,0,0,0,13.7
+statsmodels,0.15.0,statsmodels-0.15.0,binary64,cpu,cp.lower,stats.proportion.proportion_confint(beta),0,261,0,1021,0.000000,0.003606,57,0,46,0,0,0,0,0,13.1
+statsmodels,0.15.0,statsmodels-0.15.0,binary64,cpu,cp.upper,stats.proportion.proportion_confint(beta),0,261,0,979,0.000000,0.003761,32,0,46,0,0,0,0,0,13.8
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,beta.cdf,Beta.cdf,0,0,0,0,,,0,0,117,61,378,0,0,0,9.8
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,beta.ppf,Beta.quantile,0,0,0,0,,,0,5,135,188,346,0,0,0,0.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,beta.sf,Beta.survival_function,0,0,0,0,,,0,19,117,59,382,0,0,0,0.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,binom.cdf,Binomial.cdf,4,296,0,0,,,0,1,46,0,0,0,0,0,11.8
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,binom.sf,Binomial.survival_function,72,296,0,0,,,0,0,46,0,0,0,0,0,0.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,chi2.cdf,Chi2.cdf,4,306,4,527,0.002072,0.019319,104,0,130,0,0,0,0,0,2.3
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,chi2.ppf,Chi2.quantile,10,408,0,533,0.000000,0.006897,382,0,195,0,0,0,0,0,5.1
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,chi2.sf,Chi2.survival_function,53,306,50,452,0.083227,0.143229,99,14,130,0,0,0,0,0,0.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,cp.lower,Beta.quantile,9,222,1,963,0.000026,0.005772,666,0,39,0,0,0,0,0,11.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,norm.cdf,Normal.cdf,0,25,0,483,0.000000,0.007608,58,0,41,0,0,0,0,0,12.8
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,norm.cdf,"Normal.cdf(loc,scale)",0,0,0,0,,,0,0,0,0,0,0,216,0,13.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,norm.logpdf,"Normal.log_prob(loc,scale)",0,0,0,0,,,0,0,0,0,0,3,198,0,11.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,norm.ppf,Normal.quantile,0,24,0,479,0.000000,0.007672,0,0,15,0,0,0,0,0,15.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,norm.ppf,"Normal.quantile(loc,scale)",0,0,0,0,,,0,0,0,0,0,0,186,0,14.8
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,norm.sf,Normal.survival_function,0,25,0,504,0.000000,0.007292,76,0,41,0,0,0,0,0,12.9
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,t.cdf,StudentT.cdf,0,500,0,498,0.000000,0.007380,76,0,221,0,0,0,0,0,12.5
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,t.ppf,StudentT.quantile,14,480,29,506,0.038715,0.081276,175,0,195,0,0,0,0,0,0.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary64,cpu,t.sf,StudentT.survival_function,0,500,0,502,0.000000,0.007321,80,0,221,0,0,0,0,0,12.5
+JAX,0.12.0.1,jax-0.12.0.1,binary32,cpu,beta.cdf,scipy.stats.beta.cdf,0,0,0,0,,,0,0,117,0,0,0,0,0,4.4
+JAX,0.12.0.1,jax-0.12.0.1,binary32,cpu,beta.sf,scipy.stats.beta.sf,0,0,0,0,,,0,0,117,0,0,0,0,0,4.4
+JAX,0.12.0.1,jax-0.12.0.1,binary32,cpu,chi2.cdf,scipy.stats.chi2.cdf,3,306,2,527,0.000460,0.013641,70,0,130,0,0,0,0,0,0.0
+JAX,0.12.0.1,jax-0.12.0.1,binary32,cpu,chi2.sf,scipy.stats.chi2.sf,2,306,2,452,0.000536,0.015892,49,0,130,0,0,0,0,0,0.0
+JAX,0.12.0.1,jax-0.12.0.1,binary32,cpu,norm.cdf,scipy.stats.norm.cdf,0,25,0,483,0.000000,0.007608,31,0,41,0,0,0,0,0,5.2
+JAX,0.12.0.1,jax-0.12.0.1,binary32,cpu,norm.isf,scipy.stats.norm.isf,0,20,0,73,0.000000,0.049277,0,0,15,0,0,0,0,0,7.0
+JAX,0.12.0.1,jax-0.12.0.1,binary32,cpu,norm.ppf,scipy.stats.norm.ppf,0,20,0,62,0.000000,0.057763,0,0,15,0,0,0,0,0,7.0
+JAX,0.12.0.1,jax-0.12.0.1,binary32,cpu,norm.sf,scipy.stats.norm.sf,0,25,0,504,0.000000,0.007292,40,0,41,0,0,0,0,0,5.0
+PyTorch,2.15.0,torch-2.15.0-cpu,binary32,cpu,chi2.cdf,distributions.Chi2.cdf = special.gammainc,0,306,0,527,0.000000,0.006975,70,0,130,0,0,0,0,0,4.4
+PyTorch,2.15.0,torch-2.15.0-cpu,binary32,cpu,chi2.sf,special.gammaincc,0,306,0,452,0.000000,0.008128,47,0,130,0,0,0,0,0,4.0
+PyTorch,2.15.0,torch-2.15.0-cpu,binary32,cpu,norm.cdf,distributions.Normal.cdf,2,25,26,483,0.035461,0.077882,43,3,41,0,0,0,0,0,0.0
+PyTorch,2.15.0,torch-2.15.0-cpu,binary32,cpu,norm.cdf,special.ndtr,2,25,26,483,0.035461,0.077882,42,3,41,0,0,0,0,0,0.0
+PyTorch,2.15.0,torch-2.15.0-cpu,binary32,cpu,norm.ppf,distributions.Normal.icdf,5,20,52,62,0.723320,0.919847,61,0,15,0,0,0,0,0,0.0
+PyTorch,2.15.0,torch-2.15.0-cpu,binary32,cpu,norm.ppf,special.ndtri,0,20,0,62,0.000000,0.057763,0,0,15,0,0,0,0,0,6.6
+PyTorch,2.15.0,torch-2.15.0-cpu,binary32,cpu,norm.sf,special.ndtr(-x),2,25,33,504,0.045496,0.090727,55,3,41,0,0,0,0,0,0.0
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary32,cuda,chi2.cdf,distributions.Chi2.cdf = special.gammainc,0,306,0,527,0.000000,0.006975,60,0,130,0,0,0,0,0,3.8
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary32,cuda,chi2.sf,special.gammaincc,0,306,0,452,0.000000,0.008128,38,0,130,0,0,0,0,0,3.8
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary32,cuda,norm.cdf,distributions.Normal.cdf = special.ndtr,2,25,27,483,0.037158,0.080293,42,4,41,0,0,0,0,0,0.0
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary32,cuda,norm.ppf,distributions.Normal.icdf,5,20,52,62,0.723320,0.919847,61,0,15,0,0,0,0,0,0.0
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary32,cuda,norm.ppf,special.ndtri,0,20,0,62,0.000000,0.057763,0,0,15,0,0,0,0,0,6.6
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary32,cuda,norm.sf,special.ndtr(-x),2,25,33,504,0.045496,0.090727,57,4,41,0,0,0,0,0,0.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary32,cpu,beta.cdf,Beta.cdf,0,0,0,0,,,0,0,117,0,0,0,0,0,4.2
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary32,cpu,beta.ppf,Beta.quantile,0,0,0,0,,,0,0,135,0,0,0,0,0,5.3
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary32,cpu,beta.sf,Beta.survival_function,0,0,0,0,,,0,12,117,0,0,0,0,0,0.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary32,cpu,chi2.cdf,Chi2.cdf,3,306,3,527,0.001175,0.016545,79,0,130,0,0,0,0,0,0.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary32,cpu,chi2.ppf,Chi2.quantile,0,340,0,65,0.000000,0.055172,43,0,195,0,0,0,0,0,3.3
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary32,cpu,chi2.sf,Chi2.survival_function,29,306,29,452,0.043386,0.090846,74,12,130,0,0,0,0,0,0.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary32,cpu,norm.cdf,Normal.cdf,0,25,0,483,0.000000,0.007608,22,0,41,0,0,0,0,0,5.2
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary32,cpu,norm.ppf,Normal.quantile,0,20,0,62,0.000000,0.057763,0,0,15,0,0,0,0,0,6.6
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary32,cpu,norm.sf,Normal.survival_function,0,25,0,504,0.000000,0.007292,34,0,41,0,0,0,0,0,5.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary32,cpu,t.cdf,StudentT.cdf,20,500,7,498,0.005670,0.028746,56,0,221,0,0,0,0,0,0.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary32,cpu,t.ppf,StudentT.quantile,7,400,1,67,0.000378,0.080376,10,0,195,0,0,0,0,0,0.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary32,cpu,t.sf,StudentT.survival_function,20,500,3,502,0.001234,0.017365,46,0,221,0,0,0,0,0,0.0
+JAX,0.12.0.1,jax-0.12.0.1,binary16,cpu,beta.cdf,scipy.stats.beta.cdf,0,0,0,0,,,0,0,117,0,0,0,0,0,3.4
+JAX,0.12.0.1,jax-0.12.0.1,binary16,cpu,beta.sf,scipy.stats.beta.sf,0,0,0,0,,,0,1,117,0,0,0,0,0,1.9
+JAX,0.12.0.1,jax-0.12.0.1,binary16,cpu,chi2.cdf,scipy.stats.chi2.cdf,0,241,0,409,0.000000,0.008979,0,0,130,0,0,0,0,0,3.3
+JAX,0.12.0.1,jax-0.12.0.1,binary16,cpu,chi2.sf,scipy.stats.chi2.sf,0,241,0,354,0.000000,0.010366,0,0,130,0,0,0,0,0,3.3
+JAX,0.12.0.1,jax-0.12.0.1,binary16,cpu,norm.cdf,scipy.stats.norm.cdf,0,0,0,0,,,0,0,0,0,0,0,0,542,-
+JAX,0.12.0.1,jax-0.12.0.1,binary16,cpu,norm.isf,scipy.stats.norm.isf,0,0,0,0,,,0,0,0,0,0,0,0,35,-
+JAX,0.12.0.1,jax-0.12.0.1,binary16,cpu,norm.ppf,scipy.stats.norm.ppf,0,0,0,0,,,0,0,0,0,0,0,0,34,-
+JAX,0.12.0.1,jax-0.12.0.1,binary16,cpu,norm.sf,scipy.stats.norm.sf,0,0,0,0,,,0,0,0,0,0,0,0,567,-
+PyTorch,2.15.0,torch-2.15.0-cpu,binary16,cpu,chi2.cdf,distributions.Chi2.cdf = special.gammainc,0,241,0,409,0.000000,0.008979,0,0,130,0,0,0,0,0,3.3
+PyTorch,2.15.0,torch-2.15.0-cpu,binary16,cpu,chi2.sf,special.gammaincc,0,241,0,354,0.000000,0.010366,0,0,130,0,0,0,0,0,3.3
+PyTorch,2.15.0,torch-2.15.0-cpu,binary16,cpu,norm.cdf,distributions.Normal.cdf = special.ndtr,1,23,3,478,0.001296,0.018231,10,4,41,0,0,0,0,0,0.0
+PyTorch,2.15.0,torch-2.15.0-cpu,binary16,cpu,norm.ppf,distributions.Normal.icdf,0,14,3,5,0.146633,0.947255,4,0,15,0,0,0,0,0,1.3
+PyTorch,2.15.0,torch-2.15.0-cpu,binary16,cpu,norm.ppf,special.ndtri,0,0,0,0,,,0,0,0,0,0,0,0,34,-
+PyTorch,2.15.0,torch-2.15.0-cpu,binary16,cpu,norm.sf,special.ndtr(-x),1,23,10,503,0.009574,0.036257,16,4,41,0,0,0,0,0,0.0
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary16,cuda,chi2.cdf,distributions.Chi2.cdf = special.gammainc,0,0,0,0,,,0,0,0,0,0,0,0,780,-
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary16,cuda,chi2.sf,special.gammaincc,0,0,0,0,,,0,0,0,0,0,0,0,725,-
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary16,cuda,norm.cdf,distributions.Normal.cdf = special.ndtr,1,23,3,478,0.001296,0.018231,10,4,41,0,0,0,0,0,0.0
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary16,cuda,norm.ppf,distributions.Normal.icdf,0,14,3,5,0.146633,0.947255,4,0,15,0,0,0,0,0,1.3
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary16,cuda,norm.ppf,special.ndtri,0,0,0,0,,,0,0,0,0,0,0,0,34,-
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,binary16,cuda,norm.sf,special.ndtr(-x),1,23,10,503,0.009574,0.036257,16,4,41,0,0,0,0,0,0.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary16,cpu,beta.cdf,Beta.cdf,0,0,0,0,,,0,0,117,0,0,0,0,0,3.4
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary16,cpu,beta.ppf,Beta.quantile,0,0,0,0,,,0,0,135,0,0,0,0,0,3.4
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary16,cpu,beta.sf,Beta.survival_function,0,0,0,0,,,0,11,117,0,0,0,0,0,0.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary16,cpu,chi2.cdf,Chi2.cdf,0,0,0,0,,,0,0,0,0,0,0,0,780,-
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary16,cpu,chi2.ppf,Chi2.quantile,0,0,0,0,,,0,0,0,0,0,0,0,410,-
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary16,cpu,chi2.sf,Chi2.survival_function,0,0,0,0,,,0,0,0,0,0,0,0,725,-
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary16,cpu,norm.cdf,Normal.cdf,0,0,0,0,,,0,0,0,0,0,0,0,542,-
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary16,cpu,norm.ppf,Normal.quantile,0,0,0,0,,,0,0,0,0,0,0,0,34,-
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary16,cpu,norm.sf,Normal.survival_function,0,0,0,0,,,0,0,0,0,0,0,0,567,-
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary16,cpu,t.cdf,StudentT.cdf,0,0,0,0,,,0,0,0,0,0,0,0,991,-
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary16,cpu,t.ppf,StudentT.quantile,0,0,0,0,,,0,0,0,0,0,0,0,437,-
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,binary16,cpu,t.sf,StudentT.survival_function,0,0,0,0,,,0,0,0,0,0,0,0,1002,-
+JAX,0.12.0.1,jax-0.12.0.1,bfloat16,cpu,beta.cdf,scipy.stats.beta.cdf,0,0,0,0,,,0,0,117,0,0,0,0,0,2.4
+JAX,0.12.0.1,jax-0.12.0.1,bfloat16,cpu,beta.sf,scipy.stats.beta.sf,0,0,0,0,,,0,2,117,0,0,0,0,0,0.0
+JAX,0.12.0.1,jax-0.12.0.1,bfloat16,cpu,chi2.cdf,scipy.stats.chi2.cdf,1,306,0,527,0.000000,0.006975,0,0,130,0,0,0,0,0,0.0
+JAX,0.12.0.1,jax-0.12.0.1,bfloat16,cpu,chi2.sf,scipy.stats.chi2.sf,1,306,0,452,0.000000,0.008128,0,0,130,0,0,0,0,0,0.0
+JAX,0.12.0.1,jax-0.12.0.1,bfloat16,cpu,norm.cdf,scipy.stats.norm.cdf,0,0,0,0,,,0,0,0,0,0,0,0,514,-
+JAX,0.12.0.1,jax-0.12.0.1,bfloat16,cpu,norm.isf,scipy.stats.norm.isf,0,0,0,0,,,0,0,0,0,0,0,0,106,-
+JAX,0.12.0.1,jax-0.12.0.1,bfloat16,cpu,norm.ppf,scipy.stats.norm.ppf,0,0,0,0,,,0,0,0,0,0,0,0,95,-
+JAX,0.12.0.1,jax-0.12.0.1,bfloat16,cpu,norm.sf,scipy.stats.norm.sf,0,0,0,0,,,0,0,0,0,0,0,0,542,-
+PyTorch,2.15.0,torch-2.15.0-cpu,bfloat16,cpu,chi2.cdf,distributions.Chi2.cdf = special.gammainc,0,306,0,527,0.000000,0.006975,0,0,130,0,0,0,0,0,2.4
+PyTorch,2.15.0,torch-2.15.0-cpu,bfloat16,cpu,chi2.sf,special.gammaincc,0,306,0,452,0.000000,0.008128,0,0,130,0,0,0,0,0,2.4
+PyTorch,2.15.0,torch-2.15.0-cpu,bfloat16,cpu,norm.cdf,distributions.Normal.cdf = special.ndtr,3,25,29,448,0.043777,0.091646,38,10,41,0,0,0,0,0,0.0
+PyTorch,2.15.0,torch-2.15.0-cpu,bfloat16,cpu,norm.ppf,distributions.Normal.icdf,7,19,59,62,0.865038,0.989908,61,1,14,0,0,0,0,0,0.0
+PyTorch,2.15.0,torch-2.15.0-cpu,bfloat16,cpu,norm.ppf,special.ndtri,0,0,0,0,,,0,0,0,0,0,0,0,95,-
+PyTorch,2.15.0,torch-2.15.0-cpu,bfloat16,cpu,norm.sf,special.ndtr(-x),3,25,42,476,0.064332,0.117397,48,10,41,0,0,0,0,0,0.0
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,bfloat16,cuda,chi2.cdf,distributions.Chi2.cdf = special.gammainc,0,0,0,0,,,0,0,0,0,0,0,0,963,-
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,bfloat16,cuda,chi2.sf,special.gammaincc,0,0,0,0,,,0,0,0,0,0,0,0,888,-
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,bfloat16,cuda,norm.cdf,distributions.Normal.cdf = special.ndtr,3,25,29,448,0.043777,0.091646,38,10,41,0,0,0,0,0,0.0
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,bfloat16,cuda,norm.ppf,distributions.Normal.icdf,7,19,59,62,0.865038,0.989908,61,1,14,0,0,0,0,0,0.0
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,bfloat16,cuda,norm.ppf,special.ndtri,0,0,0,0,,,0,0,0,0,0,0,0,95,-
+PyTorch,2.15.0+cu132,torch-2.15.0-cu132,bfloat16,cuda,norm.sf,special.ndtr(-x),3,25,42,476,0.064332,0.117397,48,10,41,0,0,0,0,0,0.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,bfloat16,cpu,beta.cdf,Beta.cdf,0,0,0,0,,,0,0,117,0,0,0,0,0,2.4
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,bfloat16,cpu,beta.ppf,Beta.quantile,0,0,0,0,,,0,0,126,0,0,0,0,0,2.5
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,bfloat16,cpu,beta.sf,Beta.survival_function,0,0,0,0,,,0,22,117,0,0,0,0,0,0.0
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,bfloat16,cpu,chi2.cdf,Chi2.cdf,0,0,0,0,,,0,0,0,0,0,0,0,963,-
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,bfloat16,cpu,chi2.ppf,Chi2.quantile,0,0,0,0,,,0,0,0,0,0,0,0,570,-
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,bfloat16,cpu,chi2.sf,Chi2.survival_function,0,0,0,0,,,0,0,0,0,0,0,0,888,-
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,bfloat16,cpu,norm.cdf,Normal.cdf,0,0,0,0,,,0,0,0,0,0,0,0,514,-
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,bfloat16,cpu,norm.ppf,Normal.quantile,0,0,0,0,,,0,0,0,0,0,0,0,95,-
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,bfloat16,cpu,norm.sf,Normal.survival_function,0,0,0,0,,,0,0,0,0,0,0,0,542,-
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,bfloat16,cpu,t.cdf,StudentT.cdf,0,0,0,0,,,0,0,0,0,0,0,0,1219,-
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,bfloat16,cpu,t.ppf,StudentT.quantile,0,0,0,0,,,0,0,0,0,0,0,0,629,-
+TFP,0.25.0 (TF 2.21.0),tfp-0.25.0,bfloat16,cpu,t.sf,StudentT.survival_function,0,0,0,0,,,0,0,0,0,0,0,0,1223,-

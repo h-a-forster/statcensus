@@ -1,0 +1,136 @@
+{
+ "table": "statcensus-v2",
+ "spec": "docs/VECTORS.md",
+ "tools": {
+  "python-flint": "0.8.0",
+  "mpmath": "1.3.0"
+ },
+ "files": {
+  "beta-binary64.csv": {
+   "set": "beta",
+   "format": "binary64",
+   "points": 1471,
+   "points_sha256": "f55133cff2fcba2245e5f45a01331154374b3bb946fbf0a0518496caccedfde0",
+   "rows": 1471,
+   "sha256": "8b9612e75aeb67a1f92702934eb0eb63dad6e380cd45073fc1dbf7e0c0a7723c",
+   "not_enclosed": {}
+  },
+  "everyday-bfloat16.csv": {
+   "set": "everyday",
+   "format": "bfloat16",
+   "points": 2506,
+   "points_sha256": "65a6a96a4b5c8cd6b83907b4ac18b9c5a121971c0a623d02add95729e87befb2",
+   "rows": 2506,
+   "sha256": "e6ce65b57e90c91e162f810034cee1da090e786d8b4e3623de3fdf568c09ba4e",
+   "not_enclosed": {}
+  },
+  "everyday-binary16.csv": {
+   "set": "everyday",
+   "format": "binary16",
+   "points": 2598,
+   "points_sha256": "05268e62ac78ecd7e5e604c9eabae4e9452001ca3bdccf7ed5af5a643f6c6605",
+   "rows": 2598,
+   "sha256": "34bdb7fe72e9344c6dad23d9901cdb5b8310548d4b2720396e29a3e210a691b4",
+   "not_enclosed": {}
+  },
+  "everyday-binary32.csv": {
+   "set": "everyday",
+   "format": "binary32",
+   "points": 2598,
+   "points_sha256": "69fbe336bf1ff890b104d878e3bd20af2c3114fb7439d1534935b1fee490afd4",
+   "rows": 2598,
+   "sha256": "a6700eda8d0266c56d44b637afd43196b8d4e7907f86e12a71a69e60e11d9558",
+   "not_enclosed": {}
+  },
+  "everyday-binary64.csv": {
+   "set": "everyday",
+   "format": "binary64",
+   "points": 2782,
+   "points_sha256": "fea3e5b1fd17d2f2a8e15e1bbe199b9cde159902777ea3818da2908eff093e9c",
+   "rows": 2782,
+   "sha256": "245a7ac0654eb531424f8ac12cc4a85aac9d6d3a0e72dbeda278d6d362f132f6",
+   "not_enclosed": {}
+  },
+  "grid-bfloat16.csv": {
+   "set": "grid",
+   "format": "bfloat16",
+   "points": 4156,
+   "points_sha256": "adadb78295a8bfa9519ecbe9162956b47730d3f233a4be9b3c2293190262ae09",
+   "rows": 4156,
+   "sha256": "f3d680000f6bae6ca19365152ed3e9d87b7d2d7745fd3d42cd559fe8fdef5a5f",
+   "not_enclosed": {}
+  },
+  "grid-binary16.csv": {
+   "set": "grid",
+   "format": "binary16",
+   "points": 2922,
+   "points_sha256": "34a610cb6a10ea980b6c2ec9a6c7d38667b2e83539a8e2ce7cf104bf09c55243",
+   "rows": 2922,
+   "sha256": "38a67d0f44e9de19d117db56142d90fdf1580b88d9bdc4b1b060755188b1898f",
+   "not_enclosed": {}
+  },
+  "grid-binary32.csv": {
+   "set": "grid",
+   "format": "binary32",
+   "points": 4262,
+   "points_sha256": "204d914108b99f629f4a0c720593ef61384f49356c3f9a7d42c76e5e04e38b4e",
+   "rows": 4262,
+   "sha256": "fc05712135ab57c6d35677e8f1256ae2e1a9f56424ce6da8f50843f3a0712610",
+   "not_enclosed": {}
+  },
+  "grid-binary64.csv": {
+   "set": "grid",
+   "format": "binary64",
+   "points": 6403,
+   "points_sha256": "2a14c0bf573fb9dfb402556876621b5ecb23b5b20a2873d38f2f365a7ce65bf1",
+   "rows": 6403,
+   "sha256": "98d597b378e2970f9c5dc8e9f5699f6f3321df402aba30457165eac9c365e0c2",
+   "not_enclosed": {}
+  },
+  "objects-binary64.csv": {
+   "set": "objects",
+   "format": "binary64",
+   "points": 600,
+   "points_sha256": "6e399b3594231e4f6bdcb0b078198f75645fad73a2ee9be5de6d475f16396727",
+   "rows": 600,
+   "sha256": "cfa4bc6595a10284afca8266b2718ad575f302853cec2782d4748e7ca34f2cef",
+   "not_enclosed": {}
+  },
+  "random-bfloat16.csv": {
+   "set": "random",
+   "format": "bfloat16",
+   "points": 4426,
+   "points_sha256": "13874d337dbb818275542e316157b44adbfcdf2d16879487fe2f01032593017b",
+   "rows": 4426,
+   "sha256": "bfc6069e12cb5ad8c3c3fc727fb6d1c645714fcfad63c8dcf07cda2f53353e1c",
+   "not_enclosed": {}
+  },
+  "random-binary16.csv": {
+   "set": "random",
+   "format": "binary16",
+   "points": 3318,
+   "points_sha256": "dcceede2df51b07c9f3197a67a4267b5e5c1cd5c9a303c8c726ed977d60ecbf7",
+   "rows": 3318,
+   "sha256": "daed21167b5c20dfe1511c498a611d3e287f00ff7374febe888390b563d7304b",
+   "not_enclosed": {}
+  },
+  "random-binary32.csv": {
+   "set": "random",
+   "format": "binary32",
+   "points": 4489,
+   "points_sha256": "bf564e7c35b81f417754d9299de920b35b717353ce71a286157ab1ac3bc419ce",
+   "rows": 4489,
+   "sha256": "d6009fb8102e0a2c6abfec5b9904436ebd2df2b1e2179163818f5cad8b270738",
+   "not_enclosed": {}
+  },
+  "random-binary64.csv": {
+   "set": "random",
+   "format": "binary64",
+   "points": 10000,
+   "points_sha256": "0358cd4f27104991b6debab12eaa9f68b1a5a73dbfb118f8fc53016f5f435cf7",
+   "rows": 10000,
+   "sha256": "cce5a7e8eb5abddbac7f9ac31f09033f620ede70e4ea198f37729bee2623bf56",
+   "not_enclosed": {}
+  }
+ }
+}

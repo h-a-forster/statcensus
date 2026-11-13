@@ -196,8 +196,8 @@ processes; the parent appends each finished row to `runs/build/<table>/<set>-<fo
 and fsyncs it, skips finished ids on rerun, records a proof that a quantile lies outside the
 search range as final (`not_enclosed.jsonl`) and any other failure as retryable
 (`errors.jsonl`). The vector file and its manifest entry are written only when every point
-has a row or a final entry. On 20 cores the whole table takes about 25 minutes, almost all
-of it in a few dozen beta and Clopper-Pearson points with large shapes.
+has a row or a final entry. On 20 cores table v1 took about 25 minutes and table v2 (49,563
+points at 40 digits) about an hour, half of it in a few dozen beta points with large shapes.
 
 Changing a set changes its point hash: publish a new table version.
 

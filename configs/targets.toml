@@ -46,7 +46,7 @@ name = "torch-2.15.0-cpu"
 adapter = "torch"
 python = "3.12"
 pins = { torch = "2.15.0" }
-runs = ["binary64/cpu", "binary32/cpu"]
+runs = ["binary64/cpu", "binary32/cpu", "binary16/cpu", "bfloat16/cpu"]
 strd = ["binary64/cpu", "binary32/cpu"]
 
 [[envs]]
@@ -54,7 +54,7 @@ name = "jax-0.12.0.1"
 adapter = "jax"
 python = "3.12"
 pins = { jax = "0.12.0.1", jaxlib = "0.12.0.1" }
-runs = ["binary64/cpu", "binary32/cpu"]
+runs = ["binary64/cpu", "binary32/cpu", "binary16/cpu", "bfloat16/cpu"]
 strd = ["binary64/cpu", "binary32/cpu"]
 
 [[envs]]
@@ -62,7 +62,7 @@ name = "tfp-0.25.0"
 adapter = "tfp"
 python = "3.12"
 pins = { tensorflow-probability = "0.25.0", tensorflow = "2.21.0", tf-keras = "2.21.0" }
-runs = ["binary64/cpu", "binary32/cpu"]
+runs = ["binary64/cpu", "binary32/cpu", "binary16/cpu", "bfloat16/cpu"]
 
 # GPU battery: the official CUDA build from the PyTorch index (Windows CUDA wheels are not
 # on PyPI). Runs only where CUDA works; the adapter refuses to fall back to the CPU.
@@ -72,7 +72,7 @@ adapter = "torch"
 python = "3.12"
 pins = { torch = "2.15.0+cu132" }
 index = "https://download.pytorch.org/whl/cu132"
-runs = ["binary64/cuda", "binary32/cuda"]
+runs = ["binary64/cuda", "binary32/cuda", "binary16/cuda", "bfloat16/cuda"]
 strd = ["binary64/cuda", "binary32/cuda"]
 gpu = true
 

@@ -1,124 +1,164 @@
-adapter,version,format,set,kind,id,api,cpu_value,gpu_value
-torch,2.15.0,binary32,everyday,gpu-only,norm.cdf(x=-4.0),distributions.Normal.cdf,3.167986869812012e-05,3.165006637573242e-05
-torch,2.15.0,binary32,everyday,gpu-only,norm.cdf(x=-4.0),special.ndtr,3.167986869812012e-05,3.165006637573242e-05
-torch,2.15.0,binary32,everyday,gpu-only,norm.sf(x=4.0),special.ndtr(-x),3.167986869812012e-05,3.165006637573242e-05
-torch,2.15.0,binary32,random,gpu-only,norm.cdf(x=-3.9916698932647705),distributions.Normal.cdf,3.281235694885254e-05,3.2782554626464844e-05
-torch,2.15.0,binary32,random,gpu-only,norm.cdf(x=-3.9916698932647705),special.ndtr,3.281235694885254e-05,3.2782554626464844e-05
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=100.0;x=100.0),distributions.Chi2.cdf,0.5188083152103488,0.5188083154723121
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=100.0;x=100.0),special.gammainc,0.5188083152103488,0.5188083154723121
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=100.0;x=110.00000000000001),distributions.Chi2.cdf,0.7677952192970723,0.7677952194993515
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=100.0;x=110.00000000000001),special.gammainc,0.7677952192970723,0.7677952194993515
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=100.0;x=125.0),distributions.Chi2.cdf,0.9540100675563149,0.9540100676209159
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=100.0;x=125.0),special.gammainc,0.9540100675563149,0.9540100676209159
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=100.0;x=90.0),distributions.Chi2.cdf,0.24680203419473098,0.2468020344003812
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=100.0;x=90.0),special.gammainc,0.24680203419473098,0.2468020344003812
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=1000.0;x=1000.0),distributions.Chi2.cdf,0.5059471460880132,0.5059471461708454
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=1000.0;x=1000.0),special.gammainc,0.5059471460880132,0.5059471461708454
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=1000.0;x=1100.0),distributions.Chi2.cdf,0.9853855918659618,0.9853855918737128
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=1000.0;x=1100.0),special.gammainc,0.9853855918659618,0.9853855918737128
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=1000.0;x=900.0),distributions.Chi2.cdf,0.01071723808546825,0.010717238091295708
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=1000.0;x=900.0),special.gammainc,0.01071723808546825,0.010717238091295708
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=200.0;x=180.0),distributions.Chi2.cdf,0.15822098907532103,0.15822098918654423
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=200.0;x=180.0),special.gammainc,0.15822098907532103,0.15822098918654423
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=200.0;x=200.0),distributions.Chi2.cdf,0.5132987980941123,0.5132987982793387
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=200.0;x=200.0),special.gammainc,0.5132987980941123,0.5132987982793387
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=200.0;x=220.00000000000003),distributions.Chi2.cdf,0.8417213298269012,0.8417213299400294
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=200.0;x=220.00000000000003),special.gammainc,0.8417213298269012,0.8417213299400294
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=200.0;x=250.0),distributions.Chi2.cdf,0.9906208683192598,0.9906208683311861
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=200.0;x=250.0),special.gammainc,0.9906208683192598,0.9906208683311861
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=50.0;x=50.0),distributions.Chi2.cdf,0.5266015310735231,0.5266015314440308
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=50.0;x=50.0),special.gammainc,0.5266015310735231,0.5266015314440308
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=50.0;x=55.00000000000001),distributions.Chi2.cdf,0.7089896990189927,0.7089896993406822
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=50.0;x=55.00000000000001),special.gammainc,0.7089896990189927,0.7089896993406822
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=50.0;x=62.5),distributions.Chi2.cdf,0.8895701497427415,0.8895701499215579
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=50.0;x=62.5),special.gammainc,0.8895701497427415,0.8895701499215579
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=500.0;x=450.0),distributions.Chi2.cdf,0.053059687196612235,0.053059687228090326
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=500.0;x=450.0),special.gammainc,0.053059687196612235,0.053059687228090326
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=500.0;x=500.0),distributions.Chi2.cdf,0.5084106268519675,0.5084106269691111
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=500.0;x=500.0),special.gammainc,0.5084106268519675,0.5084106269691111
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=500.0;x=550.0),distributions.Chi2.cdf,0.9396956136791718,0.939695613714577
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=500.0;x=550.0),special.gammainc,0.9396956136791718,0.939695613714577
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=5000.0;x=5000.0),distributions.Chi2.cdf,0.5026596210706495,0.5026596211076929
-torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=5000.0;x=5000.0),special.gammainc,0.5026596210706495,0.5026596211076929
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=100.0;x=100.0),special.gammaincc,0.48119168478965124,0.4811916845276879
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=100.0;x=110.00000000000001),special.gammaincc,0.23220478070292774,0.2322047805006485
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=100.0;x=80.0),special.gammaincc,0.9296649334274664,0.9296649333405159
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=100.0;x=90.0),special.gammaincc,0.753197965805269,0.7531979655996187
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=1000.0;x=1000.0),special.gammaincc,0.49405285391198683,0.49405285382915465
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=1000.0;x=1100.0),special.gammaincc,0.014614408134038246,0.014614408126287238
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=1000.0;x=900.0),special.gammaincc,0.9892827619145318,0.9892827619087043
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=200.0;x=160.0),special.gammaincc,0.9828916869841753,0.9828916869648471
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=200.0;x=180.0),special.gammaincc,0.8417790109246789,0.8417790108134557
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=200.0;x=200.0),special.gammaincc,0.4867012019058877,0.4867012017206613
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=200.0;x=220.00000000000003),special.gammaincc,0.15827867017309888,0.15827867005997065
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=50.0;x=40.0),special.gammaincc,0.8432273783928596,0.8432273781735373
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=50.0;x=45.0),special.gammaincc,0.6737931130852318,0.6737931127526675
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=50.0;x=50.0),special.gammaincc,0.47339846892647686,0.4733984685559692
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=500.0;x=450.0),special.gammaincc,0.9469403128033879,0.9469403127719096
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=500.0;x=500.0),special.gammaincc,0.4915893731480325,0.49158937303088884
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=500.0;x=550.0),special.gammaincc,0.06030438632082832,0.060304386285422916
-torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=5000.0;x=5000.0),special.gammaincc,0.49734037892935046,0.4973403788923071
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=100.0;x=100.0),distributions.Chi2.cdf,0.5188083152103488,0.5188083154723121
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=100.0;x=100.0),special.gammainc,0.5188083152103488,0.5188083154723121
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=100.0;x=110.00000000000001),distributions.Chi2.cdf,0.7677952192970723,0.7677952194993515
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=100.0;x=110.00000000000001),special.gammainc,0.7677952192970723,0.7677952194993515
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=100.0;x=90.0),distributions.Chi2.cdf,0.24680203419473098,0.2468020344003812
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=100.0;x=90.0),special.gammainc,0.24680203419473098,0.2468020344003812
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=1000.0;x=1000.0),distributions.Chi2.cdf,0.5059471460880132,0.5059471461708454
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=1000.0;x=1000.0),special.gammainc,0.5059471460880132,0.5059471461708454
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=1000.0;x=1100.0),distributions.Chi2.cdf,0.9853855918659618,0.9853855918737128
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=1000.0;x=1100.0),special.gammainc,0.9853855918659618,0.9853855918737128
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=1000.0;x=900.0),distributions.Chi2.cdf,0.01071723808546825,0.010717238091295708
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=1000.0;x=900.0),special.gammainc,0.01071723808546825,0.010717238091295708
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=10000.0;x=10000.0),distributions.Chi2.cdf,0.5018806340076507,0.5018806340338442
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=10000.0;x=10000.0),special.gammainc,0.5018806340076507,0.5018806340338442
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=100000.0;x=100000.0),distributions.Chi2.cdf,0.5005947080965186,0.5005947081048018
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=100000.0;x=100000.0),special.gammainc,0.5005947080965186,0.5005947081048018
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=1000000.0;x=1000000.0),distributions.Chi2.cdf,0.5001880631939888,0.5001880631966081
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=1000000.0;x=1000000.0),special.gammainc,0.5001880631939888,0.5001880631966081
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=300.0;x=270.0),distributions.Chi2.cdf,0.10736282950596401,0.10736282957542512
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=300.0;x=270.0),special.gammainc,0.10736282950596401,0.10736282957542512
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=300.0;x=300.0),distributions.Chi2.cdf,0.5108582295982808,0.5108582297495149
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=300.0;x=300.0),special.gammainc,0.5108582295982808,0.5108582297495149
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=300.0;x=330.0),distributions.Chi2.cdf,0.8874634903290037,0.8874634904020635
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=300.0;x=330.0),special.gammainc,0.8874634903290037,0.8874634904020635
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=50.0;x=50.0),distributions.Chi2.cdf,0.5266015310735231,0.5266015314440308
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=50.0;x=50.0),special.gammainc,0.5266015310735231,0.5266015314440308
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=50.0;x=55.00000000000001),distributions.Chi2.cdf,0.7089896990189927,0.7089896993406822
-torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=50.0;x=55.00000000000001),special.gammainc,0.7089896990189927,0.7089896993406822
-torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=100.0;x=100.0),special.gammaincc,0.48119168478965124,0.4811916845276879
-torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=100.0;x=110.00000000000001),special.gammaincc,0.23220478070292774,0.2322047805006485
-torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=100.0;x=90.0),special.gammaincc,0.753197965805269,0.7531979655996187
-torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=1000.0;x=1000.0),special.gammaincc,0.49405285391198683,0.49405285382915465
-torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=1000.0;x=1100.0),special.gammaincc,0.014614408134038246,0.014614408126287238
-torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=1000.0;x=900.0),special.gammaincc,0.9892827619145318,0.9892827619087043
-torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=10000.0;x=10000.0),special.gammaincc,0.49811936599234935,0.49811936596615575
-torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=100000.0;x=100000.0),special.gammaincc,0.4994052919034813,0.49940529189519817
-torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=1000000.0;x=1000000.0),special.gammaincc,0.49981193680601116,0.4998119368033918
-torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=300.0;x=270.0),special.gammaincc,0.892637170494036,0.8926371704245748
-torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=300.0;x=300.0),special.gammaincc,0.4891417704017192,0.48914177025048516
-torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=300.0;x=330.0),special.gammaincc,0.11253650967099627,0.11253650959793657
-torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=50.0;x=45.0),special.gammaincc,0.6737931130852318,0.6737931127526675
-torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=50.0;x=50.0),special.gammaincc,0.47339846892647686,0.4733984685559692
-torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=100.205;x=96.5996),distributions.Chi2.cdf,0.41662214402248804,0.4166221442779475
-torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=100.205;x=96.5996),special.gammainc,0.41662214402248804,0.4166221442779475
-torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=1087.72;x=1225.6),distributions.Chi2.cdf,0.9978406427774115,0.9978406427787783
-torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=1087.72;x=1225.6),special.gammainc,0.9978406427774115,0.9978406427787783
-torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=117.655;x=130.82),distributions.Chi2.cdf,0.808188344102394,0.808188344269255
-torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=117.655;x=130.82),special.gammainc,0.808188344102394,0.808188344269255
-torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=1654.5;x=1749.5),distributions.Chi2.cdf,0.9487057120740117,0.9487057120910828
-torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=1654.5;x=1749.5),special.gammainc,0.9487057120740117,0.9487057120910828
-torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=49.0393;x=49.1875),distributions.Chi2.cdf,0.5328014390259719,0.5328014393997692
-torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=49.0393;x=49.1875),special.gammainc,0.5328014390259719,0.5328014393997692
-torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=53.7834;x=54.3048),distributions.Chi2.cdf,0.5455377256155156,0.5455377259714421
-torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=53.7834;x=54.3048),special.gammainc,0.5455377256155156,0.5455377259714421
-torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=70.6258;x=62.5641),distributions.Chi2.cdf,0.25807005128848104,0.2580700515388067
-torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=70.6258;x=62.5641),special.gammainc,0.25807005128848104,0.2580700515388067
-torch,2.15.0,binary64,random,cpu-only,chi2.sf(df=132.36;x=129.632),special.gammaincc,0.5508361259316533,0.5508361257060136
-torch,2.15.0,binary64,random,cpu-only,chi2.sf(df=1981.87;x=2144.76),special.gammaincc,0.005701142606458416,0.005701142604045907
-torch,2.15.0,binary64,random,cpu-only,chi2.sf(df=226.112;x=251.216),special.gammaincc,0.12089666750385959,0.12089666741523351
-torch,2.15.0,binary64,random,cpu-only,chi2.sf(df=239.213;x=237.833),special.gammaincc,0.513048485279846,0.5130484851105754
-torch,2.15.0,binary64,random,cpu-only,chi2.sf(df=262.466;x=240.78),special.gammaincc,0.8275708029042259,0.8275708028014299
-torch,2.15.0,binary64,random,cpu-only,chi2.sf(df=67.0279;x=70.0779),special.gammaincc,0.3756454496725812,0.37564544936662564
-torch,2.15.0,binary64,random,cpu-only,chi2.sf(df=828.518;x=760.535),special.gammaincc,0.9555823230516104,0.9555823230303637
-torch,2.15.0,binary64,random,cpu-only,chi2.sf(df=959.22;x=1134.35),special.gammaincc,7.439153940106372e-05,7.439153933662672e-05
+adapter,version,format,set,kind,id,api,cpu_value,gpu_value,cpu_lre,gpu_lre,lre_gap
+torch,2.15.0,binary32,everyday,digits,chi2.cdf(df=1.0;x=1.5),distributions.Chi2.cdf = special.gammainc,0.7793286442756653,0.7793285250663757,8.1,6.8,-1.3
+torch,2.15.0,binary32,everyday,digits,chi2.cdf(df=100.0;x=125.0),distributions.Chi2.cdf = special.gammainc,0.9540101289749146,0.9540100693702698,7.2,8.7,+1.5
+torch,2.15.0,binary32,everyday,digits,chi2.cdf(df=3.0;x=3.299999952316284),distributions.Chi2.cdf = special.gammainc,0.6523573398590088,0.6523574590682983,7.9,6.8,-1.1
+torch,2.15.0,binary32,everyday,digits,chi2.cdf(df=3.0;x=4.5),distributions.Chi2.cdf = special.gammainc,0.7877097129821777,0.7877097725868225,9.4,7.1,-2.2
+torch,2.15.0,binary32,everyday,digits,chi2.cdf(df=30.0;x=45.0),distributions.Chi2.cdf = special.gammainc,0.9613981246948242,0.9613982439041138,6.9,8.6,+1.7
+torch,2.15.0,binary32,everyday,digits,chi2.sf(df=1.0;x=2.0),special.gammaincc,0.15729926526546478,0.15729920566082,6.4,8.1,+1.6
+torch,2.15.0,binary32,everyday,digits,chi2.sf(df=10.0;x=20.0),special.gammaincc,0.029252706095576286,0.029252689331769943,6.2,7.4,+1.2
+torch,2.15.0,binary32,everyday,digits,chi2.sf(df=100.0;x=110.0),special.gammaincc,0.23220479488372803,0.23220477998256683,7.2,8.7,+1.4
+torch,2.15.0,binary32,everyday,digits,chi2.sf(df=3.0;x=9.0),special.gammaincc,0.029290886595845222,0.029290884733200073,8.7,7.2,-1.5
+torch,2.15.0,binary32,everyday,digits,chi2.sf(df=30.0;x=90.0),special.gammaincc,6.567326948925256e-08,6.567333343809878e-08,7.7,6.0,-1.7
+torch,2.15.0,binary32,everyday,digits,chi2.sf(df=5.0;x=4.0),special.gammaincc,0.5494159460067749,0.5494158864021301,8.0,6.9,-1.1
+torch,2.15.0,binary32,everyday,digits,chi2.sf(df=50.0;x=150.0),special.gammaincc,6.315223517738833e-12,6.3152473701866274e-12,7.4,5.4,-2.0
+torch,2.15.0,binary32,everyday,digits,chi2.sf(df=500.0;x=450.0),special.gammaincc,0.9469404220581055,0.9469403028488159,6.9,8.0,+1.0
+torch,2.15.0,binary32,everyday,gpu-only,norm.cdf(x=-4.0),distributions.Normal.cdf,3.167986869812012e-05,3.165006637573242e-05,3.6,3.2,-0.4
+torch,2.15.0,binary32,everyday,gpu-only,norm.cdf(x=-4.0),special.ndtr,3.167986869812012e-05,3.165006637573242e-05,3.6,3.2,-0.4
+torch,2.15.0,binary32,everyday,gpu-only,norm.sf(x=4.0),special.ndtr(-x),3.167986869812012e-05,3.165006637573242e-05,3.6,3.2,-0.4
+torch,2.15.0,binary32,grid,digits,chi2.cdf(df=0.10000000149011612;x=0.009999999776482582),distributions.Chi2.cdf = special.gammainc,0.787965714931488,0.7879657745361328,7.1,8.4,+1.3
+torch,2.15.0,binary32,grid,digits,chi2.cdf(df=0.5;x=2.5),distributions.Chi2.cdf = special.gammainc,0.9527533650398254,0.9527533054351807,7.2,8.2,+1.0
+torch,2.15.0,binary32,grid,digits,chi2.cdf(df=1.0;x=1.5),distributions.Chi2.cdf = special.gammainc,0.7793286442756653,0.7793285250663757,8.1,6.8,-1.3
+torch,2.15.0,binary32,grid,digits,chi2.cdf(df=20.0;x=0.019999999552965164),distributions.Chi2.cdf = special.gammainc,2.730794557074128e-27,2.730784157052428e-27,6.5,5.5,-1.0
+torch,2.15.0,binary32,grid,digits,chi2.cdf(df=20.0;x=2.0),distributions.Chi2.cdf = special.gammainc,1.1142547151621329e-07,1.1142536493480293e-07,7.2,6.0,-1.2
+torch,2.15.0,binary32,grid,digits,chi2.cdf(df=3.0;x=3.299999952316284),distributions.Chi2.cdf = special.gammainc,0.6523573398590088,0.6523574590682983,7.9,6.8,-1.1
+torch,2.15.0,binary32,grid,digits,chi2.cdf(df=3.0;x=4.5),distributions.Chi2.cdf = special.gammainc,0.7877097129821777,0.7877097725868225,9.4,7.1,-2.2
+torch,2.15.0,binary32,grid,digits,chi2.sf(df=0.5;x=0.5),special.gammaincc,0.25632205605506897,0.2563220262527466,8.5,6.9,-1.6
+torch,2.15.0,binary32,grid,digits,chi2.sf(df=0.5;x=1.0),special.gammaincc,0.1535136103630066,0.1535135954618454,7.0,8.6,+1.6
+torch,2.15.0,binary32,grid,digits,chi2.sf(df=1.0;x=2.0),special.gammaincc,0.15729926526546478,0.15729920566082,6.4,8.1,+1.6
+torch,2.15.0,binary32,grid,digits,chi2.sf(df=1.5;x=10.0),special.gammaincc,0.0035260948352515697,0.0035260957665741444,6.6,8.2,+1.7
+torch,2.15.0,binary32,grid,digits,chi2.sf(df=10.0;x=20.0),special.gammaincc,0.029252706095576286,0.029252689331769943,6.2,7.4,+1.2
+torch,2.15.0,binary32,grid,digits,chi2.sf(df=100.0;x=110.0),special.gammaincc,0.23220479488372803,0.23220477998256683,7.2,8.7,+1.4
+torch,2.15.0,binary32,grid,digits,chi2.sf(df=3.0;x=30.0),special.gammaincc,1.3800570286548464e-06,1.3800569149680086e-06,8.7,7.1,-1.6
+torch,2.15.0,binary32,grid,digits,chi2.sf(df=3.0;x=9.0),special.gammaincc,0.029290886595845222,0.029290884733200073,8.7,7.2,-1.5
+torch,2.15.0,binary32,grid,digits,chi2.sf(df=50.0;x=150.0),special.gammaincc,6.315223517738833e-12,6.3152473701866274e-12,7.4,5.4,-2.0
+torch,2.15.0,binary32,grid,digits,norm.ppf(p=0.20000000298023224),distributions.Normal.icdf,-0.8416212797164917,-0.8416212201118469,7.2,8.5,+1.3
+torch,2.15.0,binary32,grid,digits,norm.ppf(p=0.30000001192092896),distributions.Normal.icdf,-0.5244004726409912,-0.5244004130363464,8.0,6.9,-1.1
+torch,2.15.0,binary32,grid,digits,norm.ppf(p=0.699999988079071),distributions.Normal.icdf,0.5244004726409912,0.5244004130363464,8.0,6.9,-1.1
+torch,2.15.0,binary32,random,digits,chi2.cdf(df=0.5967580080032349;x=0.003700440051034093),distributions.Chi2.cdf = special.gammainc,0.17032256722450256,0.17032258212566376,8.4,7.1,-1.3
+torch,2.15.0,binary32,random,digits,chi2.cdf(df=0.6212409734725952;x=0.12250299751758575),distributions.Chi2.cdf = special.gammainc,0.46210941672325134,0.46210935711860657,8.0,6.9,-1.2
+torch,2.15.0,binary32,random,digits,chi2.cdf(df=1.8250700235366821;x=0.009936629794538021),distributions.Chi2.cdf = special.gammainc,0.00815923698246479,0.008159232325851917,6.3,7.3,+1.0
+torch,2.15.0,binary32,random,digits,chi2.cdf(df=119.85700225830078;x=31.296199798583984),distributions.Chi2.cdf = special.gammainc,1.3234419962260513e-17,1.3234621794329976e-17,6.1,4.8,-1.3
+torch,2.15.0,binary32,random,digits,chi2.cdf(df=2.636240005493164;x=0.011611100286245346),distributions.Chi2.cdf = special.gammainc,0.0009534983546473086,0.0009534979471936822,7.6,6.3,-1.3
+torch,2.15.0,binary32,random,digits,chi2.cdf(df=2.6977999210357666;x=3.9794700145721436),distributions.Chi2.cdf = special.gammainc,0.7775221467018127,0.777522087097168,7.1,8.8,+1.7
+torch,2.15.0,binary32,random,digits,chi2.cdf(df=3.442199945449829;x=3.4113099575042725),distributions.Chi2.cdf = special.gammainc,0.5967620611190796,0.5967620015144348,7.0,8.4,+1.4
+torch,2.15.0,binary32,random,digits,chi2.cdf(df=5.073840141296387;x=0.04706159979104996),distributions.Chi2.cdf = special.gammainc,2.1003204892622307e-05,2.1003224901505746e-05,6.0,7.0,+1.0
+torch,2.15.0,binary32,random,digits,chi2.cdf(df=53.78340148925781;x=54.3047981262207),distributions.Chi2.cdf = special.gammainc,0.5455374121665955,0.5455375909805298,6.5,7.9,+1.4
+torch,2.15.0,binary32,random,digits,chi2.sf(df=0.10615800321102142;x=0.02150459960103035),special.gammaincc,0.19164153933525085,0.19164155423641205,7.1,8.6,+1.5
+torch,2.15.0,binary32,random,digits,chi2.sf(df=0.12216699868440628;x=0.00017367300461046398),special.gammaincc,0.4166388511657715,0.41663897037506104,6.5,7.5,+1.0
+torch,2.15.0,binary32,random,digits,chi2.sf(df=0.5008839964866638;x=0.17075900733470917),special.gammaincc,0.41416728496551514,0.4141673445701599,8.9,6.8,-2.0
+torch,2.15.0,binary32,random,digits,chi2.sf(df=1.344920039176941;x=2.3887200355529785),special.gammaincc,0.1802627295255661,0.1802627146244049,7.1,8.3,+1.3
+torch,2.15.0,binary32,random,digits,chi2.sf(df=1.6035699844360352;x=6.211589813232422),special.gammaincc,0.029293198138475418,0.02929319441318512,8.5,6.9,-1.6
+torch,2.15.0,binary32,random,digits,chi2.sf(df=10.407099723815918;x=28.39900016784668),special.gammaincc,0.001993285259231925,0.0019932843279093504,6.3,7.9,+1.5
+torch,2.15.0,binary32,random,digits,chi2.sf(df=2.8096299171447754;x=0.8282380104064941),special.gammaincc,0.8162603378295898,0.8162603974342346,7.1,8.7,+1.6
+torch,2.15.0,binary32,random,digits,chi2.sf(df=26.98080062866211;x=74.00489807128906),special.gammaincc,2.9257769256219035e-06,2.9257880669320002e-06,5.4,7.4,+2.0
+torch,2.15.0,binary32,random,digits,chi2.sf(df=439.1990051269531;x=685.4290161132812),special.gammaincc,4.493194553402413e-13,4.4929202502527743e-13,4.3,5.3,+1.0
+torch,2.15.0,binary32,random,digits,chi2.sf(df=5.327119827270508;x=40.824798583984375),special.gammaincc,1.4886971655414527e-07,1.4886973076499999e-07,8.2,7.1,-1.1
+torch,2.15.0,binary32,random,digits,norm.cdf(x=-0.6709960103034973),distributions.Normal.cdf,0.2511115074157715,0.25111153721809387,7.0,8.2,+1.2
+torch,2.15.0,binary32,random,digits,norm.sf(x=1.3656400442123413),special.ndtr(-x),0.08602598309516907,0.08602601289749146,7.5,6.5,-1.0
+torch,2.15.0,binary32,random,gpu-only,norm.cdf(x=-3.9916698932647705),distributions.Normal.cdf,3.281235694885254e-05,3.2782554626464844e-05,3.6,3.2,-0.5
+torch,2.15.0,binary32,random,gpu-only,norm.cdf(x=-3.9916698932647705),special.ndtr,3.281235694885254e-05,3.2782554626464844e-05,3.6,3.2,-0.5
+torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=100.0;x=100.0),distributions.Chi2.cdf = special.gammainc,0.5188083152103488,0.5188083154723121,9.3,12.3,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=100.0;x=110.00000000000001),distributions.Chi2.cdf = special.gammainc,0.7677952192970723,0.7677952194993515,9.6,12.6,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=100.0;x=125.0),distributions.Chi2.cdf = special.gammainc,0.9540100675563149,0.9540100676209159,10.2,13.2,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=100.0;x=90.0),distributions.Chi2.cdf = special.gammainc,0.24680203419473098,0.2468020344003812,9.1,12.1,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=1000.0;x=1000.0),distributions.Chi2.cdf = special.gammainc,0.5059471460880132,0.5059471461708454,9.8,12.8,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=1000.0;x=1100.0),distributions.Chi2.cdf = special.gammainc,0.9853855918659618,0.9853855918737128,11.1,14.1,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=1000.0;x=900.0),distributions.Chi2.cdf = special.gammainc,0.01071723808546825,0.010717238091295708,9.3,12.3,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=200.0;x=180.0),distributions.Chi2.cdf = special.gammainc,0.15822098907532103,0.15822098918654423,9.2,12.1,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=200.0;x=200.0),distributions.Chi2.cdf = special.gammainc,0.5132987980941123,0.5132987982793387,9.4,12.4,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=200.0;x=220.00000000000003),distributions.Chi2.cdf = special.gammainc,0.8417213298269012,0.8417213299400294,9.9,12.9,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=200.0;x=250.0),distributions.Chi2.cdf = special.gammainc,0.9906208683192598,0.9906208683311861,10.9,13.9,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=50.0;x=50.0),distributions.Chi2.cdf = special.gammainc,0.5266015310735231,0.5266015314440308,9.2,12.1,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=50.0;x=55.00000000000001),distributions.Chi2.cdf = special.gammainc,0.7089896990189927,0.7089896993406822,9.3,12.3,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=50.0;x=62.5),distributions.Chi2.cdf = special.gammainc,0.8895701497427415,0.8895701499215579,9.7,12.7,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=500.0;x=450.0),distributions.Chi2.cdf = special.gammainc,0.053059687196612235,0.053059687228090326,9.2,12.2,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=500.0;x=500.0),distributions.Chi2.cdf = special.gammainc,0.5084106268519675,0.5084106269691111,9.6,12.6,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.cdf(df=500.0;x=550.0),distributions.Chi2.cdf = special.gammainc,0.9396956136791718,0.939695613714577,10.4,13.4,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=100.0;x=100.0),special.gammaincc,0.48119168478965124,0.4811916845276879,9.3,12.3,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=100.0;x=110.00000000000001),special.gammaincc,0.23220478070292774,0.2322047805006485,9.1,12.0,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=100.0;x=80.0),special.gammaincc,0.9296649334274664,0.9296649333405159,10.0,13.0,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=100.0;x=90.0),special.gammaincc,0.753197965805269,0.7531979655996187,9.6,12.6,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=1000.0;x=1000.0),special.gammaincc,0.49405285391198683,0.49405285382915465,9.8,12.8,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=1000.0;x=1100.0),special.gammaincc,0.014614408134038246,0.014614408126287238,9.3,12.3,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=1000.0;x=900.0),special.gammaincc,0.9892827619145318,0.9892827619087043,11.2,14.2,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=200.0;x=160.0),special.gammaincc,0.9828916869841753,0.9828916869648471,10.7,13.7,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=200.0;x=180.0),special.gammaincc,0.8417790109246789,0.8417790108134557,9.9,12.9,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=200.0;x=200.0),special.gammaincc,0.4867012019058877,0.4867012017206613,9.4,12.4,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=200.0;x=220.00000000000003),special.gammaincc,0.15827867017309888,0.15827867005997065,9.1,12.1,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=50.0;x=40.0),special.gammaincc,0.8432273783928596,0.8432273781735373,9.6,12.6,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=50.0;x=45.0),special.gammaincc,0.6737931130852318,0.6737931127526675,9.3,12.3,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=50.0;x=50.0),special.gammaincc,0.47339846892647686,0.4733984685559692,9.1,12.1,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=500.0;x=450.0),special.gammaincc,0.9469403128033879,0.9469403127719096,10.5,13.5,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=500.0;x=500.0),special.gammaincc,0.4915893731480325,0.49158937303088884,9.6,12.6,+3.0
+torch,2.15.0,binary64,everyday,cpu-only,chi2.sf(df=500.0;x=550.0),special.gammaincc,0.06030438632082832,0.060304386285422916,9.2,12.2,+3.0
+torch,2.15.0,binary64,everyday,digits,chi2.cdf(df=100.0;x=80.0),distributions.Chi2.cdf = special.gammainc,0.07033506657253351,0.07033506665948416,8.9,11.9,+3.0
+torch,2.15.0,binary64,everyday,digits,chi2.cdf(df=1000.0;x=800.0),distributions.Chi2.cdf = special.gammainc,8.109381070561489e-07,8.109381078807635e-07,9.0,12.0,+3.0
+torch,2.15.0,binary64,everyday,digits,chi2.cdf(df=200.0;x=160.0),distributions.Chi2.cdf = special.gammainc,0.017108313015824727,0.017108313035152943,8.9,11.9,+3.0
+torch,2.15.0,binary64,everyday,digits,chi2.cdf(df=50.0;x=40.0),distributions.Chi2.cdf = special.gammainc,0.1567726216071405,0.15677262182646276,8.9,11.8,+3.0
+torch,2.15.0,binary64,everyday,digits,chi2.cdf(df=50.0;x=45.0),distributions.Chi2.cdf = special.gammainc,0.3262068869147681,0.3262068872473325,9.0,12.0,+3.0
+torch,2.15.0,binary64,everyday,digits,chi2.cdf(df=500.0;x=125.0),distributions.Chi2.cdf = special.gammainc,2.761766217725559e-71,2.7617662177261866e-71,15.0,12.6,-2.4
+torch,2.15.0,binary64,everyday,digits,chi2.cdf(df=500.0;x=400.0),distributions.Chi2.cdf = special.gammainc,0.0003620704579102889,0.00036207045829008257,9.0,12.0,+3.0
+torch,2.15.0,binary64,everyday,digits,chi2.cdf(df=500.0;x=625.0),distributions.Chi2.cdf = special.gammainc,0.9998857069188708,0.9998857069190051,12.9,15.0,+2.1
+torch,2.15.0,binary64,everyday,digits,chi2.sf(df=100.0;x=125.0),special.gammaincc,0.04598993244368499,0.04598993237908413,8.9,11.8,+3.0
+torch,2.15.0,binary64,everyday,digits,chi2.sf(df=200.0;x=250.0),special.gammaincc,0.009379131680740274,0.009379131668813868,8.9,11.9,+3.0
+torch,2.15.0,binary64,everyday,digits,chi2.sf(df=200.0;x=300.0),special.gammaincc,5.924540335483579e-06,5.924540335483914e-06,13.2,15.0,+1.8
+torch,2.15.0,binary64,everyday,digits,chi2.sf(df=50.0;x=55.00000000000001),special.gammaincc,0.29101030098100733,0.29101030065931777,9.0,11.9,+3.0
+torch,2.15.0,binary64,everyday,digits,chi2.sf(df=50.0;x=62.5),special.gammaincc,0.1104298502572584,0.11042985007844207,8.8,11.8,+3.0
+torch,2.15.0,binary64,everyday,digits,chi2.sf(df=500.0;x=1500.0),special.gammaincc,1.7082138295394291e-100,1.7082138295396233e-100,14.6,12.9,-1.6
+torch,2.15.0,binary64,everyday,digits,chi2.sf(df=500.0;x=400.0),special.gammaincc,0.9996379295420897,0.9996379295417098,12.4,15.0,+2.6
+torch,2.15.0,binary64,everyday,digits,chi2.sf(df=500.0;x=625.0),special.gammaincc,0.00011429308112917774,0.00011429308099490808,8.9,11.9,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=100.0;x=100.0),distributions.Chi2.cdf = special.gammainc,0.5188083152103488,0.5188083154723121,9.3,12.3,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=100.0;x=110.00000000000001),distributions.Chi2.cdf = special.gammainc,0.7677952192970723,0.7677952194993515,9.6,12.6,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=100.0;x=90.0),distributions.Chi2.cdf = special.gammainc,0.24680203419473098,0.2468020344003812,9.1,12.1,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=1000.0;x=1000.0),distributions.Chi2.cdf = special.gammainc,0.5059471460880132,0.5059471461708454,9.8,12.8,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=1000.0;x=1100.0),distributions.Chi2.cdf = special.gammainc,0.9853855918659618,0.9853855918737128,11.1,14.1,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=1000.0;x=900.0),distributions.Chi2.cdf = special.gammainc,0.01071723808546825,0.010717238091295708,9.3,12.3,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=10000.0;x=10000.0),distributions.Chi2.cdf = special.gammainc,0.5018806340076507,0.5018806340338442,10.3,13.3,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=100000.0;x=100000.0),distributions.Chi2.cdf = special.gammainc,0.5005947080965186,0.5005947081048018,10.8,13.8,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=1000000.0;x=1000000.0),distributions.Chi2.cdf = special.gammainc,0.5001880631939888,0.5001880631966081,11.3,14.3,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=300.0;x=270.0),distributions.Chi2.cdf = special.gammainc,0.10736282950596401,0.10736282957542512,9.2,12.2,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=300.0;x=300.0),distributions.Chi2.cdf = special.gammainc,0.5108582295982808,0.5108582297495149,9.5,12.5,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=300.0;x=330.0),distributions.Chi2.cdf = special.gammainc,0.8874634903290037,0.8874634904020635,10.1,13.1,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=50.0;x=50.0),distributions.Chi2.cdf = special.gammainc,0.5266015310735231,0.5266015314440308,9.2,12.1,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=50.0;x=55.00000000000001),distributions.Chi2.cdf = special.gammainc,0.7089896990189927,0.7089896993406822,9.3,12.3,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=100.0;x=100.0),special.gammaincc,0.48119168478965124,0.4811916845276879,9.3,12.3,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=100.0;x=110.00000000000001),special.gammaincc,0.23220478070292774,0.2322047805006485,9.1,12.0,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=100.0;x=90.0),special.gammaincc,0.753197965805269,0.7531979655996187,9.6,12.6,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=1000.0;x=1000.0),special.gammaincc,0.49405285391198683,0.49405285382915465,9.8,12.8,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=1000.0;x=1100.0),special.gammaincc,0.014614408134038246,0.014614408126287238,9.3,12.3,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=1000.0;x=900.0),special.gammaincc,0.9892827619145318,0.9892827619087043,11.2,14.2,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=10000.0;x=10000.0),special.gammaincc,0.49811936599234935,0.49811936596615575,10.3,13.3,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=100000.0;x=100000.0),special.gammaincc,0.4994052919034813,0.49940529189519817,10.8,13.8,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=1000000.0;x=1000000.0),special.gammaincc,0.49981193680601116,0.4998119368033918,11.3,14.3,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=300.0;x=270.0),special.gammaincc,0.892637170494036,0.8926371704245748,10.1,13.1,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=300.0;x=300.0),special.gammaincc,0.4891417704017192,0.48914177025048516,9.5,12.5,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=300.0;x=330.0),special.gammaincc,0.11253650967099627,0.11253650959793657,9.2,12.2,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=50.0;x=45.0),special.gammaincc,0.6737931130852318,0.6737931127526675,9.3,12.3,+3.0
+torch,2.15.0,binary64,grid,cpu-only,chi2.sf(df=50.0;x=50.0),special.gammaincc,0.47339846892647686,0.4733984685559692,9.1,12.1,+3.0
+torch,2.15.0,binary64,grid,digits,chi2.cdf(df=50.0;x=0.001),distributions.Chi2.cdf = special.gammainc,1.920417408678091e-108,1.9204174086780366e-108,13.6,15.0,+1.4
+torch,2.15.0,binary64,grid,digits,chi2.cdf(df=50.0;x=45.0),distributions.Chi2.cdf = special.gammainc,0.3262068869147681,0.3262068872473325,9.0,12.0,+3.0
+torch,2.15.0,binary64,grid,digits,chi2.sf(df=50.0;x=55.00000000000001),special.gammaincc,0.29101030098100733,0.29101030065931777,9.0,11.9,+3.0
+torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=100.205;x=96.5996),distributions.Chi2.cdf = special.gammainc,0.41662214402248804,0.4166221442779475,9.2,12.2,+3.0
+torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=1087.72;x=1225.6),distributions.Chi2.cdf = special.gammainc,0.9978406427774115,0.9978406427787783,11.9,14.8,+3.0
+torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=117.655;x=130.82),distributions.Chi2.cdf = special.gammainc,0.808188344102394,0.808188344269255,9.7,12.7,+3.0
+torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=1654.5;x=1749.5),distributions.Chi2.cdf = special.gammainc,0.9487057120740117,0.9487057120910828,10.7,13.7,+3.0
+torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=49.0393;x=49.1875),distributions.Chi2.cdf = special.gammainc,0.5328014390259719,0.5328014393997692,9.2,12.1,+3.0
+torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=53.7834;x=54.3048),distributions.Chi2.cdf = special.gammainc,0.5455377256155156,0.5455377259714421,9.2,12.2,+3.0
+torch,2.15.0,binary64,random,cpu-only,chi2.cdf(df=70.6258;x=62.5641),distributions.Chi2.cdf = special.gammainc,0.25807005128848104,0.2580700515388067,9.0,12.0,+3.0
+torch,2.15.0,binary64,random,cpu-only,chi2.sf(df=132.36;x=129.632),special.gammaincc,0.5508361259316533,0.5508361257060136,9.4,12.4,+3.0
+torch,2.15.0,binary64,random,cpu-only,chi2.sf(df=1981.87;x=2144.76),special.gammaincc,0.005701142606458416,0.005701142604045907,9.4,12.4,+3.0
+torch,2.15.0,binary64,random,cpu-only,chi2.sf(df=226.112;x=251.216),special.gammaincc,0.12089666750385959,0.12089666741523351,9.1,12.1,+3.0
+torch,2.15.0,binary64,random,cpu-only,chi2.sf(df=239.213;x=237.833),special.gammaincc,0.513048485279846,0.5130484851105754,9.5,12.5,+3.0
+torch,2.15.0,binary64,random,cpu-only,chi2.sf(df=262.466;x=240.78),special.gammaincc,0.8275708029042259,0.8275708028014299,9.9,12.9,+3.0
+torch,2.15.0,binary64,random,cpu-only,chi2.sf(df=67.0279;x=70.0779),special.gammaincc,0.3756454496725812,0.37564544936662564,9.1,12.1,+3.0
+torch,2.15.0,binary64,random,cpu-only,chi2.sf(df=828.518;x=760.535),special.gammaincc,0.9555823230516104,0.9555823230303637,10.7,13.6,+3.0
+torch,2.15.0,binary64,random,cpu-only,chi2.sf(df=959.22;x=1134.35),special.gammaincc,7.439153940106372e-05,7.439153933662672e-05,9.1,12.1,+3.0
+torch,2.15.0,binary64,random,digits,chi2.cdf(df=124.941;x=105.043),distributions.Chi2.cdf = special.gammainc,0.09856137179496383,0.09856137189559433,9.0,12.0,+3.0
+torch,2.15.0,binary64,random,digits,chi2.cdf(df=34.7857;x=0.107516),distributions.Chi2.cdf = special.gammainc,7.167900889838213e-38,7.167900889838314e-38,13.9,14.9,+1.0
+torch,2.15.0,binary64,random,digits,chi2.cdf(df=534.671;x=400.711),distributions.Chi2.cdf = special.gammainc,3.7566991336529045e-06,3.7566991385313357e-06,8.9,11.9,+3.0
+torch,2.15.0,binary64,random,digits,chi2.cdf(df=61.8432;x=50.9656),distributions.Chi2.cdf = special.gammainc,0.16324283194921735,0.1632428321521241,8.9,11.9,+3.0
+torch,2.15.0,binary64,random,digits,chi2.cdf(df=644.765;x=494.106),distributions.Chi2.cdf = special.gammainc,2.5989386263129223e-06,2.598938629441163e-06,8.9,11.9,+3.0
+torch,2.15.0,binary64,random,digits,chi2.cdf(df=794.177;x=626.703),distributions.Chi2.cdf = special.gammainc,3.045590228851952e-06,3.045590232140681e-06,9.0,12.0,+3.0
+torch,2.15.0,binary64,random,digits,chi2.sf(df=138.319;x=385.266),special.gammaincc,3.690739165816437e-25,3.690739165816542e-25,13.5,15.0,+1.5
+torch,2.15.0,binary64,random,digits,chi2.sf(df=407.317;x=306.267),special.gammaincc,0.999943472281161,0.9999434722810876,13.1,15.0,+1.9
+torch,2.15.0,binary64,random,digits,chi2.sf(df=538.725;x=650.288),special.gammaincc,0.000666105081867147,0.0006661050812013084,9.0,12.0,+3.0
