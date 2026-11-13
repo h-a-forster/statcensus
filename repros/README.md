@@ -23,18 +23,23 @@ The one-day study of PyTorch 2.15.0, JAX 0.12.0.1, TFP 0.25.0 (TF 2.21.0) and Di
 | `julia_repro.jl`, `julia_hang.jl`, `julia_fix_test.jl`, `julia_fix_score.py` | Distributions.jl t and F quantile and tail causes, the `cquantile(FDist)` hang |
 | `mp_check.py` | mpmath at 80 digits on the cited enclosures; arg: a certtables `data/` folder |
 
-## Found by the census on 2026-11-13 (not reported)
+## Seen again by the census on 2026-11-13 (not reported)
 
-Each one-liner runs in the matching `envs/<name>/.venv`.
+Each one-liner runs in the matching `envs/<name>/.venv`. None of these is a new defect class.
 
 ```python
-# torch 2.15.0, default float32: Normal.icdf is erfinv(2p - 1), and 2p - 1 rounds to -1
+# torch 2.15.0, default float32: Normal.icdf is erfinv(2p - 1), and 2p - 1 rounds to -1.
+# The same defect the 2026-11-09 study listed (docs/origin.md, "Real findings ... without a
+# report"), and the subject of a 2020 PyTorch forum thread ("Adding a numerically stable
+# inverse CDF of standard Gaussian", discuss.pytorch.org/t/106542). No GitHub issue was found.
 import torch
 torch.distributions.Normal(0.0, 1.0).icdf(torch.tensor(1e-8))      # -inf; true -5.612
 torch.special.ndtri(torch.tensor(1e-8))                             # -5.6120, fine
 
-# torch 2.15.0+cu132 vs CPU, float32: Normal.cdf(-4) differs by device and the CUDA value
-# is certified wrong (true 3.1671242e-05; CPU 3.1679869e-05, CUDA 3.1650066e-05)
+# torch 2.15.0+cu132 vs CPU, float32: Normal.cdf(-4). NOT a CUDA-only bug. Both devices lose
+# about 3.5 of float32's 7.2 digits (true 3.1671242e-05; CPU 3.1679869e-05, LRE 3.56; CUDA
+# 3.1650066e-05, LRE 3.17). The binary32 tolerance (5.4e-4 relative, about 3.3 digits) falls
+# between the two, so the verdicts differ. The scoreboard now compares the devices by LRE.
 c = lambda v: torch.tensor(v, device="cuda")
 torch.distributions.Normal(c(0.0), c(1.0)).cdf(c(-4.0))
 

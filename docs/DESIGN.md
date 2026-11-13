@@ -10,18 +10,37 @@ How many digits of the distribution and special functions that statistical code 
 are right, in each major library, at each release, in binary64 and binary32, on CPU and GPU;
 and does it get fixed?
 
-- **Grid census** (exact counts, no interval): per target, format, device and API, the
-  number of evaluations on the declared grid that are certified wrong.
-- **Domain failure rate**: on seeded log-uniform draws (`random`), the fraction certified
-  wrong with a Clopper-Pearson 95% interval. The measure is heavy in the tails: it is a rate
-  under that measure, not in everyday use.
-- **Everyday-range measure**: on the `everyday` set (conventional degrees of freedom,
-  arguments in the bulk, levels from 1e-10 to 0.999), the number certified wrong and the
-  worst LRE. `Chi2(50).cdf(50)` is reported by name.
-- **Drift** (battery 3): between adjacent releases of a chain, the evaluations that go from
-  certified wrong to certified correct (fixes) and the reverse (regressions).
+The unit is an **evaluation**: one point through one **API group**. APIs of one function in
+one run that return the same result (bit-identical value, or the same error) at every point
+where both are called form one group, labelled `a = b` (PyTorch's `distributions.Chi2.cdf`
+is `special.gammainc`; until 2026-11-13 the census counted such a pair twice). APIs that
+differ anywhere stay separate groups even where they agree.
+
+- **Primary table: per function and API group.** Per target, format, device, function and
+  group: grid wrong (exact count), random wrong with a Clopper-Pearson 95% interval (one
+  evaluation per point and the draws are independent, so the interval is valid), everyday
+  wrong and worst LRE. `results/functions.csv`.
+- **Cross-library comparison: shared functions only.** Libraries cover different functions
+  (SciPy every family; PyTorch and JAX the normal and chi-square; statsmodels only
+  Clopper-Pearson), so a library's rate over all its functions measures its function mix as
+  much as its accuracy. The headline compares, per format, the runs that cover at least
+  three functions on the functions every one of them covers (computed from the data and
+  printed under the table); narrower targets are listed as left out. Its random-set rate is
+  the share of wrong evaluations; the API groups at one point share the point's difficulty,
+  so the 95% interval is a percentile bootstrap that resamples points (clusters), not a
+  binomial interval.
+- **Domain failure rate**: the random set is seeded log-uniform draws, heavy in the tails:
+  a rate under that measure, not in everyday use.
+- **Everyday-range measure**: on the `everyday` set (table v2: conventional degrees of
+  freedom up to 1000, |z| and |t| up to 5, levels 0.001 to 0.999), the number certified
+  wrong and the worst LRE. `Chi2(50).cdf(50)` is reported by name.
+- **Drift** (battery 3): between adjacent releases of a chain, per evaluation: fixes
+  (certified wrong to certified correct), regressions (the reverse), changes into and out of
+  an error and of undecided, and digit losses and gains (wrong in both, LRE down or up by a
+  digit or more).
 - **GPU**: for the same release and inputs, evaluations wrong on both devices, on the GPU
-  only and on the CPU only.
+  only and on the CPU only, at the main and the tight tier, and the LRE of each device: a
+  verdict that differs while both devices lose the same digits is a threshold effect.
 - **StRD** (battery 2): LRE against NIST's certified values and the shortfall below the
   representation ceiling.
 
@@ -76,7 +95,7 @@ ball is finite from 2048 bits). When no precision gives a finite ball, `continuo
 falls back to `1 - other tail` at 1024 bits, which is rigorous and accepted only if tight.
 
 Precision: values are computed at 128 bits and recomputed at 256, 512 and 1024 bits until
-the relative radius is at most 1e-22. A value certainly below `2^-1100` (far under the
+the relative radius is at most 1e-22 (table v1) or 1e-42 (table v2, stored to 40 digits). A value certainly below `2^-1100` (far under the
 smallest subnormal, 2^-1074) is stored as the enclosure `[0, 2^-1100]` with method suffix
 `;below-2^-1100`: every binary64 implementation should return 0 or a subnormal there, and
 exact digits would cost megabit rationals.
@@ -102,12 +121,15 @@ in `(a, b)`. `certified_root` (in `enclose/arbutil.py`) works only with exact dy
 
 The starting point cannot affect soundness, only speed and the exact bracket endpoints.
 
-Target relative width: 1e-20 (quantiles), so LRE bounds against a binary64 value are
-essentially exact. Exact zeros (`G(x)` an exact zero ball, for example the normal median)
+Target relative width: 1e-20 (table v1) or 1e-42 (table v2), so LRE bounds against a
+binary64 value are essentially exact. Bracket points are dyadic with 120 (v1) or 160 (v2)
+mantissa bits; the attainable width is about 2^-bits, which is why v2 needed more bits. Exact zeros (`G(x)` an exact zero ball, for example the normal median)
 return the point itself. Quantiles outside `[2^-1100, 2^1100]` are not enclosed and are
-listed in `vectors/<table>/MANIFEST.json` under `not_enclosed`; there `RootOutOfRange` means the sign of
-`G` at the limit proves the quantile lies beyond it, so such a point has no finite binary64
-answer (or only 0 or a subnormal) rather than an unknown one.
+listed in table v1's `MANIFEST.json` under `not_enclosed`; there `RootOutOfRange` means the
+sign of `G` at the limit proves the quantile lies beyond it, so such a point has no finite
+binary64 answer (or only 0 or a subnormal) rather than an unknown one. Table v2 turns each
+such proof into a row (`[0, 2^-1100]`, `[2^1100, inf]` or `[-inf, -2^1100]`), so the 353
+points v1 left unscored, the deep tails where libraries fail, are scored.
 
 ### 2.4 Clopper-Pearson
 
@@ -150,16 +172,26 @@ Exact rows store outward-rounded 25-digit decimals and the SHA-256 of `numerator
   as a ball; `logpdf` is `-z^2/2 - log(scale) - log(2 pi)/2` in ball arithmetic; `ppf` is
   `loc + scale * [lo, hi]` of the standard normal quantile's bracket, exact in rationals.
 - **Clopper-Pearson by binomial sums.** `continuous.clopper_pearson_sum` encloses the same
-  bounds by a certified sign change of the binomial CDF, summed in ball arithmetic on the
-  shorter side (`min(k + 1, n - k)` terms). It is the route `statcensus.stats` uses: the
-  beta route takes minutes for one bound when `n` is large and `k` small (for example
-  `k = 2`, `n = 10^4`), the sum milliseconds. A test checks that the two routes overlap. The
-  vector files keep the beta route, so they stay identical to certtables v1.
+  bounds by a certified sign change of the binomial CDF. `binom_cdf_ball` sums the tail
+  away from the mode, starting at its largest term `C(n, i) p^i q^(n-i)` (`arb.bin_uiui`):
+  below the mode P(X <= k) downward from `i = k`, otherwise `1 - P(X > k)` upward from
+  `i = k + 1`. There the term ratio `r` is below 1 and falls, so after a term `t` the rest is
+  at most `t r / (1 - r)`; summation stops when that is below `2^-(prec+10)` of the sum and
+  the bound is added to the ball. The search starts from a float guess (bisection on the
+  same sums in floating point) with a first step of 1e-9 of it; the guess affects only the
+  speed. It is the route `statcensus.stats` and table v2 use: the beta route takes minutes
+  for one bound when `n` is large and `k` small (`k = 2`, `n = 10^4`); the sum takes
+  milliseconds, and 0.14 s for `k = 50000, n = 100000` (17 to 30 s before 2026-11-13, when
+  it summed every term of the shorter side and built `C(n, k)` exactly in Python). A test
+  checks that the two routes overlap. Table v1 keeps the beta route, identical to
+  certtables v1.
 
 ## 3. Sets and the build
 
 The sets, their measures and seeds are in `docs/VECTORS.md` section 1 and
-`src/statcensus/sets.py`. `statcensus build` encloses every point in parallel worker
+`src/statcensus/sets.py` (per table: v1's definitions are frozen and pinned by their
+MANIFEST point hashes). A test samples rows of every committed file and checks them against
+mpmath at 60 digits, an independent implementation (`tests/test_oracle.py`). `statcensus build` encloses every point in parallel worker
 processes; the parent appends each finished row to `runs/build/<table>/<set>-<format>/rows.csv`
 and fsyncs it, skips finished ids on rerun, records a proof that a quantile lies outside the
 search range as final (`not_enclosed.jsonl`) and any other failure as retryable
@@ -171,8 +203,12 @@ Changing a set changes its point hash: publish a new table version.
 
 ## 4. Scoring
 
-Ported from certtables DESIGN 4 with the binary32 rule added; the specification is
-`docs/VECTORS.md` section 2. LRE bounds use strdcheck's LRE (vendored in `lre.py`):
+Ported from certtables DESIGN 4 with the lower-format rules, the tight tier and the
+range rules added; the specification is `docs/VECTORS.md` section 2. The binary32 tolerance
+keeps binary64's number of ulps (about 4,500, so about 3.3 of binary32's 7.2 digits): it
+counts gross failures, not ulp-level accuracy, and two devices that both lose about 3.5
+digits can land on either side of it. The tight tier (relative 2^(2-p), 2 to 4 ulps) is
+reported next to it. LRE bounds use strdcheck's LRE (vendored in `lre.py`):
 `LRE_lo` is the LRE against the worst point of the enclosure. References below the smallest
 normal number are scored by verdict only and left out of LRE minima. `ulps` is the distance
 from the value to the nearer end of the enclosure in units in the last place of the format.
@@ -189,25 +225,33 @@ but are conventions rather than defects, and are not filtered (yet: backlog):
 
 ## 5. Targets and environments
 
-No target library is a dependency of the core. Each target environment is a uv project
-under `envs/<name>/` with a committed `uv.lock` (statdrift's approach: one project per
-release, `exclude-newer` a week back, one thread, `PYTHONHASHSEED=0`). The core starts the
-environment's interpreter with `-I` on `src/statcensus/targets/runner.py` and an adapter
-file; the runner imports nothing from statcensus and writes the results file
-(`docs/VECTORS.md` section 3). A watchdog in the parent (`envs.run_target`) kills a runner
-that makes no progress for 180 s or that crashes, records `Timeout` or `Crash:<code>` for
-the call in flight (the runner writes it to `<out>.pending` before each call) and restarts
-after it.
+No target library is a dependency of the core. Each Python target environment is a uv
+project under `envs/<name>/` with a committed `uv.lock` (statdrift's approach: one project
+per release, `exclude-newer` a week back, one thread, `PYTHONHASHSEED=0`). The interface is
+language-neutral: an env names a runner (`configs/targets.toml` `[runners]`), a command
+template that statcensus fills in and extends with the common arguments; the runner writes
+the results file (`docs/VECTORS.md` section 3). The Python runner
+(`src/statcensus/targets/runner.py`, `-I`, standard library only) loads an adapter file; the
+Julia runner (`src/statcensus/targets/julia/runner.jl`) runs under the official Julia build
+pinned by the env (`julia = "1.13.3"`), downloaded once from julialang-s3, checked against
+`configs/julia-1.13.3.sha256` (the official checksum file) and kept in the cache outside the
+repo (`STATCENSUS_CACHE`, default `~/.cache/statcensus`), with the env's committed
+`Manifest.toml` instantiated into a depot there. A watchdog in the parent
+(`envs.run_target`) kills a runner that makes no progress for the env's `call_timeout`
+(180 s; 60 s for Julia, where a `cquantile(FDist)` call can hang) or that crashes, records
+`Timeout` or `Crash:<code>` for the call in flight (the runner writes it to `<out>.pending`
+before each call) and restarts after it. Warnings a call emits go to the row's `warnings`.
 
 Adapters (`src/statcensus/targets/adapters/`):
 
 | Adapter | Formats, devices | APIs |
 |---|---|---|
-| `scipy_` | binary64 CPU (binary32 for StRD only) | `scipy.stats` distribution methods, `binomtest(...).proportion_ci`, `fisher_exact`, `wilcoxon`, `mannwhitneyu`, `kstwo` |
+| `scipy_` | binary64 CPU (binary32 for StRD only) | `scipy.stats` distribution methods, `binomtest(...).proportion_ci` (given the level itself, table v2), `fisher_exact`, `wilcoxon`, `mannwhitneyu`, `kstwo` |
 | `statsmodels_` | binary64 CPU | `proportion_confint(method='beta')`, `binom_test` tails; OLS for StRD |
-| `torch_` | both formats; CPU and CUDA | `distributions.Normal/Chi2`, `special.ndtr/ndtri/gammainc/gammaincc` |
-| `jax_` | both formats; CPU (GPU needs a CUDA jaxlib: Linux only) | every `jax.scipy.stats` method that exists in the release |
-| `tfp_` | both formats; CPU | `Normal`, `StudentT`, `Chi2`, `Beta`, `Binomial` methods; Clopper-Pearson lower through `Beta.quantile` |
+| `torch_` | all four formats; CPU and CUDA | `distributions.Normal/Chi2`, `special.ndtr/ndtri/gammainc/gammaincc` |
+| `jax_` | all four formats; CPU (GPU needs a CUDA jaxlib: Linux only) | every `jax.scipy.stats` method that exists in the release |
+| `tfp_` | all four formats; CPU | `Normal`, `StudentT`, `Chi2`, `Beta`, `Binomial` methods; Clopper-Pearson lower through `Beta.quantile` |
+| Julia runner, `distributionsjl` | binary64 CPU | Distributions.jl `cdf`, `ccdf`, `quantile`, `cquantile`, `logpdf` of Normal, TDist, Chisq, FDist, Beta, Binomial, Hypergeometric (Fisher one-sided), KSDist; Clopper-Pearson through Beta quantiles |
 
 Device requests never fall back: a `cuda` run on a machine without CUDA exits with an error
 before the first call.
@@ -228,16 +272,31 @@ numerical stability; no result there is claimed as a bug.
 
 Chains of releases in `configs/targets.toml` (`[[chains]]`), each sharing a toolchain (Python
 and fixed pins, as in statdrift), run on the `grid` and `everyday` binary64 sets. Unlike
-statdrift, which measured change, a change is scored against battery 1: a **fix** is
-certified wrong before and certified correct after, a **regression** the reverse. Rows are
-in `results/drift-changes.csv`.
+statdrift, which measured change, a change is scored against battery 1, per evaluation
+(APIs merged where they are aliases in both releases): a **fix** is certified wrong before
+and certified correct after, a **regression** the reverse; changes into and out of an error
+and into and out of undecided are counted apart, and so are digit losses and gains within
+"wrong" (LRE down or up by a digit or more), which a wrong/correct count cannot see. Rows
+are in `results/drift-changes.csv`.
+
+**The quick battery** (`statcensus quick`, weekly in CI) runs the newest release of each
+library, published at least a week before and locked with `exclude-newer`, against the
+pinned release run on the same platform: the committed census runs when they were made on
+this platform, otherwise the pinned release is run here first (CI is Linux; the census was
+made on Windows). A verdict change whose value moved by at most 16 ulps is listed as
+marginal (tolerance-boundary noise) and does not fail the job; a library that fails is one
+row of the report, not the end of it.
 
 ## 8. GPU
 
 The same release built for CUDA (from the PyTorch index; Windows CUDA wheels are not on
-PyPI) runs the same vector files on the GPU. The comparison pairs CPU and GPU runs of the
-same release, format and set. A CPU-versus-GPU differential oracle cannot see an error both
-devices share; the certified oracle reports it in the "wrong on both" column.
+PyPI) runs the same vector files on the GPU, in all four formats. The comparison pairs CPU
+and GPU runs of the same release, format and set, per evaluation, by verdict at both tiers
+and by LRE: `results/gpu-differences.csv` lists every verdict difference and every LRE gap
+of a digit or more. A CPU-versus-GPU differential oracle cannot see an error both devices
+share; the certified oracle reports it in the "wrong on both" column. On 2026-11-13 a
+binary32 `Normal.cdf(-4)` was called a CUDA-only error; both devices lose about 3.5 digits
+(LRE 3.56 and 3.17) and the tolerance falls between them, so it was a threshold effect.
 
 ## 9. Battery 4: distribution objects (stub)
 
@@ -250,7 +309,9 @@ frameworks' distribution objects at log-uniform `loc` and `scale`. To extend: ad
 `configs/upstream.toml` lists the reports; `statcensus upstream --refresh` reads each with
 `gh api` (read-only) into `results/upstream.json`. Outcome: closed as completed with a merged
 PR or closing commit is *fixed*; open with an open cross-referenced PR is *fix proposed*.
-The weekly CI job refreshes the snapshot and fails when an outcome changed.
+The weekly CI job refreshes the snapshot and fails when an outcome changed: the fetch date
+is only in `upstream.json` and in the scoreboard's `Snapshot of` line (ignored by the
+diff), never in `summary.json`, which holds the outcome rows.
 
 ## 11. Prior work
 

@@ -27,8 +27,9 @@ certified Arb enclosures (2026-11-09) found a new defect in each:
 
 SciPy's `f.isf` tail loss (scipy#26692) followed on 2026-11-12. The study's minimal repros
 and root-cause scripts are in `repros/2026-11-09-four-libraries/`; its Distributions.jl
-runner and environment, not yet on the results-file contract, are in
-`targets-pending/distributionsjl/`.
+environment (the same Manifest.toml) is the census target `envs/distributionsjl-0.25.134/`,
+run by `src/statcensus/targets/julia/runner.jl` on the results-file contract since
+2026-11-13.
 
 Real findings from that study without a report: torch `Normal.icdf` (computed as
 `erfinv(2p - 1)`, -inf below p = 1e-16; `special.ndtri` is right); Distributions.jl F
