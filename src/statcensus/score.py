@@ -200,27 +200,40 @@ def _score_row(rec: dict, vec: Vector | None, fmt: str) -> Scored:
             False,
             f"returned {rec.get('dtype')}",
         )
-    v = parse_value(rec["value"])
+    status, lo_l, hi_l, ulps, tiny, tight = _value_verdicts(vec, fmt, rec["value"])
+    return Scored(
+        pid, api, vec.function, rec["value"], status, lo_l, hi_l, ulps, tiny, "", tight
+    )  # fmt: skip
+
+
+#: (row sha, format, value) -> verdicts. Releases, devices and aliased APIs often return
+#: the same value at a point; the exact rational work is done once per distinct value.
+_VERDICTS: dict[tuple[str, str, str], tuple] = {}
+
+
+def _value_verdicts(vec: Vector, fmt: str, value: str) -> tuple:
+    key = (vec.sha, fmt, value)
+    hit = _VERDICTS.get(key)
+    if hit is not None:
+        return hit
+    v = parse_value(value)
     rel, floor = TOL[fmt]
     side = overflow_side(vec)
     if side:
         ok = math.isinf(v) and (v > 0) == (side > 0)
         vd = "correct" if ok else "wrong"
         lre = float(EXACT_CAP) if ok else (math.nan if math.isnan(v) else 0.0)
-        return Scored(
-            pid, api, vec.function, rec["value"], vd, lre, lre, 0.0 if ok else math.inf, False,
-            "", vd,
-        )  # fmt: skip
-    lo, hi = vec.lo_q, vec.hi_q
-    tiny = max(abs(lo), abs(hi)) < Fraction(floor)
-    abs_ = floor if vec.is_probability or tiny else 0.0
-    vd = verdict(v, lo, hi, rel, abs_)
-    tight = verdict(v, lo, hi, TIGHT[fmt], abs_)
-    lo_l, hi_l = lre_bounds(v, lo, hi)
-    return Scored(
-        pid, api, vec.function, rec["value"], vd, lo_l, hi_l, miss_ulps(v, lo, hi, fmt), tiny,
-        "", tight,
-    )  # fmt: skip
+        out = (vd, lre, lre, 0.0 if ok else math.inf, False, vd)
+    else:
+        lo, hi = vec.lo_q, vec.hi_q
+        tiny = max(abs(lo), abs(hi)) < Fraction(floor)
+        abs_ = floor if vec.is_probability or tiny else 0.0
+        vd = verdict(v, lo, hi, rel, abs_)
+        tight = verdict(v, lo, hi, TIGHT[fmt], abs_)
+        lo_l, hi_l = lre_bounds(v, lo, hi)
+        out = (vd, lo_l, hi_l, miss_ulps(v, lo, hi, fmt), tiny, tight)
+    _VERDICTS[key] = out
+    return out
 
 
 def read_results(path: Path) -> tuple[dict, list[dict], bool]:
