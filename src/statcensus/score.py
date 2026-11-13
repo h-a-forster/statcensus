@@ -20,7 +20,7 @@ from __future__ import annotations
 import gzip
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from pathlib import Path
 
@@ -163,9 +163,16 @@ class Scored:
     tiny: bool  # reference below the format's normal range (scored by verdict only)
     note: str = ""
     tight: str = ""  # verdict at the tight tier (relative 2^(2-p)); "" when not scored
+    warned: bool = False  # the target emitted a warning with this result
 
 
 def score_row(rec: dict, vec: Vector | None, fmt: str) -> Scored:
+    """Verdicts, LRE bounds and ulps of one results row against its vector row."""
+    s = _score_row(rec, vec, fmt)
+    return replace(s, warned=True) if rec.get("warnings") else s
+
+
+def _score_row(rec: dict, vec: Vector | None, fmt: str) -> Scored:
     api, pid = rec["api"], rec["id"]
     nan = math.nan
     if vec is None:

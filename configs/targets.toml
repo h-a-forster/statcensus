@@ -8,6 +8,9 @@
 
 exclude_newer = "2026-11-06T00:00:00Z"
 
+census_sets = ["grid", "random", "everyday", "beta", "objects"]
+drift_sets = ["grid", "everyday"]
+
 # Runners. A target runs as a command in its own environment; statcensus appends
 #   --vectors FILE | --tasks FILE, --out FILE, --format F, --device D, --target NAME,
 #   --vectors-sha256 HEX
@@ -21,8 +24,6 @@ command = ["{python}", "-I", "{targets}/runner.py", "--adapter", "{adapters}/{ad
 
 [runners.julia]
 command = ["{julia}", "--startup-file=no", "--history-file=no", "--project={env}", "{targets}/julia/runner.jl"]
-census_sets = ["grid", "random", "everyday", "beta", "objects"]
-drift_sets = ["grid", "everyday"]
 
 [[envs]]
 name = "scipy-1.18.1"
@@ -74,6 +75,20 @@ index = "https://download.pytorch.org/whl/cu132"
 runs = ["binary64/cuda", "binary32/cuda"]
 strd = ["binary64/cuda", "binary32/cuda"]
 gpu = true
+
+# Distributions.jl through the Julia runner (src/statcensus/targets/julia/runner.jl). The
+# env folder holds Project.toml and the committed Manifest.toml (the lock); Julia itself is
+# the official build of `julia`, checked against configs/julia-<version>.sha256 and kept in
+# the cache outside the repo. Double precision only: Distributions' documented default, and
+# StatsFuns' Rmath paths are double only. A cquantile(FDist) call can hang (docs/origin.md),
+# so a call gets 60 s.
+[[envs]]
+name = "distributionsjl-0.25.134"
+runner = "julia"
+adapter = "distributionsjl"
+julia = "1.13.3"
+runs = ["binary64/cpu"]
+call_timeout = 60
 
 [[chains]]
 lib = "scipy"

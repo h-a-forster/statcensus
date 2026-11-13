@@ -3,6 +3,10 @@
 Inputs: ``vectors/``, ``results/raw/`` (battery 1, 3 and the GPU runs), ``results/strd/``
 (battery 2), ``results/upstream.json`` (outcomes snapshot from ``gh api``). Outputs are a
 pure function of the inputs; CI regenerates them and runs ``git diff --exit-code results/``.
+
+Estimands (docs/DESIGN.md 1): the primary table is per function and API group; libraries
+are compared only on the functions every compared library covers, with intervals from a
+bootstrap clustered on the point.
 """
 
 from __future__ import annotations
@@ -14,33 +18,60 @@ from collections import defaultdict
 from pathlib import Path
 
 from statcensus.census import (
+    DRIFT_KINDS,
+    LIBRARIES,
+    SCORED,
     SPOTLIGHT,
     Counts,
+    FileScore,
+    all_evaluations,
     census_rows,
     drift_steps,
     gpu_pairs,
     lib_version,
+    load_vectors,
+    merged,
     score_all,
 )
 from statcensus.envs import ROOT, load_config
-from statcensus.score import parse_value
-from statcensus.stats import clopper_pearson
+from statcensus.score import TOL, Scored, parse_value
+from statcensus.stats import clopper_pearson, cluster_bootstrap
 from statcensus.vectors import TABLE
 
-LABEL = {
-    "scipy": "SciPy",
-    "statsmodels": "statsmodels",
-    "torch": "PyTorch",
-    "jax": "JAX",
-    "tfp": "TFP",
-}
-FMT = {"binary64": "f64", "binary32": "f32"}
+LABEL = {k: v[0] for k, v in LIBRARIES.items()}
+FMT = {"binary64": "f64", "binary32": "f32", "binary16": "f16", "bfloat16": "bf16"}
+FORMAT_ORDER = tuple(FMT)
+SETS = ("grid", "random", "everyday", "beta", "objects")
+BOOT = 2000
+#: A run enters the cross-library comparison of its format when it covers at least this
+#: many functions (statsmodels covers only Clopper-Pearson and is reported apart).
+MIN_SHARED = 3
 
 
 def _pct(k: int, n: int) -> str:
     if n == 0:
         return "-"
     lo, hi = clopper_pearson(k, n, 0.05)
+    return f"{k}/{n} = {100 * k / n:.2f}% ({100 * lo:.2f} to {100 * hi:.2f})"
+
+
+def _boot(rows: list[Scored]) -> tuple[int, int, float, float]:
+    """(wrong, scored, lo, hi): a 95% percentile interval for the share of wrong
+    evaluations, resampling points (an evaluation's cluster is its point)."""
+    rows = [s for s in rows if s.status in SCORED]
+    if not rows:
+        return 0, 0, math.nan, math.nan
+    vals = [1.0 if s.status == "wrong" else 0.0 for s in rows]
+    _, lo, hi = cluster_bootstrap(vals, [s.id for s in rows], n_resamples=BOOT, seed=0)
+    return int(sum(vals)), len(rows), lo, hi
+
+
+def _boot_str(rows: list[Scored]) -> str:
+    k, n, lo, hi = _boot(rows)
+    if n == 0:
+        return "-"
+    if math.isnan(lo):
+        return f"{k}/{n} = {100 * k / n:.2f}%"
     return f"{k}/{n} = {100 * k / n:.2f}% ({100 * lo:.2f} to {100 * hi:.2f})"
 
 
@@ -66,379 +97,537 @@ def _write_csv(path: Path, header: list[str], rows: list[list]) -> None:
         w.writerows(rows)
 
 
-def _merge(cs: list[Counts]) -> Counts:
-    out = Counts()
-    for c in cs:
-        for k in ("scored", "correct", "wrong", "undecided", "error", "out_of_range", "dtype"):
-            setattr(out, k, getattr(out, k) + getattr(c, k))
-        if c.lre_min < out.lre_min:
-            out.lre_min, out.worst_id = c.lre_min, c.worst_id
-        out.ulps_max = max(out.ulps_max, c.ulps_max)
+def _table(header: list[str], rows: list[list]) -> list[str]:
+    out = ["| " + " | ".join(header) + " |", "|" + "|".join("---" for _ in header) + "|"]
+    out += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
     return out
+
+
+def _tol_text() -> str:
+    parts = []
+    for f in FORMAT_ORDER:
+        rel = TOL[f][0]
+        parts.append(f"{f} {rel:.2g}")
+    return ", ".join(parts)
+
+
+# ------------------------------------------------------------------------------- runs
+
+
+class Run:
+    """One census run (env, format, device) and its evaluations by set."""
+
+    def __init__(self, key: tuple[str, str, str], meta: dict) -> None:
+        self.key, self.meta = key, meta
+        self.by_set: dict[str, list[Scored]] = defaultdict(list)
+
+    @property
+    def env(self) -> str:
+        return self.key[0]
+
+    @property
+    def format(self) -> str:
+        return self.key[1]
+
+    @property
+    def device(self) -> str:
+        return self.key[2]
+
+    @property
+    def label(self) -> str:
+        return LABEL[self.meta["adapter"]]
+
+    def covered(self, vset: str = "random") -> set[str]:
+        return {s.function for s in self.by_set.get(vset, []) if s.status in SCORED}
+
+    def rows(self, vset: str, functions: set[str] | None = None) -> list[Scored]:
+        rs = self.by_set.get(vset, [])
+        return rs if functions is None else [s for s in rs if s.function in functions]
+
+    def sort_key(self) -> tuple:
+        return (FORMAT_ORDER.index(self.format), self.label.lower(), self.device, self.env)
+
+
+def _runs(evals: list[tuple[FileScore, list[Scored]]]) -> dict[tuple, Run]:
+    runs: dict[tuple, Run] = {}
+    for f, rows in evals:
+        if f.battery != "census":
+            continue
+        r = runs.setdefault(f.run, Run(f.run, f.meta))
+        r.by_set[f.vset].extend(rows)
+    return runs
+
+
+def shared_functions(runs: dict[tuple, Run]) -> dict[str, tuple[list[str], list[str]]]:
+    """format -> (functions every compared run covers on the random set, runs left out
+    because they cover fewer than MIN_SHARED functions)."""
+    out = {}
+    for fmt in FORMAT_ORDER:
+        rs = [r for r in runs.values() if r.format == fmt]
+        if not rs:
+            continue
+        inside = [r for r in rs if len(r.covered()) >= MIN_SHARED]
+        common = set.intersection(*(r.covered() for r in inside)) if inside else set()
+        out[fmt] = (sorted(common), sorted(r.env for r in rs if r not in inside))
+    return out
+
+
+def _spot(run: Run) -> float | None:
+    best = None
+    for vset in SETS:
+        for s in run.rows(vset):
+            for sid, _ in SPOTLIGHT:
+                if s.id == sid and s.status in SCORED:
+                    v = 0.0 if math.isnan(s.lre_lo) else s.lre_lo
+                    best = v if best is None else min(best, v)
+    return best
+
+
+# --------------------------------------------------------------------------- generate
 
 
 def generate(root: Path = ROOT) -> dict:
     manifest = json.loads((root / "vectors" / TABLE / "MANIFEST.json").read_text(encoding="utf-8"))
     cfg = load_config(root)
     files = score_all(root, manifest)
-    cen = census_rows(files)
+    evals = all_evaluations(files)
+    cen = census_rows(evals)
+    runs = _runs(evals)
+    shared = shared_functions(runs)
     res = root / "results"
+    vecs = load_vectors(root, TABLE)
 
-    # census.csv: every (env, format, device, set, function, api)
-    rows = []
-    for (env, fmt, dev, vset, fn, api), c in sorted(cen.items()):
-        rows.append(
-            [
-                env,
-                fmt,
-                dev,
-                vset,
-                fn,
-                api,
-                c.scored,
-                c.correct,
-                c.wrong,
-                c.undecided,
-                c.error,
-                c.out_of_range,
-                c.dtype,
-                _lre(c.lre_min),
-                f"{c.ulps_max:.3g}",
-                c.worst_id,
-            ]
-        )
+    # census.csv: every (env, format, device, set, function, API group)
     _write_csv(
         res / "census.csv",
         [
-            "env",
-            "format",
-            "device",
-            "set",
-            "function",
-            "api",
-            "scored",
-            "correct",
-            "wrong",
-            "undecided",
-            "error",
-            "out_of_range",
-            "dtype",
-            "lre_min",
-            "ulps_max",
-            "worst_id",
+            "env", "format", "device", "set", "function", "api", "scored", "correct", "wrong",
+            "undecided", "error", "out_of_range", "dtype", "wrong_tight", "wrong_warned",
+            "lre_min", "ulps_max", "worst_id",
         ],
-        rows,
-    )
+        [
+            [
+                *k, c.scored, c.correct, c.wrong, c.undecided, c.error, c.out_of_range, c.dtype,
+                c.wrong_tight, c.wrong_warned, _lre(c.lre_min), f"{c.ulps_max:.3g}", c.worst_id,
+            ]
+            for k, c in sorted(cen.items())
+        ],
+    )  # fmt: skip
 
     # wrong.csv: every certified-wrong evaluation (census battery)
-    from statcensus.census import load_vectors
-
-    vecs = load_vectors(root)
     wrong = []
-    for f in files:
+    for f, rows in evals:
         if f.battery != "census":
             continue
-        m = f.meta
-        vfile = vecs[m["vectors"]]
-        for s in f.rows:
+        vfile = vecs[f.meta["vectors"]]
+        for s in rows:
             if s.status == "wrong":
                 v = vfile[s.id]
                 wrong.append(
                     [
-                        f.env,
-                        m["format"],
-                        m["device"],
-                        f.vset,
-                        s.id,
-                        s.api,
-                        _dec(s.value),
-                        v.lo,
-                        v.hi,
-                        _lre(s.lre_lo),
-                        f"{s.ulps:.3g}",
+                        *f.run, f.vset, s.id, s.api, _dec(s.value), v.lo, v.hi, _lre(s.lre_lo),
+                        f"{s.ulps:.3g}", int(s.warned),
                     ]
-                )
+                )  # fmt: skip
     wrong.sort()
     _write_csv(
         res / "wrong.csv",
-        ["env", "format", "device", "set", "id", "api", "value", "lo", "hi", "lre_lo", "ulps"],
+        ["env", "format", "device", "set", "id", "api", "value", "lo", "hi", "lre_lo", "ulps",
+         "warned"],
         wrong,
-    )
+    )  # fmt: skip
 
-    # headline per (env, format, device), census battery only
-    head: dict[tuple, dict] = {}
-    by_run: dict[tuple, dict[str, list[Counts]]] = defaultdict(lambda: defaultdict(list))
-    metas = {}
-    for (env, fmt, dev, vset, _fn, _api), c in cen.items():
-        by_run[(env, fmt, dev)][vset].append(c)
-    for f in files:
-        metas[(f.env, f.meta["format"], f.meta["device"])] = f.meta
-    spot: dict[tuple, dict[str, float]] = defaultdict(dict)
-    for f in files:
-        for s in f.rows:
-            for sid, label in SPOTLIGHT:
-                if s.id == sid and s.status in ("correct", "wrong", "undecided"):
-                    k = (f.env, f.meta["format"], f.meta["device"])
-                    prev = spot[k].get(label, math.inf)
-                    spot[k][label] = min(prev, 0.0 if math.isnan(s.lre_lo) else s.lre_lo)
-    for key, sets in sorted(by_run.items()):
-        env, fmt, dev = key
-        if env.startswith("drift-"):
-            continue
-        meta = metas[key]
-        merged = {vs: _merge(cs) for vs, cs in sets.items()}
-        allc = _merge(list(merged.values()))
-        head[key] = {
-            "target": LABEL[meta["adapter"]],
-            "version": lib_version(meta),
-            "format": fmt,
-            "device": dev,
-            "evaluations": allc.scored + allc.error + allc.out_of_range + allc.dtype,
-            "grid": merged.get("grid", Counts()),
-            "random": merged.get("random", Counts()),
-            "everyday": merged.get("everyday", Counts()),
-            "beta": merged.get("beta", Counts()),
-            "objects": merged.get("objects", Counts()),
-            "errors": allc.error,
-            "spot": spot.get(key, {}),
-        }
+    head = _headline(runs, shared)
+    functions = _function_rows(runs)
+    _write_csv(
+        res / "functions.csv",
+        ["target", "version", "env", "format", "device", "function", "api", "grid_wrong",
+         "grid_scored", "random_wrong", "random_scored", "random_lo", "random_hi",
+         "random_wrong_tight", "everyday_wrong", "everyday_scored", "beta_wrong", "beta_scored",
+         "objects_wrong", "objects_scored", "errors", "lre_min"],
+        [r["csv"] for r in functions],
+    )  # fmt: skip
 
     steps = drift_steps(files, cfg.get("chains", []))
     gpu = gpu_pairs(files)
-    _write_csv(
-        res / "drift.csv",
-        [
-            "lib",
-            "from",
-            "to",
-            "common",
-            "fix",
-            "regression",
-            "changed",
-            "wrong_before",
-            "wrong_after",
-        ],
-        [
-            [
-                s[k]
-                for k in (
-                    "lib",
-                    "from",
-                    "to",
-                    "common",
-                    "fix",
-                    "regression",
-                    "changed",
-                    "wrong_before",
-                    "wrong_after",
-                )
-            ]
-            for s in steps
-        ],
-    )
+    drift_cols = ["lib", "from", "to", "common", *DRIFT_KINDS, "changed", "wrong_before",
+                  "wrong_after"]  # fmt: skip
+    _write_csv(res / "drift.csv", drift_cols, [[s[k] for k in drift_cols] for s in steps])
     _write_csv(
         res / "drift-changes.csv",
-        ["lib", "from", "to", "kind", "set", "id", "api", "value_before", "value_after"],
+        ["lib", "from", "to", "kind", "set", "id", "api", "value_before", "value_after",
+         "lre_before", "lre_after"],
         sorted(
-            [s["lib"], s["from"], s["to"], r[0], r[1], r[2], r[3], _dec(r[4]), _dec(r[5])]
+            [s["lib"], s["from"], s["to"], kind, vset, pid, api, _dec(a.value), _dec(b.value),
+             _lre(a.lre_lo), _lre(b.lre_lo)]
             for s in steps
-            for r in s["rows"]
+            for kind, vset, pid, api, a, b in s["rows"]
         ),
-    )
-    _write_csv(
-        res / "gpu.csv",
-        [
-            "adapter",
-            "version",
-            "format",
-            "set",
-            "common",
-            "same_value",
-            "wrong_both",
-            "wrong_gpu_only",
-            "wrong_cpu_only",
-        ],
-        [
-            [
-                g[k]
-                for k in (
-                    "adapter",
-                    "version",
-                    "format",
-                    "set",
-                    "common",
-                    "same_value",
-                    "wrong_both",
-                    "wrong_gpu_only",
-                    "wrong_cpu_only",
-                )
-            ]
-            for g in gpu
-        ],
-    )
+    )  # fmt: skip
+    gpu_cols = ["adapter", "version", "format", "set", "common", "same_value", "wrong_both",
+                "wrong_gpu_only", "wrong_cpu_only", "tight_wrong_gpu_only",
+                "tight_wrong_cpu_only", "lre_compared", "gpu_better_1", "cpu_better_1"]  # fmt: skip
+    _write_csv(res / "gpu.csv", gpu_cols, [[g[k] for k in gpu_cols] for g in gpu])
     _write_csv(
         res / "gpu-differences.csv",
-        ["adapter", "version", "format", "set", "kind", "id", "api", "cpu_value", "gpu_value"],
+        ["adapter", "version", "format", "set", "kind", "id", "api", "cpu_value", "gpu_value",
+         "cpu_lre", "gpu_lre", "lre_gap"],
         sorted(
-            [
-                g["adapter"],
-                g["version"],
-                g["format"],
-                g["set"],
-                r[0],
-                r[1],
-                r[2],
-                _dec(r[3]),
-                _dec(r[4]),
-            ]
+            [g["adapter"], g["version"], g["format"], g["set"], kind, pid, api, _dec(c.value),
+             _dec(gs.value), _lre(c.lre_lo), _lre(gs.lre_lo), f"{gap:+.1f}"]
             for g in gpu
-            for r in g["rows"]
+            for kind, pid, api, c, gs, gap in g["rows"]
         ),
-    )
+    )  # fmt: skip
 
     from statcensus.strd import strd_summary
     from statcensus.upstream import upstream_table
 
     strd = strd_summary(root)
     upstream = upstream_table(root)
+    highlights = _highlights(runs, steps, gpu, files, vecs)
     summary = {
         "table": TABLE,
         "vectors": {
             k: {"set": v["set"], "format": v["format"], "rows": v["rows"], "points": v["points"]}
             for k, v in manifest["files"].items()
         },
-        "headline": [_head_json(h) for h in head.values()],
+        "shared_functions": {f: {"functions": a, "left_out": b} for f, (a, b) in shared.items()},
+        "headline": [h["json"] for h in head],
         "drift": [{k: v for k, v in s.items() if k != "rows"} for s in steps],
         "gpu": [{k: v for k, v in g.items() if k != "rows"} for g in gpu],
         "strd": strd,
-        "upstream": upstream,
+        # rows only: the snapshot date stays out of this file so that a refresh that
+        # changes no outcome changes nothing here (CI's weekly outcomes job)
+        "upstream": upstream["rows"],
+        "highlights": highlights,
         "wrong_total": len(wrong),
     }
     (res / "summary.json").write_text(
         json.dumps(summary, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
     )
-    (res / "scoreboard.md").write_text(
-        scoreboard(head, cen, steps, gpu, strd, upstream, manifest), encoding="utf-8", newline="\n"
-    )
+    board = scoreboard(head, shared, functions, cen, steps, gpu, strd, upstream, highlights)
+    (res / "scoreboard.md").write_text(board, encoding="utf-8", newline="\n")
     return summary
 
 
-def _counts_json(c: Counts) -> dict:
-    return {
-        "scored": c.scored,
-        "wrong": c.wrong,
-        "undecided": c.undecided,
-        "error": c.error,
-        "lre_min": None if not math.isfinite(c.lre_min) else round(c.lre_min, 2),
-        "worst_id": c.worst_id,
-    }
-
-
-def _head_json(h: dict) -> dict:
-    out = {k: v for k, v in h.items() if not isinstance(v, Counts)}
-    for k in ("grid", "random", "everyday", "beta", "objects"):
-        out[k] = _counts_json(h[k])
+def _headline(runs: dict[tuple, Run], shared: dict) -> list[dict]:
+    out = []
+    for r in sorted(runs.values(), key=Run.sort_key):
+        fns, left_out = shared.get(r.format, ([], []))
+        if r.env in left_out:
+            continue
+        S = set(fns)
+        grid = Counts()
+        for s in r.rows("grid", S):
+            grid.add(s)
+        every = Counts()
+        for s in r.rows("everyday", S):
+            every.add(s)
+        rnd = r.rows("random", S)
+        k, n, lo, hi = _boot(rnd)
+        tight = sum(s.tight == "wrong" for s in rnd if s.status in SCORED)
+        spot = _spot(r)
+        cells = [
+            r.label,
+            lib_version(r.meta),
+            FMT[r.format],
+            r.device,
+            _frac(grid.wrong, grid.scored),
+            _boot_str(rnd),
+            _frac(tight, n),
+            _frac(every.wrong, every.scored),
+            _lre(every.lre_min),
+            "-" if spot is None else _lre(spot),
+        ]
+        out.append(
+            {
+                "cells": cells,
+                "json": {
+                    "target": r.label,
+                    "env": r.env,
+                    "version": lib_version(r.meta),
+                    "format": r.format,
+                    "device": r.device,
+                    "functions": fns,
+                    "grid": [grid.wrong, grid.scored],
+                    "random": [k, n, None if math.isnan(lo) else round(lo, 6),
+                               None if math.isnan(hi) else round(hi, 6)],
+                    "random_wrong_tight": tight,
+                    "everyday": [every.wrong, every.scored],
+                    "everyday_lre_min": None if not math.isfinite(every.lre_min)
+                    else round(every.lre_min, 2),
+                    "spotlight_lre": None if spot is None else round(spot, 2),
+                },
+            }
+        )  # fmt: skip
     return out
 
 
-def _table(header: list[str], rows: list[list[str]]) -> list[str]:
-    out = ["| " + " | ".join(header) + " |", "|" + "|".join("---" for _ in header) + "|"]
-    out += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
+def _function_rows(runs: dict[tuple, Run]) -> list[dict]:
+    """The primary table: one row per (run, function, API group)."""
+    cells: dict[tuple, dict[str, list[Scored]]] = defaultdict(lambda: defaultdict(list))
+    for r in runs.values():
+        for vset, rows in r.by_set.items():
+            for s in rows:
+                cells[(r.key, s.function, s.api)][vset].append(s)
+    out = []
+    for (key, fn, api), sets in sorted(
+        cells.items(), key=lambda kv: (runs[kv[0][0]].sort_key(), kv[0][1], kv[0][2])
+    ):
+        r = runs[key]
+        c = {vs: Counts() for vs in SETS}
+        for vs, rows in sets.items():
+            for s in rows:
+                c[vs].add(s)
+        tot = merged(c.values())
+        rnd = c["random"]
+        lo = hi = ""
+        if rnd.scored:
+            a, b = clopper_pearson(rnd.wrong, rnd.scored, 0.05)
+            lo, hi = f"{a:.6f}", f"{b:.6f}"
+        out.append(
+            {
+                "run": r,
+                "function": fn,
+                "api": api,
+                "counts": c,
+                "total": tot,
+                "csv": [
+                    r.label, lib_version(r.meta), r.env, r.format, r.device, fn, api,
+                    c["grid"].wrong, c["grid"].scored, rnd.wrong, rnd.scored, lo, hi,
+                    rnd.wrong_tight, c["everyday"].wrong, c["everyday"].scored, c["beta"].wrong,
+                    c["beta"].scored, c["objects"].wrong, c["objects"].scored, tot.error,
+                    _lre(tot.lre_min),
+                ],
+            }
+        )  # fmt: skip
     return out
 
+
+# ------------------------------------------------------------------------- highlights
+
+
+def _find(runs, adapter, fmt, device):
+    for r in runs.values():
+        if r.meta["adapter"] == adapter and r.format == fmt and r.device == device:
+            return r
+    return None
+
+
+def _at(run: Run | None, pid: str, api_part: str) -> Scored | None:
+    if run is None:
+        return None
+    for vset in SETS:
+        for s in run.rows(vset):
+            if s.id == pid and api_part in s.api and s.status in SCORED:
+                return s
+    return None
+
+
+def _highlights(runs, steps, gpu, files, vecs) -> list[str]:
+    """Sentences with numbers, generated so the README prose cannot drift from the data
+    (tests/test_numbers.py)."""
+    out: list[str] = []
+    pid = SPOTLIGHT[0][0]
+    cpu = _at(_find(runs, "torch", "binary64", "cpu"), pid, "special.gammainc")
+    gpu_ = _at(_find(runs, "torch", "binary64", "cuda"), pid, "special.gammainc")
+    if cpu and gpu_:
+        line = (
+            f"- PyTorch's double `special.gammainc` keeps {_lre(cpu.lre_lo)} digits at "
+            f"`Chi2(50).cdf(50)` on the CPU and {_lre(gpu_.lre_lo)} on CUDA: the "
+            "single-precision pi of pytorch#204127 is in the CPU path only"
+        )
+        vals = {
+            s.value
+            for f in files
+            if f.battery == "drift" and f.meta["adapter"] == "torch"
+            for s in f.rows
+            if s.id == pid and s.api == "special.gammainc"
+        }
+        chain = sorted(
+            {f.env.split("-")[-1] for f in files if f.env.startswith("drift-torch-")},
+            key=lambda v: tuple(int(x) for x in v.split(".")),
+        )
+        if len(vals) == 1 and chain:
+            line += f", and the CPU value has not changed from {chain[0]} to {chain[-1]}"
+        out.append(line + ".")
+    fixes = [s for s in steps if s["lib"] == "scipy" and s["fix"]]
+    if fixes:
+        parts = [f"{s['from']} -> {s['to']} fixed {s['fix']}" for s in fixes]
+        sc = _find(runs, "scipy", "binary64", "cpu")
+        fisf = Counts()
+        if sc:
+            for vset in SETS:
+                for s in sc.rows(vset):
+                    if s.function == "f.isf":
+                        fisf.add(s)
+        line = "- SciPy, grid and everyday sets: " + "; ".join(parts) + " evaluations"
+        if fisf.scored:
+            line += (
+                f"; `stats.f.isf` is still wrong at {fisf.wrong} of {fisf.scored} evaluations "
+                "(scipy#26692)"
+            )
+        out.append(line + ".")
+    t32 = _find(runs, "torch", "binary32", "cpu")
+    if t32:
+        icdf = [s for s in t32.rows("random") if "Normal.icdf" in s.api and s.status in SCORED]
+        ndtri = [s for s in t32.rows("random") if s.api == "special.ndtri" and s.status in SCORED]
+        if icdf and ndtri:
+            ninf = sum(s.value == "-inf" for s in icdf)
+            out.append(
+                "- PyTorch's `Normal.icdf` computes `erfinv(2p - 1)` (the defect listed on "
+                "2026-11-09 in docs/origin.md, and in a 2020 PyTorch forum thread): in binary32 "
+                f"on the CPU it is wrong at {sum(s.status == 'wrong' for s in icdf)} of "
+                f"{len(icdf)} random points ({ninf} of them -inf), `special.ndtri` at "
+                f"{sum(s.status == 'wrong' for s in ndtri)} of {len(ndtri)}."
+            )
+    tfp = _find(runs, "tfp", "binary64", "cpu")
+    if tfp:
+        sf = [s for s in tfp.rows("everyday") if "survival_function" in s.api]
+        cdf = [s for s in tfp.rows("everyday") if s.api.endswith(".cdf") and s.status in SCORED]
+        sf = [s for s in sf if s.status in SCORED]
+        if sf and cdf:
+            out.append(
+                "- TFP's `survival_function` falls back to `1 - cdf` (tfp#2040): wrong at "
+                f"{sum(s.status == 'wrong' for s in sf)} of {len(sf)} everyday binary64 "
+                f"evaluations, against {sum(s.status == 'wrong' for s in cdf)} of {len(cdf)} for "
+                "its `cdf`."
+            )
+    f32_flips = [
+        row
+        for g in gpu
+        if g["format"] == "binary32"
+        for row in g["rows"]
+        if row[0] in ("gpu-only", "cpu-only")
+    ]
+    if f32_flips:
+        gap = max(abs(row[5]) for row in f32_flips)
+        kind, rid, api, c, gs, _ = min(f32_flips, key=lambda row: (row[1], row[2]))
+        tol = TOL["binary32"][0]
+        out.append(
+            f"- CPU and CUDA verdicts differ at {len(f32_flips)} binary32 evaluations of "
+            f"PyTorch, each within {gap:.1f} digits of LRE (for example `{rid}`: "
+            f"{_lre(c.lre_lo)} digits on the CPU, {_lre(gs.lre_lo)} on CUDA). The binary32 "
+            f"tolerance ({tol:.2g} relative, about {-math.log10(tol):.1f} digits) falls between "
+            "them: a threshold effect, not a CUDA-only defect."
+        )
+    edge = {"wrong": defaultdict(int), "n": defaultdict(int)}
+    for f in files:
+        if f.battery != "census" or f.meta["format"] != "binary64":
+            continue
+        vf = vecs[f.meta["vectors"]]
+        for s in f.rows:
+            v = vf.get(s.id)
+            edge_row = v is not None and (
+                ";beyond-2^1100" in v.method or ";below-2^-1100" in v.method
+            )
+            if edge_row and v.function.split(".")[1] in ("ppf", "isf") and s.status in SCORED:
+                lab = LABEL[f.meta["adapter"]]
+                edge["n"][lab] += 1
+                edge["wrong"][lab] += s.status == "wrong"
+    if edge["n"]:
+        parts = [f"{lab} {edge['wrong'][lab]} of {edge['n'][lab]}" for lab in sorted(edge["n"])]
+        out.append(
+            "- Quantiles whose true value lies below 2^-1100 or beyond 2^1100 (table v1 left "
+            "them out) are now scored in binary64; wrong: " + ", ".join(parts) + "."
+        )
+    jl = _find(runs, "distributionsjl", "binary64", "cpu")
+    if jl:
+        by: dict[tuple[str, str], Counts] = defaultdict(Counts)
+        for vset in SETS:
+            for s in jl.rows(vset):
+                by[(s.function, s.api)].add(s)
+        worst = sorted(by.items(), key=lambda kv: (-kv[1].wrong, kv[0]))[:3]
+        worst = [kv for kv in worst if kv[1].wrong]
+        if worst:
+            parts = [f"`{api}` {c.wrong} of {c.scored}" for (_, api), c in worst]
+            out.append(
+                f"- Distributions.jl {lib_version(jl.meta)} (all sets, binary64): most wrong "
+                "values in " + ", ".join(parts) + "."
+            )
+    return out
+
+
+# ------------------------------------------------------------------------- scoreboard
 
 INTRO = (
     "Generated by `statcensus report` from `vectors/` and `results/`; do not edit. Table `"
     + TABLE
     + "`. A value is *wrong* only when it is certified wrong: farther from the Arb enclosure "
-    "than relative 1e-12 (binary64) or 5.4e-4 (binary32, the same number of ulps), with an "
-    "absolute floor at the smallest normal number for probabilities. LRE is the number of "
-    "correct significant digits at the worst point of the enclosure."
+    "than the format's relative tolerance ("
+    + _tol_text()
+    + "), with an absolute floor at the smallest normal number for probabilities and for "
+    "references below the normal range. binary32 keeps binary64's number of ulps (about 3.3 "
+    "digits); binary16 and bfloat16 allow 8 to 16 ulps. The tight tier is relative 2^(2-p) "
+    "(2 to 4 ulps) in every format. LRE is the number of correct significant digits at the "
+    "worst point of the enclosure."
 )
-HEADLINE_NOTE = (
-    "Grid counts are exact on the declared grid. The random rate is under the log-uniform "
-    "measure (heavy in the tails); the everyday rate is over conventional parameters and "
-    "levels (`statcensus.sets.everyday_points`). Counts are evaluations: a point can be called "
-    "through more than one API. Errors, out-of-range references and dtype mismatches are not "
-    "in the denominators (`results/census.csv`)."
+UNIT_NOTE = (
+    "The unit is an evaluation: one point through one API group, where APIs that return the "
+    "same result at every point (an alias such as `distributions.Chi2.cdf = special.gammainc`) "
+    "form one group. Libraries cover different functions, so they are compared only on the "
+    "functions every compared run covers (listed under the table); intervals are 95% "
+    "percentile bootstrap intervals that resample points, because the API groups of one "
+    "point are not independent. Errors, out-of-range references and dtype mismatches are not "
+    "in the denominators (`results/census.csv`). Per function and API: "
+    "`results/functions.csv` and the table below."
 )
 
 
-def _fr(c: Counts) -> str:
-    return _frac(c.wrong, c.scored)
-
-
-def scoreboard(head, cen, steps, gpu, strd, upstream, manifest) -> str:
+def scoreboard(head, shared, functions, cen, steps, gpu, strd, upstream, highlights) -> str:
     L = ["# statcensus scoreboard", "", INTRO, ""]
-    L += ["## Headline (battery 1: certified tables)", ""]
-    rows = []
-    order = sorted(head.values(), key=lambda h: (h["target"].lower(), h["device"], h["format"]))
-    for h in order:
-        spot = h["spot"].get("Chi2(50).cdf(50)")
-        rnd = h["random"]
-        rows.append(
-            [
-                h["target"],
-                h["version"],
-                FMT[h["format"]],
-                h["device"],
-                _fr(h["grid"]),
-                _pct(rnd.wrong, rnd.scored),
-                _fr(h["everyday"]),
-                _lre(h["everyday"].lre_min),
-                "-" if spot is None else _lre(spot),
-            ]
+    L += ["## Headline: libraries on their shared functions (battery 1)", ""]
+    cols = ["Target", "Version", "Format", "Device", "Grid wrong", "Random wrong (95% CI)",
+            "Random wrong, tight tier", "Everyday wrong", "Everyday worst LRE",
+            "Chi2(50).cdf(50) LRE"]  # fmt: skip
+    L += _table(cols, [h["cells"] for h in head]) + ["", UNIT_NOTE, ""]
+    for fmt, (fns, left) in shared.items():
+        line = f"- {FMT[fmt]}: shared functions " + (
+            ", ".join(f"`{f}`" for f in fns) if fns else "none"
         )
-    head_cols = [
-        "Target",
-        "Version",
-        "Format",
-        "Device",
-        "Grid wrong",
-        "Random wrong (95% CI)",
-        "Everyday wrong",
-        "Everyday worst LRE",
-        "Chi2(50).cdf(50) LRE",
-    ]
-    L += _table(head_cols, rows) + ["", HEADLINE_NOTE, ""]
+        if left:
+            line += "; left out (fewer than 3 functions): " + ", ".join(f"`{e}`" for e in left)
+        L.append(line)
+    L += [""]
+    if highlights:
+        L += ["## What stands out", "", *highlights, ""]
 
-    L += ["## Where the wrong values are (battery 1, every API with one)", ""]
-    per: dict = defaultdict(lambda: defaultdict(list))
-    for (env, fmt, dev, vset, fn, api), c in cen.items():
-        if not env.startswith("drift-"):
-            per[(env, fmt, dev, fn, api)][vset].append(c)
+    L += ["## Per function and API (battery 1; rows with a wrong value)", ""]
     rows = []
-    for (env, fmt, dev, fn, api), sets in sorted(per.items()):
-        m = {vs: _merge(cs) for vs, cs in sets.items()}
-        tot = _merge(list(m.values()))
-        if tot.wrong:
-            cells = [
-                _fr(m.get(s, Counts())) for s in ("grid", "random", "everyday", "beta", "objects")
-            ]
-            rows.append([env, FMT[fmt], dev, fn, f"`{api}`", *cells, _lre(tot.lre_min)])
+    for fr in functions:
+        if not fr["total"].wrong:
+            continue
+        r, c = fr["run"], fr["counts"]
+        rows.append(
+            [r.env, FMT[r.format], r.device, fr["function"], f"`{fr['api']}`",
+             _frac(c["grid"].wrong, c["grid"].scored), _pct(c["random"].wrong, c["random"].scored),
+             _frac(c["random"].wrong_tight, c["random"].scored),
+             _frac(c["everyday"].wrong, c["everyday"].scored),
+             _frac(c["beta"].wrong, c["beta"].scored),
+             _frac(c["objects"].wrong, c["objects"].scored), _lre(fr["total"].lre_min)]
+        )  # fmt: skip
     L += _table(
-        [
-            "Env",
-            "Format",
-            "Device",
-            "Function",
-            "API",
-            "Grid",
-            "Random",
-            "Everyday",
-            "Beta",
-            "Objects",
-            "Worst LRE",
-        ],
+        ["Env", "Format", "Device", "Function", "API", "Grid", "Random (95% CI)",
+         "Random, tight", "Everyday", "Beta", "Objects", "Worst LRE"],
         rows,
-    )
-    L += ["", "Every wrong evaluation, with its value and enclosure: `results/wrong.csv`.", ""]
+    )  # fmt: skip
+    L += [
+        "",
+        "One evaluation per point in each cell, so the random interval is Clopper-Pearson. "
+        "Every row, including those with no wrong value: `results/functions.csv`; every wrong "
+        "evaluation with its value and enclosure: `results/wrong.csv`.",
+        "",
+    ]
 
     L += ["## Battery 4: distribution objects (stub: Normal(loc, scale))", ""]
     rows = []
     for (env, fmt, dev, vset, fn, api), c in sorted(cen.items()):
         if vset == "objects" and not env.startswith("drift-") and c.scored + c.error:
-            rows.append([env, FMT[fmt], dev, fn, f"`{api}`", _fr(c), c.error, _lre(c.lre_min)])
+            rows.append(
+                [env, FMT[fmt], dev, fn, f"`{api}`", _frac(c.wrong, c.scored), c.error,
+                 _lre(c.lre_min)]
+            )  # fmt: skip
     L += _table(
         ["Env", "Format", "Device", "Function", "API", "Wrong", "Errors", "Worst LRE"], rows
     )
@@ -446,50 +635,48 @@ def scoreboard(head, cen, steps, gpu, strd, upstream, manifest) -> str:
 
     L += ["## Battery 3: version drift, scored against battery 1", ""]
     rows = [
-        [
-            s["lib"],
-            f"{s['from']} -> {s['to']}",
-            s["common"],
-            s["fix"],
-            s["regression"],
-            s["changed"],
-            f"{s['wrong_before']} -> {s['wrong_after']}",
-        ]
+        [s["lib"], f"{s['from']} -> {s['to']}", s["common"], s["fix"], s["regression"],
+         s["into_error"], s["out_of_error"], s["into_undecided"] + s["out_of_undecided"],
+         s["worse"], s["better"], s["changed"], f"{s['wrong_before']} -> {s['wrong_after']}"]
         for s in steps
-    ]
+    ]  # fmt: skip
     L += _table(
-        ["Library", "Step", "Evaluations", "Fixes", "Regressions", "Values changed", "Wrong"], rows
-    )
+        ["Library", "Step", "Evaluations", "Fixes", "Regressions", "Into error", "Out of error",
+         "Undecided in/out", "Wrong, a digit worse", "Wrong, a digit better", "Values changed",
+         "Wrong"],
+        rows,
+    )  # fmt: skip
     L += [
         "",
         "A fix is certified wrong before and certified correct after; a regression the "
-        "reverse. Sets: grid and everyday, binary64, CPU. Rows: `results/drift-changes.csv`.",
+        "reverse. 'A digit worse/better': wrong in both releases, LRE down/up by one or more. "
+        "Aliased APIs count once. Sets: grid and everyday, binary64, CPU. Rows: "
+        "`results/drift-changes.csv`.",
         "",
     ]
 
     L += ["## GPU versus CPU (same release, same inputs)", ""]
-    keys = ("common", "same_value", "wrong_both", "wrong_gpu_only", "wrong_cpu_only")
+    keys = ("common", "same_value", "wrong_both", "wrong_gpu_only", "wrong_cpu_only",
+            "tight_wrong_gpu_only", "tight_wrong_cpu_only", "gpu_better_1",
+            "cpu_better_1")  # fmt: skip
     rows = [
-        [g["adapter"], g["version"], FMT[g["format"]], g["set"], *[g[k] for k in keys]] for g in gpu
-    ]
+        [g["adapter"], g["version"], FMT[g["format"]], g["set"], *[g[k] for k in keys],
+         f"{g['max_lre_gap']:.1f}"]
+        for g in gpu
+    ]  # fmt: skip
     L += _table(
-        [
-            "Library",
-            "Version",
-            "Format",
-            "Set",
-            "Evaluations",
-            "Bit-identical",
-            "Wrong on both",
-            "Wrong on GPU only",
-            "Wrong on CPU only",
-        ],
+        ["Library", "Version", "Format", "Set", "Evaluations", "Bit-identical", "Wrong on both",
+         "Wrong on GPU only", "Wrong on CPU only", "Tight: GPU only", "Tight: CPU only",
+         "GPU a digit better", "CPU a digit better", "Largest LRE gap"],
         rows,
-    )
+    )  # fmt: skip
     L += [
         "",
-        "A CPU-versus-GPU oracle cannot see the 'wrong on both' column; the certified "
-        "one can. Rows: `results/gpu-differences.csv`.",
+        "Verdicts can differ between devices that lose the same number of digits when the "
+        "tolerance falls between their errors; the LRE columns compare digits directly. A "
+        "CPU-versus-GPU oracle cannot see the 'wrong on both' column; the certified one can. "
+        "Rows (every verdict difference and every LRE gap of a digit or more): "
+        "`results/gpu-differences.csv`.",
         "",
     ]
 

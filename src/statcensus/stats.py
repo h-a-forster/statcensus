@@ -227,12 +227,22 @@ def cluster_bootstrap(
         return est, math.nan, math.nan
     keys = list(groups)
     rng = random.Random(seed)
+    nk = len(keys)
     reps = []
-    for _ in range(n_resamples):
-        sample: list[float] = []
-        for _ in keys:
-            sample.extend(groups[keys[rng.randrange(len(keys))]])
-        reps.append(stat(sample))
+    if stat is _mean:
+        # The mean of a resample is (sum of its clusters' sums) / (sum of their sizes): the
+        # same statistic without building the resample.
+        sums = [math.fsum(groups[k]) for k in keys]
+        sizes = [len(groups[k]) for k in keys]
+        for _ in range(n_resamples):
+            pick = rng.choices(range(nk), k=nk)
+            reps.append(math.fsum([sums[i] for i in pick]) / sum([sizes[i] for i in pick]))
+    else:
+        for _ in range(n_resamples):
+            sample: list[float] = []
+            for i in rng.choices(range(nk), k=nk):
+                sample.extend(groups[keys[i]])
+            reps.append(stat(sample))
     reps.sort()
     return est, _quantile(reps, alpha / 2), _quantile(reps, 1 - alpha / 2)
 
