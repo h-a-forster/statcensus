@@ -1,1 +1,8 @@
 adapter,version,format,set,common,same_value,wrong_both,wrong_gpu_only,wrong_cpu_only
+torch,2.15.0,binary32,everyday,655,471,48,3,0
+torch,2.15.0,binary32,grid,1033,841,11,0,0
+torch,2.15.0,binary32,random,3100,2782,137,2,0
+torch,2.15.0,binary64,everyday,655,438,68,0,54
+torch,2.15.0,binary64,grid,1041,816,25,0,42
+torch,2.15.0,binary64,objects,600,562,167,0,0
+torch,2.15.0,binary64,random,3934,3598,641,0,22

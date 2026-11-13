@@ -1,6 +1,209 @@
 {
- "drift": [],
- "gpu": [],
+ "drift": [
+  {
+   "changed": 82,
+   "common": 9767,
+   "fix": 0,
+   "from": "1.13.1",
+   "lib": "scipy",
+   "regression": 0,
+   "to": "1.14.1",
+   "wrong_after": 856,
+   "wrong_before": 856
+  },
+  {
+   "changed": 277,
+   "common": 9767,
+   "fix": 0,
+   "from": "1.14.1",
+   "lib": "scipy",
+   "regression": 0,
+   "to": "1.15.3",
+   "wrong_after": 856,
+   "wrong_before": 856
+  },
+  {
+   "changed": 0,
+   "common": 9767,
+   "fix": 0,
+   "from": "1.15.3",
+   "lib": "scipy",
+   "regression": 0,
+   "to": "1.16.3",
+   "wrong_after": 856,
+   "wrong_before": 856
+  },
+  {
+   "changed": 3829,
+   "common": 9767,
+   "fix": 556,
+   "from": "1.16.3",
+   "lib": "scipy",
+   "regression": 0,
+   "to": "1.17.1",
+   "wrong_after": 300,
+   "wrong_before": 856
+  },
+  {
+   "changed": 2200,
+   "common": 9767,
+   "fix": 103,
+   "from": "1.17.1",
+   "lib": "scipy",
+   "regression": 0,
+   "to": "1.18.1",
+   "wrong_after": 197,
+   "wrong_before": 300
+  },
+  {
+   "changed": 0,
+   "common": 1696,
+   "fix": 0,
+   "from": "2.5.1",
+   "lib": "torch",
+   "regression": 0,
+   "to": "2.8.0",
+   "wrong_after": 189,
+   "wrong_before": 189
+  },
+  {
+   "changed": 0,
+   "common": 1696,
+   "fix": 0,
+   "from": "2.8.0",
+   "lib": "torch",
+   "regression": 0,
+   "to": "2.10.0",
+   "wrong_after": 189,
+   "wrong_before": 189
+  },
+  {
+   "changed": 0,
+   "common": 1696,
+   "fix": 0,
+   "from": "2.10.0",
+   "lib": "torch",
+   "regression": 0,
+   "to": "2.12.1",
+   "wrong_after": 189,
+   "wrong_before": 189
+  },
+  {
+   "changed": 0,
+   "common": 1696,
+   "fix": 0,
+   "from": "2.12.1",
+   "lib": "torch",
+   "regression": 0,
+   "to": "2.14.1",
+   "wrong_after": 189,
+   "wrong_before": 189
+  },
+  {
+   "changed": 0,
+   "common": 1696,
+   "fix": 0,
+   "from": "2.14.1",
+   "lib": "torch",
+   "regression": 0,
+   "to": "2.15.0",
+   "wrong_after": 189,
+   "wrong_before": 189
+  }
+ ],
+ "gpu": [
+  {
+   "adapter": "torch",
+   "common": 655,
+   "cpu_env": "torch-2.15.0-cpu",
+   "format": "binary32",
+   "gpu_env": "torch-2.15.0-cu132",
+   "same_value": 471,
+   "set": "everyday",
+   "version": "2.15.0",
+   "wrong_both": 48,
+   "wrong_cpu_only": 0,
+   "wrong_gpu_only": 3
+  },
+  {
+   "adapter": "torch",
+   "common": 1033,
+   "cpu_env": "torch-2.15.0-cpu",
+   "format": "binary32",
+   "gpu_env": "torch-2.15.0-cu132",
+   "same_value": 841,
+   "set": "grid",
+   "version": "2.15.0",
+   "wrong_both": 11,
+   "wrong_cpu_only": 0,
+   "wrong_gpu_only": 0
+  },
+  {
+   "adapter": "torch",
+   "common": 3100,
+   "cpu_env": "torch-2.15.0-cpu",
+   "format": "binary32",
+   "gpu_env": "torch-2.15.0-cu132",
+   "same_value": 2782,
+   "set": "random",
+   "version": "2.15.0",
+   "wrong_both": 137,
+   "wrong_cpu_only": 0,
+   "wrong_gpu_only": 2
+  },
+  {
+   "adapter": "torch",
+   "common": 655,
+   "cpu_env": "torch-2.15.0-cpu",
+   "format": "binary64",
+   "gpu_env": "torch-2.15.0-cu132",
+   "same_value": 438,
+   "set": "everyday",
+   "version": "2.15.0",
+   "wrong_both": 68,
+   "wrong_cpu_only": 54,
+   "wrong_gpu_only": 0
+  },
+  {
+   "adapter": "torch",
+   "common": 1041,
+   "cpu_env": "torch-2.15.0-cpu",
+   "format": "binary64",
+   "gpu_env": "torch-2.15.0-cu132",
+   "same_value": 816,
+   "set": "grid",
+   "version": "2.15.0",
+   "wrong_both": 25,
+   "wrong_cpu_only": 42,
+   "wrong_gpu_only": 0
+  },
+  {
+   "adapter": "torch",
+   "common": 600,
+   "cpu_env": "torch-2.15.0-cpu",
+   "format": "binary64",
+   "gpu_env": "torch-2.15.0-cu132",
+   "same_value": 562,
+   "set": "objects",
+   "version": "2.15.0",
+   "wrong_both": 167,
+   "wrong_cpu_only": 0,
+   "wrong_gpu_only": 0
+  },
+  {
+   "adapter": "torch",
+   "common": 3934,
+   "cpu_env": "torch-2.15.0-cpu",
+   "format": "binary64",
+   "gpu_env": "torch-2.15.0-cu132",
+   "same_value": 3598,
+   "set": "random",
+   "version": "2.15.0",
+   "wrong_both": 641,
+   "wrong_cpu_only": 22,
+   "wrong_gpu_only": 0
+  }
+ ],
  "headline": [
   {
    "beta": {
@@ -215,14 +418,14 @@
    },
    "device": "cpu",
    "errors": 0,
-   "evaluations": 2420,
+   "evaluations": 7454,
    "everyday": {
     "error": 0,
-    "lre_min": null,
-    "scored": 0,
+    "lre_min": 0.0,
+    "scored": 1878,
     "undecided": 0,
-    "worst_id": "",
-    "wrong": 0
+    "worst_id": "chi2.sf(df=50.0;x=150.0)",
+    "wrong": 29
    },
    "format": "binary32",
    "grid": {
@@ -243,11 +446,11 @@
    },
    "random": {
     "error": 0,
-    "lre_min": null,
-    "scored": 0,
+    "lre_min": 0.0,
+    "scored": 3142,
     "undecided": 0,
-    "worst_id": "",
-    "wrong": 0
+    "worst_id": "t.sf(df=937764.0;x=-563.2689819335938)",
+    "wrong": 43
    },
    "spot": {
     "Chi2(50).cdf(50)": 5.699729015710503
@@ -266,7 +469,7 @@
    },
    "device": "cpu",
    "errors": 0,
-   "evaluations": 5979,
+   "evaluations": 11315,
    "everyday": {
     "error": 0,
     "lre_min": 0.0,
@@ -294,11 +497,11 @@
    },
    "random": {
     "error": 0,
-    "lre_min": null,
-    "scored": 0,
+    "lre_min": 0.0,
+    "scored": 5329,
     "undecided": 0,
-    "worst_id": "",
-    "wrong": 0
+    "worst_id": "t.ppf(df=1.63963;p=1.05202e-279)",
+    "wrong": 84
    },
    "spot": {
     "Chi2(50).cdf(50)": 14.67007109334482
@@ -515,42 +718,42 @@
   "markdown": [
    "LRE against the NIST certified values (capped at their printed digits). The *shortfall* is how far the LRE falls below the representation ceiling: the LRE of the exact statistic of the data after rounding to the format, so only digits the library itself lost count. Not a claim of a bug: StRD tests numerical stability.",
    "",
-   "| Env | Format | Device | Suite | API | Quantities | Failures | >1 digit below ceiling | Max shortfall | Worst LRE (where) |",
+   "| Env | Format | Device | Suite | API | Quantities | Failures | >3 digits below ceiling | Max shortfall | Worst LRE (where) |",
    "|---|---|---|---|---|---|---|---|---|---|",
-   "| jax-0.12.0.1 | f32 | cpu | linear | `numpy.linalg.lstsq` | 55 | 0 | 54 | 15.0 | 0.0 (Pontius/b0) |",
-   "| jax-0.12.0.1 | f32 | cpu | univariate | `numpy.mean` | 9 | 0 | 6 | 7.8 | 2.0 (NumAcc2/mean) |",
-   "| jax-0.12.0.1 | f32 | cpu | univariate | `numpy.std(ddof=1)` | 9 | 0 | 6 | 14.0 | 0.0 (NumAcc3/sd) |",
-   "| jax-0.12.0.1 | f64 | cpu | linear | `numpy.linalg.lstsq` | 55 | 0 | 50 | 14.4 | 0.0 (Filip/b0) |",
-   "| jax-0.12.0.1 | f64 | cpu | univariate | `numpy.mean` | 9 | 0 | 4 | 13.0 | 2.0 (NumAcc2/mean) |",
-   "| jax-0.12.0.1 | f64 | cpu | univariate | `numpy.std(ddof=1)` | 9 | 0 | 4 | 14.0 | 1.0 (NumAcc1/sd) |",
+   "| jax-0.12.0.1 | f32 | cpu | linear | `numpy.linalg.lstsq` | 55 | 0 | 50 | 15.0 | 0.0 (Pontius/b0) |",
+   "| jax-0.12.0.1 | f32 | cpu | univariate | `numpy.mean` | 9 | 0 | 3 | 7.8 | 6.6 (NumAcc2/mean) |",
+   "| jax-0.12.0.1 | f32 | cpu | univariate | `numpy.std(ddof=1)` | 9 | 0 | 3 | 7.8 | 0.0 (NumAcc3/sd) |",
+   "| jax-0.12.0.1 | f64 | cpu | linear | `numpy.linalg.lstsq` | 55 | 0 | 38 | 14.4 | 0.0 (Filip/b0) |",
+   "| jax-0.12.0.1 | f64 | cpu | univariate | `numpy.mean` | 9 | 0 | 0 | 0.0 | 15.0 (PiDigits/mean) |",
+   "| jax-0.12.0.1 | f64 | cpu | univariate | `numpy.std(ddof=1)` | 9 | 0 | 0 | 0.0 | 8.2 (NumAcc4/sd) |",
    "| scipy-1.18.1 | f32 | cpu | linear | `numpy.linalg.lstsq` | 55 | 0 | 13 | 7.5 | 0.0 (Filip/b0) |",
-   "| scipy-1.18.1 | f32 | cpu | linear | `scipy.linalg.lstsq` | 55 | 0 | 53 | 15.0 | 0.0 (Pontius/b0) |",
-   "| scipy-1.18.1 | f32 | cpu | univariate | `numpy.mean` | 9 | 0 | 6 | 7.7 | 2.0 (NumAcc2/mean) |",
-   "| scipy-1.18.1 | f32 | cpu | univariate | `numpy.std(ddof=1)` | 9 | 0 | 6 | 14.0 | 0.0 (NumAcc3/sd) |",
-   "| scipy-1.18.1 | f32 | cpu | univariate | `scipy.stats.tstd` | 9 | 0 | 6 | 14.0 | 0.0 (NumAcc3/sd) |",
-   "| scipy-1.18.1 | f64 | cpu | linear | `numpy.linalg.lstsq` | 55 | 0 | 51 | 14.4 | 0.0 (Filip/b0) |",
-   "| scipy-1.18.1 | f64 | cpu | linear | `scipy.linalg.lstsq` | 55 | 0 | 51 | 9.0 | 6.0 (Filip/b0) |",
-   "| scipy-1.18.1 | f64 | cpu | univariate | `numpy.mean` | 9 | 0 | 4 | 13.0 | 2.0 (NumAcc2/mean) |",
-   "| scipy-1.18.1 | f64 | cpu | univariate | `numpy.std(ddof=1)` | 9 | 0 | 4 | 14.0 | 1.0 (NumAcc1/sd) |",
-   "| scipy-1.18.1 | f64 | cpu | univariate | `scipy.stats.tstd` | 9 | 0 | 4 | 14.0 | 1.0 (NumAcc1/sd) |",
-   "| statsmodels-0.15.0 | f64 | cpu | linear | `OLS.fit(pinv)` | 132 | 0 | 107 | 15.0 | 0.0 (Filip/b0) |",
-   "| torch-2.15.0-cpu | f32 | cpu | linear | `linalg.lstsq` | 55 | 0 | 52 | 15.0 | 0.0 (Pontius/b0) |",
-   "| torch-2.15.0-cpu | f32 | cpu | univariate | `mean` | 9 | 0 | 6 | 7.7 | 2.0 (NumAcc2/mean) |",
-   "| torch-2.15.0-cpu | f32 | cpu | univariate | `std` | 9 | 0 | 6 | 14.0 | 0.0 (NumAcc3/sd) |",
-   "| torch-2.15.0-cpu | f64 | cpu | linear | `linalg.lstsq` | 55 | 0 | 40 | 14.4 | 0.0 (Filip/b0) |",
-   "| torch-2.15.0-cpu | f64 | cpu | univariate | `mean` | 9 | 0 | 4 | 13.0 | 2.0 (NumAcc2/mean) |",
-   "| torch-2.15.0-cpu | f64 | cpu | univariate | `std` | 9 | 0 | 4 | 14.0 | 1.0 (NumAcc1/sd) |",
-   "| torch-2.15.0-cu132 | f32 | cuda | linear | `linalg.lstsq` | 55 | 0 | 47 | 15.0 | 0.0 (Filip/b0) |",
-   "| torch-2.15.0-cu132 | f32 | cuda | univariate | `mean` | 9 | 0 | 6 | 8.0 | 2.0 (NumAcc2/mean) |",
-   "| torch-2.15.0-cu132 | f32 | cuda | univariate | `std` | 9 | 0 | 5 | 15.0 | 0.0 (NumAcc1/sd) |",
-   "| torch-2.15.0-cu132 | f64 | cuda | linear | `linalg.lstsq` | 55 | 0 | 44 | 9.5 | 5.5 (Wampler5/b1) |",
-   "| torch-2.15.0-cu132 | f64 | cuda | univariate | `mean` | 9 | 0 | 4 | 13.0 | 2.0 (NumAcc2/mean) |",
-   "| torch-2.15.0-cu132 | f64 | cuda | univariate | `std` | 9 | 0 | 4 | 14.0 | 1.0 (NumAcc1/sd) |"
+   "| scipy-1.18.1 | f32 | cpu | linear | `scipy.linalg.lstsq` | 55 | 0 | 47 | 15.0 | 0.0 (Pontius/b0) |",
+   "| scipy-1.18.1 | f32 | cpu | univariate | `numpy.mean` | 9 | 0 | 3 | 7.7 | 6.9 (NumAcc4/mean) |",
+   "| scipy-1.18.1 | f32 | cpu | univariate | `numpy.std(ddof=1)` | 9 | 0 | 3 | 7.8 | 0.0 (NumAcc3/sd) |",
+   "| scipy-1.18.1 | f32 | cpu | univariate | `scipy.stats.tstd` | 9 | 0 | 3 | 7.8 | 0.0 (NumAcc3/sd) |",
+   "| scipy-1.18.1 | f64 | cpu | linear | `numpy.linalg.lstsq` | 55 | 0 | 41 | 14.4 | 0.0 (Filip/b0) |",
+   "| scipy-1.18.1 | f64 | cpu | linear | `scipy.linalg.lstsq` | 55 | 0 | 38 | 9.0 | 6.0 (Filip/b0) |",
+   "| scipy-1.18.1 | f64 | cpu | univariate | `numpy.mean` | 9 | 0 | 0 | 0.0 | 15.0 (PiDigits/mean) |",
+   "| scipy-1.18.1 | f64 | cpu | univariate | `numpy.std(ddof=1)` | 9 | 0 | 0 | 0.0 | 8.2 (NumAcc4/sd) |",
+   "| scipy-1.18.1 | f64 | cpu | univariate | `scipy.stats.tstd` | 9 | 0 | 0 | 0.0 | 8.2 (NumAcc4/sd) |",
+   "| statsmodels-0.15.0 | f64 | cpu | linear | `OLS.fit(pinv)` | 132 | 0 | 78 | 15.0 | 0.0 (Filip/b0) |",
+   "| torch-2.15.0-cpu | f32 | cpu | linear | `linalg.lstsq` | 55 | 0 | 50 | 15.0 | 0.0 (Pontius/b0) |",
+   "| torch-2.15.0-cpu | f32 | cpu | univariate | `mean` | 9 | 0 | 3 | 7.7 | 6.9 (NumAcc3/mean) |",
+   "| torch-2.15.0-cpu | f32 | cpu | univariate | `std` | 9 | 0 | 3 | 7.7 | 0.0 (NumAcc3/sd) |",
+   "| torch-2.15.0-cpu | f64 | cpu | linear | `linalg.lstsq` | 55 | 0 | 32 | 14.4 | 0.0 (Filip/b0) |",
+   "| torch-2.15.0-cpu | f64 | cpu | univariate | `mean` | 9 | 0 | 0 | 0.0 | 15.0 (PiDigits/mean) |",
+   "| torch-2.15.0-cpu | f64 | cpu | univariate | `std` | 9 | 0 | 0 | 0.8 | 8.2 (NumAcc4/sd) |",
+   "| torch-2.15.0-cu132 | f32 | cuda | linear | `linalg.lstsq` | 55 | 0 | 33 | 15.0 | 0.0 (Filip/b0) |",
+   "| torch-2.15.0-cu132 | f32 | cuda | univariate | `mean` | 9 | 0 | 4 | 8.0 | 6.9 (NumAcc4/mean) |",
+   "| torch-2.15.0-cu132 | f32 | cuda | univariate | `std` | 9 | 0 | 4 | 15.0 | 0.0 (NumAcc1/sd) |",
+   "| torch-2.15.0-cu132 | f64 | cuda | linear | `linalg.lstsq` | 55 | 0 | 34 | 9.5 | 5.5 (Wampler5/b1) |",
+   "| torch-2.15.0-cu132 | f64 | cuda | univariate | `mean` | 9 | 0 | 0 | 0.0 | 15.0 (PiDigits/mean) |",
+   "| torch-2.15.0-cu132 | f64 | cuda | univariate | `std` | 9 | 0 | 0 | 0.3 | 8.2 (NumAcc4/sd) |"
   ],
   "rows": [
    {
     "api": "numpy.linalg.lstsq",
-    "below_ceiling_by_1": 54,
+    "below_ceiling_by_3": 50,
     "device": "cpu",
     "env": "jax-0.12.0.1",
     "failures": 0,
@@ -563,7 +766,7 @@
    },
    {
     "api": "numpy.mean",
-    "below_ceiling_by_1": 6,
+    "below_ceiling_by_3": 3,
     "device": "cpu",
     "env": "jax-0.12.0.1",
     "failures": 0,
@@ -572,16 +775,16 @@
     "quantities": 9,
     "suite": "univariate",
     "worst": "NumAcc2/mean",
-    "worst_lre": 2.0
+    "worst_lre": 6.62
    },
    {
     "api": "numpy.std(ddof=1)",
-    "below_ceiling_by_1": 6,
+    "below_ceiling_by_3": 3,
     "device": "cpu",
     "env": "jax-0.12.0.1",
     "failures": 0,
     "format": "binary32",
-    "max_shortfall": 14.0,
+    "max_shortfall": 7.76,
     "quantities": 9,
     "suite": "univariate",
     "worst": "NumAcc3/sd",
@@ -589,7 +792,7 @@
    },
    {
     "api": "numpy.linalg.lstsq",
-    "below_ceiling_by_1": 50,
+    "below_ceiling_by_3": 38,
     "device": "cpu",
     "env": "jax-0.12.0.1",
     "failures": 0,
@@ -602,33 +805,33 @@
    },
    {
     "api": "numpy.mean",
-    "below_ceiling_by_1": 4,
+    "below_ceiling_by_3": 0,
     "device": "cpu",
     "env": "jax-0.12.0.1",
     "failures": 0,
     "format": "binary64",
-    "max_shortfall": 13.0,
+    "max_shortfall": 0.0,
     "quantities": 9,
     "suite": "univariate",
-    "worst": "NumAcc2/mean",
-    "worst_lre": 2.0
+    "worst": "PiDigits/mean",
+    "worst_lre": 15.0
    },
    {
     "api": "numpy.std(ddof=1)",
-    "below_ceiling_by_1": 4,
+    "below_ceiling_by_3": 0,
     "device": "cpu",
     "env": "jax-0.12.0.1",
     "failures": 0,
     "format": "binary64",
-    "max_shortfall": 14.0,
+    "max_shortfall": 0.0,
     "quantities": 9,
     "suite": "univariate",
-    "worst": "NumAcc1/sd",
-    "worst_lre": 1.0
+    "worst": "NumAcc4/sd",
+    "worst_lre": 8.25
    },
    {
     "api": "numpy.linalg.lstsq",
-    "below_ceiling_by_1": 13,
+    "below_ceiling_by_3": 13,
     "device": "cpu",
     "env": "scipy-1.18.1",
     "failures": 0,
@@ -641,7 +844,7 @@
    },
    {
     "api": "scipy.linalg.lstsq",
-    "below_ceiling_by_1": 53,
+    "below_ceiling_by_3": 47,
     "device": "cpu",
     "env": "scipy-1.18.1",
     "failures": 0,
@@ -654,7 +857,7 @@
    },
    {
     "api": "numpy.mean",
-    "below_ceiling_by_1": 6,
+    "below_ceiling_by_3": 3,
     "device": "cpu",
     "env": "scipy-1.18.1",
     "failures": 0,
@@ -662,17 +865,17 @@
     "max_shortfall": 7.68,
     "quantities": 9,
     "suite": "univariate",
-    "worst": "NumAcc2/mean",
-    "worst_lre": 2.0
+    "worst": "NumAcc4/mean",
+    "worst_lre": 6.92
    },
    {
     "api": "numpy.std(ddof=1)",
-    "below_ceiling_by_1": 6,
+    "below_ceiling_by_3": 3,
     "device": "cpu",
     "env": "scipy-1.18.1",
     "failures": 0,
     "format": "binary32",
-    "max_shortfall": 14.0,
+    "max_shortfall": 7.85,
     "quantities": 9,
     "suite": "univariate",
     "worst": "NumAcc3/sd",
@@ -680,12 +883,12 @@
    },
    {
     "api": "scipy.stats.tstd",
-    "below_ceiling_by_1": 6,
+    "below_ceiling_by_3": 3,
     "device": "cpu",
     "env": "scipy-1.18.1",
     "failures": 0,
     "format": "binary32",
-    "max_shortfall": 14.0,
+    "max_shortfall": 7.85,
     "quantities": 9,
     "suite": "univariate",
     "worst": "NumAcc3/sd",
@@ -693,7 +896,7 @@
    },
    {
     "api": "numpy.linalg.lstsq",
-    "below_ceiling_by_1": 51,
+    "below_ceiling_by_3": 41,
     "device": "cpu",
     "env": "scipy-1.18.1",
     "failures": 0,
@@ -706,7 +909,7 @@
    },
    {
     "api": "scipy.linalg.lstsq",
-    "below_ceiling_by_1": 51,
+    "below_ceiling_by_3": 38,
     "device": "cpu",
     "env": "scipy-1.18.1",
     "failures": 0,
@@ -719,46 +922,46 @@
    },
    {
     "api": "numpy.mean",
-    "below_ceiling_by_1": 4,
+    "below_ceiling_by_3": 0,
     "device": "cpu",
     "env": "scipy-1.18.1",
     "failures": 0,
     "format": "binary64",
-    "max_shortfall": 13.0,
+    "max_shortfall": 0.0,
     "quantities": 9,
     "suite": "univariate",
-    "worst": "NumAcc2/mean",
-    "worst_lre": 2.0
+    "worst": "PiDigits/mean",
+    "worst_lre": 15.0
    },
    {
     "api": "numpy.std(ddof=1)",
-    "below_ceiling_by_1": 4,
+    "below_ceiling_by_3": 0,
     "device": "cpu",
     "env": "scipy-1.18.1",
     "failures": 0,
     "format": "binary64",
-    "max_shortfall": 14.0,
+    "max_shortfall": 0.0,
     "quantities": 9,
     "suite": "univariate",
-    "worst": "NumAcc1/sd",
-    "worst_lre": 1.0
+    "worst": "NumAcc4/sd",
+    "worst_lre": 8.25
    },
    {
     "api": "scipy.stats.tstd",
-    "below_ceiling_by_1": 4,
+    "below_ceiling_by_3": 0,
     "device": "cpu",
     "env": "scipy-1.18.1",
     "failures": 0,
     "format": "binary64",
-    "max_shortfall": 14.0,
+    "max_shortfall": 0.0,
     "quantities": 9,
     "suite": "univariate",
-    "worst": "NumAcc1/sd",
-    "worst_lre": 1.0
+    "worst": "NumAcc4/sd",
+    "worst_lre": 8.25
    },
    {
     "api": "OLS.fit(pinv)",
-    "below_ceiling_by_1": 107,
+    "below_ceiling_by_3": 78,
     "device": "cpu",
     "env": "statsmodels-0.15.0",
     "failures": 0,
@@ -771,7 +974,7 @@
    },
    {
     "api": "linalg.lstsq",
-    "below_ceiling_by_1": 52,
+    "below_ceiling_by_3": 50,
     "device": "cpu",
     "env": "torch-2.15.0-cpu",
     "failures": 0,
@@ -784,7 +987,7 @@
    },
    {
     "api": "mean",
-    "below_ceiling_by_1": 6,
+    "below_ceiling_by_3": 3,
     "device": "cpu",
     "env": "torch-2.15.0-cpu",
     "failures": 0,
@@ -792,17 +995,17 @@
     "max_shortfall": 7.68,
     "quantities": 9,
     "suite": "univariate",
-    "worst": "NumAcc2/mean",
-    "worst_lre": 2.0
+    "worst": "NumAcc3/mean",
+    "worst_lre": 6.86
    },
    {
     "api": "std",
-    "below_ceiling_by_1": 6,
+    "below_ceiling_by_3": 3,
     "device": "cpu",
     "env": "torch-2.15.0-cpu",
     "failures": 0,
     "format": "binary32",
-    "max_shortfall": 14.0,
+    "max_shortfall": 7.73,
     "quantities": 9,
     "suite": "univariate",
     "worst": "NumAcc3/sd",
@@ -810,7 +1013,7 @@
    },
    {
     "api": "linalg.lstsq",
-    "below_ceiling_by_1": 40,
+    "below_ceiling_by_3": 32,
     "device": "cpu",
     "env": "torch-2.15.0-cpu",
     "failures": 0,
@@ -823,33 +1026,33 @@
    },
    {
     "api": "mean",
-    "below_ceiling_by_1": 4,
+    "below_ceiling_by_3": 0,
     "device": "cpu",
     "env": "torch-2.15.0-cpu",
     "failures": 0,
     "format": "binary64",
-    "max_shortfall": 13.0,
+    "max_shortfall": 0.0,
     "quantities": 9,
     "suite": "univariate",
-    "worst": "NumAcc2/mean",
-    "worst_lre": 2.0
+    "worst": "PiDigits/mean",
+    "worst_lre": 15.0
    },
    {
     "api": "std",
-    "below_ceiling_by_1": 4,
+    "below_ceiling_by_3": 0,
     "device": "cpu",
     "env": "torch-2.15.0-cpu",
     "failures": 0,
     "format": "binary64",
-    "max_shortfall": 14.0,
+    "max_shortfall": 0.8,
     "quantities": 9,
     "suite": "univariate",
-    "worst": "NumAcc1/sd",
-    "worst_lre": 1.0
+    "worst": "NumAcc4/sd",
+    "worst_lre": 8.25
    },
    {
     "api": "linalg.lstsq",
-    "below_ceiling_by_1": 47,
+    "below_ceiling_by_3": 33,
     "device": "cuda",
     "env": "torch-2.15.0-cu132",
     "failures": 0,
@@ -862,7 +1065,7 @@
    },
    {
     "api": "mean",
-    "below_ceiling_by_1": 6,
+    "below_ceiling_by_3": 4,
     "device": "cuda",
     "env": "torch-2.15.0-cu132",
     "failures": 0,
@@ -870,12 +1073,12 @@
     "max_shortfall": 8.0,
     "quantities": 9,
     "suite": "univariate",
-    "worst": "NumAcc2/mean",
-    "worst_lre": 2.0
+    "worst": "NumAcc4/mean",
+    "worst_lre": 6.92
    },
    {
     "api": "std",
-    "below_ceiling_by_1": 5,
+    "below_ceiling_by_3": 4,
     "device": "cuda",
     "env": "torch-2.15.0-cu132",
     "failures": 0,
@@ -888,7 +1091,7 @@
    },
    {
     "api": "linalg.lstsq",
-    "below_ceiling_by_1": 44,
+    "below_ceiling_by_3": 34,
     "device": "cuda",
     "env": "torch-2.15.0-cu132",
     "failures": 0,
@@ -901,29 +1104,29 @@
    },
    {
     "api": "mean",
-    "below_ceiling_by_1": 4,
+    "below_ceiling_by_3": 0,
     "device": "cuda",
     "env": "torch-2.15.0-cu132",
     "failures": 0,
     "format": "binary64",
-    "max_shortfall": 13.0,
+    "max_shortfall": 0.0,
     "quantities": 9,
     "suite": "univariate",
-    "worst": "NumAcc2/mean",
-    "worst_lre": 2.0
+    "worst": "PiDigits/mean",
+    "worst_lre": 15.0
    },
    {
     "api": "std",
-    "below_ceiling_by_1": 4,
+    "below_ceiling_by_3": 0,
     "device": "cuda",
     "env": "torch-2.15.0-cu132",
     "failures": 0,
     "format": "binary64",
-    "max_shortfall": 14.0,
+    "max_shortfall": 0.34,
     "quantities": 9,
     "suite": "univariate",
-    "worst": "NumAcc1/sd",
-    "worst_lre": 1.0
+    "worst": "NumAcc4/sd",
+    "worst_lre": 8.25
    }
   ]
  },
@@ -1028,5 +1231,5 @@
    "set": "random"
   }
  },
- "wrong_total": 3350
+ "wrong_total": 3506
 }

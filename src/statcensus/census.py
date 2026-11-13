@@ -171,7 +171,9 @@ def gpu_pairs(files: list[FileScore]) -> list[dict]:
     for f in files:
         m = f.meta
         if f.battery == "census":
-            idx[(m["adapter"], lib_version(m), m["format"], m["device"], f.vset)] = f
+            # the CUDA build carries a local version (2.15.0+cu132): match on the release
+            ver = lib_version(m).split("+")[0]
+            idx[(m["adapter"], ver, m["format"], m["device"], f.vset)] = f
     out = []
     for (ad, ver, fmt, dev, vset), f in sorted(idx.items()):
         if dev != "cuda":

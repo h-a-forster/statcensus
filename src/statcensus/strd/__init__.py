@@ -97,7 +97,7 @@ def raw_files(root: Path) -> list[Path]:
 def strd_summary(root: Path) -> dict:
     """Per (env, format, device, suite): quantities, worst LRE, shortfall below the
     representation ceiling. Rows go to results/strd/scores.csv."""
-    from statcensus.lre import lre_from_string
+    from statcensus.lre import lre as lre_of
     from statcensus.score import parse_value, read_results
 
     ref_path = root / "results" / "strd" / "reference.csv"
@@ -109,7 +109,7 @@ def strd_summary(root: Path) -> dict:
             refs[f"{r['dataset']}/{r['quantity']}"] = r
     scores = []
     agg: dict[tuple, dict] = defaultdict(
-        lambda: {"n": 0, "fail": 0, "short1": 0, "lre_min": 99.0, "worst": "", "short_max": 0.0}
+        lambda: {"n": 0, "fail": 0, "short3": 0, "lre_min": 99.0, "worst": "", "short_max": 0.0}
     )
     for path in raw_files(root):
         meta, rows, complete = read_results(path)
@@ -128,13 +128,13 @@ def strd_summary(root: Path) -> dict:
                 scores.append([env, fmt, dev, rec["api"], rec["id"], "", "error", ""])
                 continue
             v = parse_value(rec["value"])
-            lre = lre_from_string(v, ref["certified"]).value
+            lre = lre_of(v, float(ref["certified"].replace("D", "E")), cap=int(ref["cap"])).value
             ceiling = float(ref[ckey]) if ref[ckey] else math.nan
             if math.isnan(lre):
                 a["fail"] += 1
                 lre = 0.0
             short = max(0.0, ceiling - lre) if math.isfinite(ceiling) else 0.0
-            a["short1"] += short > 1.0
+            a["short3"] += short > 3.0
             a["short_max"] = max(a["short_max"], short)
             if lre < a["lre_min"]:
                 a["lre_min"], a["worst"] = lre, rec["id"]
@@ -157,7 +157,7 @@ def strd_summary(root: Path) -> dict:
                 "api": api,
                 "quantities": a["n"],
                 "failures": a["fail"],
-                "below_ceiling_by_1": a["short1"],
+                "below_ceiling_by_3": a["short3"],
                 "max_shortfall": round(a["short_max"], 2),
                 "worst_lre": round(a["lre_min"], 2),
                 "worst": a["worst"],
@@ -169,7 +169,7 @@ def strd_summary(root: Path) -> dict:
         "the exact statistic of the data after rounding to the format, so only digits the "
         "library itself lost count. Not a claim of a bug: StRD tests numerical stability.",
         "",
-        "| Env | Format | Device | Suite | API | Quantities | Failures | >1 digit below ceiling "
+        "| Env | Format | Device | Suite | API | Quantities | Failures | >3 digits below ceiling "
         "| Max shortfall | Worst LRE (where) |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
@@ -177,7 +177,7 @@ def strd_summary(root: Path) -> dict:
         md.append(
             f"| {r['env']} | {'f64' if r['format'] == 'binary64' else 'f32'} | {r['device']} "
             f"| {r['suite']} | `{r['api']}` | {r['quantities']} | {r['failures']} | "
-            f"{r['below_ceiling_by_1']} | {r['max_shortfall']:.1f} | "
+            f"{r['below_ceiling_by_3']} | {r['max_shortfall']:.1f} | "
             f"{r['worst_lre']:.1f} ({r['worst']}) |"
         )
     return {"rows": rows, "markdown": md}
