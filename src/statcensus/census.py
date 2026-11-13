@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from statcensus.score import Scored, read_results, score_row
@@ -40,7 +40,6 @@ class Counts:
     lre_min: float = math.inf
     ulps_max: float = 0.0
     worst_id: str = ""
-    extra: dict = field(default_factory=dict)
 
     def add(self, s: Scored) -> None:
         if s.status in ("correct", "wrong", "undecided"):

@@ -1,9 +1,0 @@
-api,set,scored,correct,wrong,undecided,nonfinite,error,out-of-range,no-ref,lre<6,lre<10,lre<13,ulp_max
-ccdf(Beta),grid,110,110,0,0,0,0,0,0,0,0,0,447
-ccdf(Beta),random,268,268,0,0,0,0,0,38,0,0,0,89.3
-cdf(Beta),grid,110,110,0,0,0,0,0,0,0,0,0,312
-cdf(Beta),random,264,264,0,0,0,0,0,39,0,0,1,1.16e+03
-cquantile(Beta),grid,87,87,0,0,0,0,0,1,0,0,0,2.81
-cquantile(Beta),random,266,264,2,0,0,0,0,42,2,2,2,4.86e+13
-quantile(Beta),grid,86,84,2,0,0,0,0,2,1,2,2,1.76e+61
-quantile(Beta),random,228,217,11,0,0,0,0,55,9,11,11,1.19e+138

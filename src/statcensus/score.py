@@ -13,7 +13,6 @@ from __future__ import annotations
 import gzip
 import json
 import math
-from collections.abc import Iterator
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
@@ -185,11 +184,3 @@ def read_results(path: Path) -> tuple[dict, list[dict], bool]:
             else:
                 rows.append(rec)
     return meta, rows, complete
-
-
-def score_file(path: Path, vectors: dict[str, Vector]) -> tuple[dict, Iterator[Scored]]:
-    meta, rows, complete = read_results(path)
-    if not complete:
-        raise ValueError(f"{path}: results file is incomplete")
-    fmt = meta["format"]
-    return meta, (score_row(r, vectors.get(r["id"]), fmt) for r in rows)

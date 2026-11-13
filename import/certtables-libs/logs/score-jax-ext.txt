@@ -1,5 +1,0 @@
-api,set,scored,correct,wrong,undecided,nonfinite,error,out-of-range,no-ref,lre<6,lre<10,lre<13,ulp_max
-scipy.stats.beta.cdf,grid,110,108,2,0,0,0,0,0,0,1,11,1.34e+06
-scipy.stats.beta.cdf,random,264,205,59,0,0,0,0,39,0,5,88,1.05e+06
-scipy.stats.beta.sf,grid,110,108,2,0,0,0,0,0,0,1,11,1.34e+06
-scipy.stats.beta.sf,random,268,237,31,0,0,0,0,38,0,6,48,1.66e+06

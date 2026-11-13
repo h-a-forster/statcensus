@@ -109,3 +109,15 @@ def test_crash_becomes_a_row(tmp_path, monkeypatch):
     assert complete and f["crashes"] == 1
     assert {r["id"]: r.get("error") for r in rows}["norm.cdf(x=1.0)"] == "Crash:3"
     assert [json.loads(x) for x in out.read_text().splitlines()][-1] == {"end": 4}
+
+
+def test_a_device_request_never_falls_back(tmp_path, monkeypatch):
+    """A GPU run where the adapter refuses the device stops before the first call, loudly."""
+    import pytest
+
+    vfile, _ = _setup(tmp_path, monkeypatch, "")
+    out = tmp_path / "out" / "cuda.jsonl"
+    with pytest.raises(RuntimeError, match="before its first call"):
+        envs.run_target(Path(sys.executable), "fake", vfile, out, "binary64", "cuda",
+                        target="fake-0", vectors_sha256="x", log=lambda m: None)  # fmt: skip
+    assert not out.exists() or "value" not in out.read_text()

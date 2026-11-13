@@ -18,7 +18,7 @@ import threading
 import tomllib
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -42,11 +42,6 @@ class Env:
     gpu: bool = False
     chain: str = ""
     strd: tuple[str, ...] = ()
-    extra: dict = field(default_factory=dict, compare=False, hash=False)
-
-    @property
-    def lib_version(self) -> str:
-        return dict(self.pins).get(self.chain or self.adapter, "")
 
 
 def load_config(root: Path = ROOT) -> dict:
