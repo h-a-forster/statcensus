@@ -63,10 +63,14 @@ def _cdf_sf(fam: str, a: dict):
         )
     if fam == "beta":
         aa, bb = mp.mpf(a["a"]), mp.mpf(a["b"])
-        return (
-            lambda x: mp.betainc(aa, bb, 0, min(x, 1), regularized=True) if x > 0 else mp.mpf(0),
-            lambda x: mp.betainc(bb, aa, 0, max(1 - x, 0), regularized=True) if x < 1 else mp.mpf(0),
-        )
+
+        def cdf(x):
+            return mp.betainc(aa, bb, 0, min(x, 1), regularized=True) if x > 0 else mp.mpf(0)
+
+        def sf(x):
+            return mp.betainc(bb, aa, 0, max(1 - x, 0), regularized=True) if x < 1 else mp.mpf(0)
+
+        return cdf, sf
     raise KeyError(fam)
 
 
