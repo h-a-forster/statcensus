@@ -1,0 +1,63 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://statcensus/schemas/results-line.schema.json",
+ "title": "statcensus results-file line (contract 1)",
+ "description": "One line of a results file (JSON Lines): the meta line first, one line per evaluated (id, api) pair, and an end line once complete. docs/VECTORS.md section 3 is the specification.",
+ "oneOf": [
+  {
+   "type": "object",
+   "required": ["meta"],
+   "additionalProperties": false,
+   "properties": {
+    "meta": {
+     "type": "object",
+     "required": ["contract", "target", "adapter", "versions", "platform", "format", "device", "vectors", "vectors_sha256"],
+     "properties": {
+      "contract": {"const": 1},
+      "target": {"type": "string"},
+      "adapter": {"type": "string"},
+      "versions": {"type": "object", "additionalProperties": {"type": ["string", "null"]}},
+      "python": {"type": "string"},
+      "runtime": {"type": "string"},
+      "platform": {"type": "string"},
+      "machine": {"type": "string"},
+      "format": {"enum": ["binary64", "binary32", "binary16", "bfloat16"]},
+      "device": {"type": "string"},
+      "device_name": {"type": "string"},
+      "vectors": {"type": "string"},
+      "vectors_sha256": {"type": "string"}
+     }
+    }
+   }
+  },
+  {
+   "type": "object",
+   "required": ["id", "api", "value", "dtype"],
+   "additionalProperties": false,
+   "properties": {
+    "id": {"type": "string"},
+    "api": {"type": "string"},
+    "value": {"type": "string", "pattern": "^(inf|-inf|nan|-?0x[0-9a-f](\\.[0-9a-f]*)?p[+-][0-9]+)$"},
+    "dtype": {"type": "string"},
+    "warnings": {"type": "array", "items": {"type": "string"}, "maxItems": 5}
+   }
+  },
+  {
+   "type": "object",
+   "required": ["id", "api", "error"],
+   "additionalProperties": false,
+   "properties": {
+    "id": {"type": "string"},
+    "api": {"type": "string"},
+    "error": {"type": "string"},
+    "warnings": {"type": "array", "items": {"type": "string"}, "maxItems": 5}
+   }
+  },
+  {
+   "type": "object",
+   "required": ["end"],
+   "additionalProperties": false,
+   "properties": {"end": {"type": "integer", "minimum": 0}}
+  }
+ ]
+}

@@ -230,13 +230,25 @@ def cluster_bootstrap(
     nk = len(keys)
     reps = []
     if stat is _mean:
-        # The mean of a resample is (sum of its clusters' sums) / (sum of their sizes): the
-        # same statistic without building the resample.
-        sums = [math.fsum(groups[k]) for k in keys]
-        sizes = [len(groups[k]) for k in keys]
+        # The mean of a resample depends only on how many clusters of each (sum, size) type
+        # it holds: (sum of their sums) / (sum of their sizes). Drawing nk clusters with
+        # replacement gives multinomial type counts, sampled exactly as a chain of binomials;
+        # the distribution is that of resampling the clusters, at a cost per resample that
+        # grows with the number of types, not of clusters.
+        types: dict[tuple[float, int], int] = {}
+        for k in keys:
+            t = (math.fsum(groups[k]), len(groups[k]))
+            types[t] = types.get(t, 0) + 1
+        kinds = sorted(types)
         for _ in range(n_resamples):
-            pick = rng.choices(range(nk), k=nk)
-            reps.append(math.fsum([sums[i] for i in pick]) / sum([sizes[i] for i in pick]))
+            left, rest, parts, size = nk, nk, [], 0
+            for t in kinds:
+                c = left if rest == types[t] else rng.binomialvariate(left, types[t] / rest)
+                left -= c
+                rest -= types[t]
+                parts.append(c * t[0])
+                size += c * t[1]
+            reps.append(math.fsum(parts) / size)
     else:
         for _ in range(n_resamples):
             sample: list[float] = []

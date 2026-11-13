@@ -22,6 +22,7 @@ import json
 import math
 from dataclasses import dataclass, replace
 from fractions import Fraction
+from functools import lru_cache
 from pathlib import Path
 
 from statcensus.lre import EXACT_CAP, clip_lre
@@ -78,7 +79,7 @@ def verdict(v: float, lo: Fraction, hi: Fraction, rel: float, abs_: float) -> st
     enclosure, wrong when the distance exceeds the largest tolerance over it."""
     if not math.isfinite(v):
         return "wrong"
-    vq, r, a = Fraction(v), Fraction(rel), Fraction(abs_)
+    vq, r, a = Fraction(v), _frac(rel), _frac(abs_)
     min_abs = Fraction(0) if lo <= 0 <= hi else min(abs(lo), abs(hi))
     max_abs = max(abs(lo), abs(hi))
     far = max(abs(vq - lo), abs(vq - hi))
@@ -88,6 +89,11 @@ def verdict(v: float, lo: Fraction, hi: Fraction, rel: float, abs_: float) -> st
     if dist > max(r * max_abs, a):
         return "wrong"
     return "undecided"
+
+
+@lru_cache(maxsize=64)
+def _frac(x: float) -> Fraction:
+    return Fraction(x)
 
 
 def ulp(c: Fraction, fmt: str) -> Fraction:

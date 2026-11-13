@@ -28,6 +28,7 @@ import os
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from fractions import Fraction
+from functools import cached_property
 from pathlib import Path
 
 from statcensus.points import Point, parse_id
@@ -173,12 +174,12 @@ class Vector:
     table: str
     sha: str
 
-    @property
+    @cached_property
     def lo_q(self) -> Fraction:
         """Exact lower end (``ValueError`` for ``-inf``: see :attr:`overflow`)."""
         return Fraction(self.lo)
 
-    @property
+    @cached_property
     def hi_q(self) -> Fraction:
         """Exact upper end (``ValueError`` for ``inf``: see :attr:`overflow`)."""
         return Fraction(self.hi)

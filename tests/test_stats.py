@@ -163,3 +163,21 @@ def test_cluster_bootstrap_contracts_and_coverage():
     # naive one over 150 observations.
     assert hi - lo > 2 * 1.96 * 0.5 / math.sqrt(30)
     assert (est, lo, hi) == stats.cluster_bootstrap(vals, cl, n_resamples=500, seed=1)
+
+
+def test_cluster_bootstrap_mean_shortcut_matches_resampling():
+    """The mean's shortcut (multinomial counts of cluster types) has the distribution of
+    resampling clusters: its interval agrees with the generic path's within Monte Carlo
+    error, on indicators with clusters of unequal size."""
+    rng = random.Random(4)
+    vals, cl = [], []
+    for c in range(400):
+        p = 0.05 if c % 3 else 0.6
+        for _ in range(1 + c % 3):
+            vals.append(1.0 if rng.random() < p else 0.0)
+            cl.append(c)
+    fast = stats.cluster_bootstrap(vals, cl, n_resamples=4000, seed=2)
+    slow = stats.cluster_bootstrap(vals, cl, stat=lambda xs: sum(xs) / len(xs),
+                                   n_resamples=4000, seed=3)  # fmt: skip
+    assert fast[0] == slow[0]
+    assert abs(fast[1] - slow[1]) < 0.01 and abs(fast[2] - slow[2]) < 0.01

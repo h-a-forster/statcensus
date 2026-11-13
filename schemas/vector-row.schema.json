@@ -1,0 +1,23 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://statcensus/schemas/vector-row.schema.json",
+ "title": "statcensus vector row",
+ "description": "One row of vectors/<table>/<set>-<format>.csv, as an object of its columns (all CSV fields are strings). docs/VECTORS.md section 1 is the specification; schemas/functions.json lists the functions and their arguments.",
+ "type": "object",
+ "required": ["id", "function", "format", "args", "kind", "method", "prec_bits", "lo", "hi", "nearest", "table", "sha"],
+ "additionalProperties": false,
+ "properties": {
+  "id": {"type": "string", "pattern": "^[a-z0-9]+\\.[a-z]+\\([^()]*\\)$"},
+  "function": {"type": "string", "pattern": "^[a-z0-9]+\\.[a-z]+$"},
+  "format": {"enum": ["binary64", "binary32", "binary16", "bfloat16"]},
+  "args": {"type": "string", "pattern": "^([a-z]+=(-?0x[0-9a-f](\\.[0-9a-f]+)?p[+-][0-9]+|-?[0-9]+|[A-Za-z0-9,-]+))?(;[a-z]+=(-?0x[0-9a-f](\\.[0-9a-f]+)?p[+-][0-9]+|-?[0-9]+|[A-Za-z0-9,-]+))*$"},
+  "kind": {"enum": ["certified", "exact"]},
+  "method": {"type": "string", "minLength": 1},
+  "prec_bits": {"type": "string", "pattern": "^[0-9]+$"},
+  "lo": {"type": "string", "pattern": "^(-inf|0|-?[1-9](\\.[0-9]*[1-9])?e-?[0-9]+)$"},
+  "hi": {"type": "string", "pattern": "^(inf|0|-?[1-9](\\.[0-9]*[1-9])?e-?[0-9]+)$"},
+  "nearest": {"type": "string", "pattern": "^(|-?inf|-?0x[0-9a-f](\\.[0-9a-f]+)?p[+-][0-9]+)$"},
+  "table": {"type": "string", "pattern": "^statcensus-v[0-9]+$"},
+  "sha": {"type": "string", "pattern": "^[0-9a-f]{16}$"}
+ }
+}

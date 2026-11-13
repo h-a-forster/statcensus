@@ -1,4 +1,5 @@
 import csv
+import dataclasses
 import math
 import random
 import struct
@@ -70,7 +71,7 @@ def test_vector_row_is_self_checking():
     assert decode_args(v.args) == {"df": 50.0, "x": 50.0}
     # 0.52660153144365064..., the value PyTorch's double gammainc(25, 25) misses by 3e6 ulp
     assert float(v.lo_q) == float(v.hi_q) == 0.5266015314436506
-    bad = type(v)(**{**v.__dict__, "hi": "0.6"})
+    bad = dataclasses.replace(v, hi="0.6")
     with pytest.raises(ValueError, match="sha"):
         check_vector(bad)
 

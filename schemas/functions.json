@@ -1,0 +1,47 @@
+{
+ "description": "statcensus function registry: every function a vector row can name, its argument lists (in the order of the args column) and what its value is. Argument types: float (a C99 hex literal, exact in the row's format), int, string. A runner in any language can map these to its library's APIs. Checked against every committed vector file by tests/test_schemas.py.",
+ "value_kinds": {
+  "probability": "a probability in [0, 1]; scored with the absolute floor (docs/VECTORS.md section 2)",
+  "quantile": "a real number, possibly beyond the format's range (then only an infinity of the right sign is correct)",
+  "bound": "a Clopper-Pearson confidence bound in [0, 1]",
+  "logdensity": "a natural logarithm of a density"
+ },
+ "functions": {
+  "norm.cdf": {"value": "probability", "meaning": "P(X <= x), X ~ Normal(loc, scale); standard when loc and scale are absent", "args": [["x"], ["loc", "scale", "x"]]},
+  "norm.sf": {"value": "probability", "meaning": "P(X > x), X ~ Normal(0, 1)", "args": [["x"]]},
+  "norm.ppf": {"value": "quantile", "meaning": "x with P(X <= x) = p", "args": [["p"], ["loc", "scale", "p"]]},
+  "norm.isf": {"value": "quantile", "meaning": "x with P(X > x) = p", "args": [["p"]]},
+  "norm.logpdf": {"value": "logdensity", "meaning": "log density of Normal(loc, scale) at x", "args": [["loc", "scale", "x"]]},
+  "t.cdf": {"value": "probability", "meaning": "P(T <= x), Student t with df degrees of freedom", "args": [["df", "x"]]},
+  "t.sf": {"value": "probability", "meaning": "P(T > x)", "args": [["df", "x"]]},
+  "t.ppf": {"value": "quantile", "meaning": "x with P(T <= x) = p", "args": [["df", "p"]]},
+  "t.isf": {"value": "quantile", "meaning": "x with P(T > x) = p", "args": [["df", "p"]]},
+  "chi2.cdf": {"value": "probability", "meaning": "P(X <= x), chi-square with df degrees of freedom", "args": [["df", "x"]]},
+  "chi2.sf": {"value": "probability", "meaning": "P(X > x)", "args": [["df", "x"]]},
+  "chi2.ppf": {"value": "quantile", "meaning": "x with P(X <= x) = p", "args": [["df", "p"]]},
+  "chi2.isf": {"value": "quantile", "meaning": "x with P(X > x) = p", "args": [["df", "p"]]},
+  "f.cdf": {"value": "probability", "meaning": "P(X <= x), F with dfn and dfd degrees of freedom", "args": [["dfn", "dfd", "x"]]},
+  "f.sf": {"value": "probability", "meaning": "P(X > x)", "args": [["dfn", "dfd", "x"]]},
+  "f.ppf": {"value": "quantile", "meaning": "x with P(X <= x) = p", "args": [["dfn", "dfd", "p"]]},
+  "f.isf": {"value": "quantile", "meaning": "x with P(X > x) = p", "args": [["dfn", "dfd", "p"]]},
+  "beta.cdf": {"value": "probability", "meaning": "P(X <= x), Beta(a, b)", "args": [["a", "b", "x"]]},
+  "beta.sf": {"value": "probability", "meaning": "P(X > x)", "args": [["a", "b", "x"]]},
+  "beta.ppf": {"value": "quantile", "meaning": "x with P(X <= x) = p", "args": [["a", "b", "p"]]},
+  "beta.isf": {"value": "quantile", "meaning": "x with P(X > x) = p", "args": [["a", "b", "p"]]},
+  "cp.lower": {"value": "bound", "meaning": "Clopper-Pearson lower bound for k successes in n trials: the p with P(X >= k | p) = alpha/2, alpha = 1 - level (table v2) or given (table v1); 0 for k = 0", "args": [["n", "k", "alpha"], ["n", "k", "level"]]},
+  "cp.upper": {"value": "bound", "meaning": "Clopper-Pearson upper bound: the p with P(X <= k | p) = alpha/2; 1 for k = n", "args": [["n", "k", "alpha"], ["n", "k", "level"]]},
+  "binom.cdf": {"value": "probability", "meaning": "P(X <= k), X ~ Binomial(n, p)", "args": [["n", "p", "k"]]},
+  "binom.sf": {"value": "probability", "meaning": "P(X > k)", "args": [["n", "p", "k"]]},
+  "fisher.pvalue": {"value": "probability", "meaning": "Fisher's exact test on the 2x2 table a,b,c,d (rows [a, b], [c, d]), both margins fixed; alternative less = P(X <= a), greater = P(X >= a), two-sided = sum of tables no more probable than the observed one", "args": [["table", "alternative"]]},
+  "wilcoxon.pvalue": {"value": "probability", "meaning": "exact signed-rank p-value for W+ = w with n nonzero, untied differences", "args": [["n", "w", "alternative"]]},
+  "mannwhitney.pvalue": {"value": "probability", "meaning": "exact Mann-Whitney p-value for U = u of the first sample (size m), no ties", "args": [["m", "n", "u", "alternative"]]},
+  "ks.cdf": {"value": "probability", "meaning": "P(D_n <= d), one-sample two-sided Kolmogorov-Smirnov statistic", "args": [["n", "d"]]},
+  "ks.sf": {"value": "probability", "meaning": "P(D_n > d)", "args": [["n", "d"]]}
+ },
+ "arg_types": {
+  "x": "float", "p": "float", "loc": "float", "scale": "float", "df": "float", "dfn": "float",
+  "dfd": "float", "a": "float", "b": "float", "alpha": "float", "level": "float", "d": "float",
+  "n": "int", "k": "int", "m": "int", "w": "int", "u": "int",
+  "table": "string", "alternative": "string"
+ }
+}

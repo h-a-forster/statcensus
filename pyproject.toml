@@ -26,6 +26,7 @@ dev = [
     "statsmodels>=0.14.5",
     "scipy>=1.16",
     "numpy>=2.0",
+    "jsonschema>=4.20",
 ]
 
 [tool.uv]

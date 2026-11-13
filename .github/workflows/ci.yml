@@ -26,8 +26,9 @@ jobs:
       - run: git diff --exit-code results/
 
   quick:
-    # Weekly: the newest release of each library against the committed baseline. Fails when
-    # a verdict changed (a fix or a regression), so the change is seen.
+    # Weekly: the newest release of each library (published at least a week ago, locked)
+    # against the pinned release run on this same platform. Fails when a library failed or a
+    # verdict changed beyond tolerance-boundary noise, so the change is seen.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
@@ -39,7 +40,10 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: quick-battery
-          path: runs/quick/report.md
+          path: |
+            runs/quick/report.md
+            runs/quick/envs/*/pyproject.toml
+            runs/quick/envs/*/uv.lock
 
   outcomes:
     # Weekly: read the upstream issues (read-only) and fail when an outcome changed, so the
@@ -54,5 +58,6 @@ jobs:
       - run: uv sync --locked --group dev
       - run: uv run statcensus upstream --refresh
       - run: uv run statcensus report
-      # The fetch date always moves; compare the outcomes table only.
-      - run: git diff --exit-code -I '^Snapshot of' -I '"fetched"' results/scoreboard.md results/summary.json
+      # The fetch date always moves: it is only in results/upstream.json (not compared) and
+      # in the scoreboard's "Snapshot of" line; summary.json holds the outcome rows only.
+      - run: git diff --exit-code -I '^Snapshot of' results/scoreboard.md results/summary.json
