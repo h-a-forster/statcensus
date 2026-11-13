@@ -43,7 +43,7 @@ markers = ["slow: rebuilds and long enclosures (run with --runslow)"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["tmp", "runs", "import"]
+extend-exclude = ["tmp", "runs", "import", "repros", "envs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM"]

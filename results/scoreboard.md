@@ -25,8 +25,12 @@ Grid counts are exact on the declared grid. The random rate is under the log-uni
 |---|---|---|---|---|---|---|---|---|---|---|
 | jax-0.12.0.1 | f32 | cpu | chi2.cdf | `scipy.stats.chi2.cdf` | 3/306 | 2/527 | 3/140 | - | - | 0.0 |
 | jax-0.12.0.1 | f32 | cpu | chi2.sf | `scipy.stats.chi2.sf` | 2/306 | 2/452 | 3/140 | - | - | 0.0 |
+| jax-0.12.0.1 | f64 | cpu | beta.cdf | `scipy.stats.beta.cdf` | - | - | 0/117 | 64/378 | - | 9.8 |
+| jax-0.12.0.1 | f64 | cpu | beta.sf | `scipy.stats.beta.sf` | - | - | 0/117 | 34/382 | - | 9.6 |
 | jax-0.12.0.1 | f64 | cpu | chi2.cdf | `scipy.stats.chi2.cdf` | 5/306 | 4/527 | 1/140 | - | - | 9.6 |
 | jax-0.12.0.1 | f64 | cpu | chi2.sf | `scipy.stats.chi2.sf` | 6/306 | 8/452 | 2/140 | - | - | 9.6 |
+| scipy-1.18.1 | f64 | cpu | beta.isf | `stats.beta.isf` | - | - | 0/180 | 14/365 | - | 0.0 |
+| scipy-1.18.1 | f64 | cpu | beta.ppf | `stats.beta.ppf` | - | - | 0/180 | 22/321 | - | 0.0 |
 | scipy-1.18.1 | f64 | cpu | chi2.ppf | `stats.chi2.ppf` | 1/396 | 0/462 | 0/280 | - | - | 11.9 |
 | scipy-1.18.1 | f64 | cpu | chi2.sf | `stats.chi2.sf` | 1/306 | 1/452 | 0/140 | - | - | 11.2 |
 | scipy-1.18.1 | f64 | cpu | f.isf | `stats.f.isf` | 136/355 | 415/423 | 30/200 | - | - | 0.0 |
@@ -41,8 +45,9 @@ Grid counts are exact on the declared grid. The random rate is under the log-uni
 | tfp-0.25.0 | f32 | cpu | t.cdf | `StudentT.cdf` | 20/500 | 7/498 | 0/247 | - | - | 0.0 |
 | tfp-0.25.0 | f32 | cpu | t.ppf | `StudentT.quantile` | 7/392 | 1/59 | 0/260 | - | - | 0.0 |
 | tfp-0.25.0 | f32 | cpu | t.sf | `StudentT.survival_function` | 20/500 | 3/502 | 0/247 | - | - | 0.0 |
-| tfp-0.25.0 | f64 | cpu | beta.ppf | `Beta.quantile` | - | - | 5/180 | - | - | 0.0 |
-| tfp-0.25.0 | f64 | cpu | beta.sf | `Beta.survival_function` | - | - | 19/117 | - | - | 0.0 |
+| tfp-0.25.0 | f64 | cpu | beta.cdf | `Beta.cdf` | - | - | 0/117 | 61/378 | - | 9.8 |
+| tfp-0.25.0 | f64 | cpu | beta.ppf | `Beta.quantile` | - | - | 5/180 | 188/321 | - | 0.0 |
+| tfp-0.25.0 | f64 | cpu | beta.sf | `Beta.survival_function` | - | - | 19/117 | 59/382 | - | 0.0 |
 | tfp-0.25.0 | f64 | cpu | binom.cdf | `Binomial.cdf` | 4/296 | - | 1/46 | - | - | 11.8 |
 | tfp-0.25.0 | f64 | cpu | binom.sf | `Binomial.survival_function` | 72/296 | - | 0/46 | - | - | 0.0 |
 | tfp-0.25.0 | f64 | cpu | chi2.cdf | `Chi2.cdf` | 4/306 | 4/527 | 1/140 | - | - | 2.3 |
@@ -120,6 +125,7 @@ A fix is certified wrong before and certified correct after; a regression the re
 | torch | 2.15.0 | f32 | everyday | 655 | 471 | 48 | 3 | 0 |
 | torch | 2.15.0 | f32 | grid | 1033 | 841 | 11 | 0 | 0 |
 | torch | 2.15.0 | f32 | random | 3100 | 2782 | 137 | 2 | 0 |
+| torch | 2.15.0 | f64 | beta | 0 | 0 | 0 | 0 | 0 |
 | torch | 2.15.0 | f64 | everyday | 655 | 438 | 68 | 0 | 54 |
 | torch | 2.15.0 | f64 | grid | 1041 | 816 | 25 | 0 | 42 |
 | torch | 2.15.0 | f64 | objects | 600 | 562 | 167 | 0 | 0 |

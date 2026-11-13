@@ -6,6 +6,41 @@
   "mpmath": "1.3.0"
  },
  "files": {
+  "beta-binary64.csv": {
+   "set": "beta",
+   "format": "binary64",
+   "points": 1471,
+   "points_sha256": "f55133cff2fcba2245e5f45a01331154374b3bb946fbf0a0518496caccedfde0",
+   "rows": 1446,
+   "sha256": "0fbcf5b9e56b993208d3acb61ad98514f824ff2c41b8713283041c956e6cc5d4",
+   "not_enclosed": {
+    "beta.ppf(a=0.101705;b=1895.56;p=2.2032e-71)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.112055;b=31.571;p=3.91253e-135)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.114436;b=181.432;p=3.74129e-61)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.119819;b=661.07;p=2.40013e-273)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.124367;b=0.23137;p=8.64155e-80)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.128349;b=0.181344;p=2.07751e-51)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.136964;b=30.0262;p=6.55196e-175)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.141859;b=17.9697;p=1.20264e-212)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.152936;b=0.176283;p=4.40116e-184)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.156913;b=2.20213;p=3.3585e-98)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.165882;b=20.0132;p=4.4662e-240)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.169205;b=2043.62;p=8.21575e-121)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.170429;b=197.021;p=3.2416e-295)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.197929;b=0.867753;p=7.01312e-90)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.240777;b=4018.24;p=1.33167e-258)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.246509;b=0.336587;p=8.77959e-245)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.291318;b=161.547;p=2.5578e-265)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.305288;b=0.16017;p=1.21137e-175)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.310713;b=17315.5;p=1.98298e-220)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.369276;b=25.7375;p=1.80012e-142)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.373354;b=12.7808;p=2.55565e-148)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.531261;b=6704.71;p=1.42192e-232)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.563089;b=10.8627;p=2.21615e-269)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.593005;b=6972.91;p=9.83989e-278)": "out-of-range: root certified below lower + x_min",
+    "beta.ppf(a=0.5;b=0.5;p=1e-300)": "out-of-range: root certified below lower + x_min"
+   }
+  },
   "everyday-binary32.csv": {
    "set": "everyday",
    "format": "binary32",

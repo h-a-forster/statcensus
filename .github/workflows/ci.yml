@@ -1,0 +1,58 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"  # Mondays 05:17 UTC: the quick battery and the outcomes snapshot
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - run: uv sync --locked --group dev
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run statcensus verify
+      - run: uv run pytest -q
+      # Numbers that cannot drift: rebuild every summary from the committed inputs.
+      - run: uv run statcensus report
+      - run: git diff --exit-code results/
+
+  quick:
+    # Weekly: the newest release of each library against the committed baseline. Fails when
+    # a verdict changed (a fix or a regression), so the change is seen.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - run: uv sync --locked --group dev
+      - run: uv run statcensus quick
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: quick-battery
+          path: runs/quick/report.md
+
+  outcomes:
+    # Weekly: read the upstream issues (read-only) and fail when an outcome changed, so the
+    # snapshot gets refreshed and committed by a person.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - run: uv sync --locked --group dev
+      - run: uv run statcensus upstream --refresh
+      - run: uv run statcensus report
+      # The fetch date always moves; compare the outcomes table only.
+      - run: git diff --exit-code -I '^Snapshot of' -I '"fetched"' results/scoreboard.md results/summary.json

@@ -16,6 +16,8 @@ import subprocess
 import sys
 import threading
 import tomllib
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -255,3 +257,21 @@ def run_target(
         with out.open("a", encoding="utf-8", newline="\n") as fh:
             fh.write(json.dumps({**call, "error": reason}, sort_keys=True) + "\n")
         pending.unlink()
+
+
+@contextmanager
+def env_lock(name: str, root: Path = ROOT) -> Iterator[None]:
+    """Refuse a second concurrent run in one environment: two writers would interleave rows
+    in one results file (statdrift's run lock, per environment)."""
+    path = root / "runs" / "locks" / f"{name}.lock"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        path.touch(exist_ok=False)
+    except FileExistsError:
+        raise RuntimeError(
+            f"{path} exists: another run is active, or delete a stale lock"
+        ) from None
+    try:
+        yield
+    finally:
+        path.unlink()

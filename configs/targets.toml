@@ -74,3 +74,47 @@ adapter = "torch"
 python = "3.12"
 fixed = { numpy = "2.0.2" }
 versions = ["2.5.1", "2.8.0", "2.10.0", "2.12.1", "2.14.1", "2.15.0"]
+
+# The quick battery (statcensus quick, weekly in CI): the newest release of each library on
+# these sets, compared verdict by verdict with the committed baseline run.
+[quick]
+sets = ["grid", "everyday"]
+
+[[quick.libs]]
+lib = "scipy"
+package = "scipy"
+adapter = "scipy"
+python = "3.12"
+baseline = "scipy-1.18.1"
+
+[[quick.libs]]
+lib = "statsmodels"
+package = "statsmodels"
+adapter = "statsmodels"
+python = "3.12"
+baseline = "statsmodels-0.15.0"
+
+[[quick.libs]]
+lib = "torch"
+package = "torch"
+adapter = "torch"
+python = "3.12"
+baseline = "torch-2.15.0-cpu"
+# PyPI's Linux torch wheels pull in CUDA (gigabytes); the CPU build is the same code path.
+index_linux = "https://download.pytorch.org/whl/cpu"
+
+[[quick.libs]]
+lib = "jax"
+package = "jax"
+adapter = "jax"
+python = "3.12"
+baseline = "jax-0.12.0.1"
+with = ["jaxlib"]
+
+[[quick.libs]]
+lib = "tfp"
+package = "tensorflow-probability"
+adapter = "tfp"
+python = "3.12"
+baseline = "tfp-0.25.0"
+with = ["tensorflow", "tf-keras"]

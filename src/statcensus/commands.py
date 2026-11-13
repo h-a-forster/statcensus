@@ -53,32 +53,40 @@ def _run(a: argparse.Namespace) -> int:
         py = E.python_of(env)
         if not py.exists():
             raise SystemExit(f"{env.name}: run `statcensus envs --only {env.name}` first")
-        for run in env.runs:
-            fmt, device = run.split("/")
-            for vset in a.set or env.sets:
-                fname = f"{vset}-{fmt}.csv"
-                if fmt == "binary32" and not SETS[vset][1]:
-                    continue  # the set has no binary32 vectors
-                if fname not in man["files"]:
-                    raise SystemExit(f"{fname} is not built: run `statcensus build --set {vset}`")
-                vec = ROOT / "vectors" / TABLE / fname
-                out = raw_path(ROOT, env.name, vset, fmt, device)
-                if out.exists():
-                    continue
-                work = ROOT / "runs" / "raw" / env.name / out.name.removesuffix(".gz")
-                f = E.run_target(
-                    py,
-                    env.adapter,
-                    vec,
-                    work,
-                    fmt,
-                    device,
-                    target=env.name,
-                    vectors_sha256=man["files"][fname]["sha256"],
-                )
-                finalize(work, out)
-                print(f"{env.name} {vset} {fmt} {device}: done {f}", flush=True)
+        with E.env_lock(env.name):
+            _run_env(env, py, man, a.set)
     return 0
+
+
+def _run_env(env, py: Path, man: dict, sets: list[str] | None) -> None:
+    from statcensus import envs as E
+    from statcensus.vectors import TABLE
+
+    for run in env.runs:
+        fmt, device = run.split("/")
+        for vset in sets or env.sets:
+            fname = f"{vset}-{fmt}.csv"
+            if fmt == "binary32" and not SETS[vset][1]:
+                continue  # the set has no binary32 vectors
+            if fname not in man["files"]:
+                raise SystemExit(f"{fname} is not built: run `statcensus build --set {vset}`")
+            vec = ROOT / "vectors" / TABLE / fname
+            out = raw_path(ROOT, env.name, vset, fmt, device)
+            if out.exists():
+                continue
+            work = ROOT / "runs" / "raw" / env.name / out.name.removesuffix(".gz")
+            f = E.run_target(
+                py,
+                env.adapter,
+                vec,
+                work,
+                fmt,
+                device,
+                target=env.name,
+                vectors_sha256=man["files"][fname]["sha256"],
+            )
+            finalize(work, out)
+            print(f"{env.name} {vset} {fmt} {device}: done {f}", flush=True)
 
 
 def _strd(a: argparse.Namespace) -> int:
@@ -95,28 +103,37 @@ def _strd(a: argparse.Namespace) -> int:
     if not a.gpu:
         chosen = [e for e in chosen if not e.gpu]
     for env in chosen:
-        for run in env.strd:
-            fmt, device = run.split("/")
-            out = ROOT / "results" / "strd" / "raw" / env.name / f"strd-{fmt}-{device}.jsonl.gz"
-            if out.exists():
-                continue
-            work = ROOT / "runs" / "strd" / "raw" / env.name / out.name.removesuffix(".gz")
-            py = E.python_of(env)
-            if not py.exists():
-                raise SystemExit(f"{env.name}: run `statcensus envs --only {env.name}` first")
-            f = E.run_target(
-                py,
-                env.adapter,
-                None,
-                work,
-                fmt,
-                device,
-                target=env.name,
-                vectors_sha256="",
-                tasks=tasks,
-            )
-            finalize(work, out)
-            print(f"{env.name} strd {fmt} {device}: done {f}", flush=True)
+        if env.strd:
+            with E.env_lock(env.name):
+                _strd_env(env, tasks)
+    return 0
+
+
+def _strd_env(env, tasks: Path) -> None:
+    from statcensus import envs as E
+
+    for run in env.strd:
+        fmt, device = run.split("/")
+        out = ROOT / "results" / "strd" / "raw" / env.name / f"strd-{fmt}-{device}.jsonl.gz"
+        if out.exists():
+            continue
+        work = ROOT / "runs" / "strd" / "raw" / env.name / out.name.removesuffix(".gz")
+        py = E.python_of(env)
+        if not py.exists():
+            raise SystemExit(f"{env.name}: run `statcensus envs --only {env.name}` first")
+        f = E.run_target(
+            py,
+            env.adapter,
+            None,
+            work,
+            fmt,
+            device,
+            target=env.name,
+            vectors_sha256="",
+            tasks=tasks,
+        )
+        finalize(work, out)
+        print(f"{env.name} strd {fmt} {device}: done {f}", flush=True)
     return 0
 
 
@@ -137,6 +154,12 @@ def _upstream(a: argparse.Namespace) -> int:
     for line in upstream.upstream_table(ROOT)["markdown"]:
         print(line)
     return 0
+
+
+def _quick(a: argparse.Namespace) -> int:
+    from statcensus.quick import run_quick
+
+    return run_quick(a.only)
 
 
 def register(sub) -> None:
@@ -165,3 +188,7 @@ def register(sub) -> None:
     u = sub.add_parser("upstream", help="print the outcomes table; --refresh reads gh api")
     u.add_argument("--refresh", action="store_true")
     u.set_defaults(fn=_upstream)
+
+    q = sub.add_parser("quick", help="newest releases vs the committed baseline (exit 1 on change)")
+    q.add_argument("--only", action="append", help="library (repeatable): scipy, torch, ...")
+    q.set_defaults(fn=_quick)
