@@ -36,31 +36,33 @@ The unit is an evaluation: one point through one API group, where APIs that retu
 - TFP's `survival_function` falls back to `1 - cdf` (tfp#2040): wrong at 33 of 555 everyday binary64 evaluations, against 1 of 555 for its `cdf`.
 - CPU and CUDA verdicts differ at 5 binary32 evaluations of PyTorch, each within 0.5 digits of LRE (for example `norm.cdf(x=-3.9916698932647705)`: 3.6 digits on the CPU, 3.2 on CUDA). The binary32 tolerance (0.00054 relative, about 3.3 digits) falls between them: a threshold effect, not a CUDA-only defect.
 - Quantiles whose true value lies below 2^-1100 or beyond 2^1100 (table v1 left them out) are now scored in binary64; beyond 2^1100 only an infinity of the right sign is right, below 2^-1100 anything within DBL_MIN of zero. Wrong, by what was returned: Distributions.jl 100 of 341 (below 2^-1100: 100 finite); SciPy 166 of 341 (beyond 2^1100: 99 finite; below 2^-1100: 67 finite); TFP 0 of 154.
+- Log tails (`logcdf`, `logsf`, binary64, `dists` set): wrong at Distributions.jl 338 of 4999 (165 of them 0 or -inf); JAX 577 of 2635 (419 of them 0 or -inf); PyTorch 0 of 426 (0 of them 0 or -inf); SciPy 996 of 10113 (742 of them 0 or -inf); TFP 802 of 4135 (552 of them 0 or -inf). At every such point the true log is finite and nonzero; 0 and -inf are what the log of a probability rounded to 1 or 0 returns.
+- `t.logpdf` at df 1e8 and 1e10, where `lgamma((df+1)/2) - lgamma(df/2)` cancels if computed as written, worst digits in binary64: Distributions.jl 5.0 (`logpdf(TDist)`); JAX 5.0 (`scipy.stats.t.logpdf`); PyTorch 5.1 (`distributions.StudentT.log_prob`); SciPy 14.8 (`stats.make_distribution(t).logpdf = stats.t.logpdf`); TFP 14.7 (`StudentT.log_prob`).
 - Distributions.jl 0.25.134 (Julia 1.13.3) (all sets, binary64): most wrong values in `quantile(TDist)` 298 of 1181, `cquantile(TDist)` 283 of 1169, `cquantile(FDist)` 223 of 990.
 
 ## Runs: every set and function (not comparable across libraries)
 
 | Env | Format | Device | Functions | Evaluations | Wrong | Errors | Dtype | Out of range |
 |---|---|---|---|---|---|---|---|---|
-| distributionsjl-0.25.134 | f64 | cpu | 28 | 20650 | 1256 | 22 | 0 | 0 |
-| jax-0.12.0.1 | f64 | cpu | 9 | 5655 | 121 | 0 | 0 | 0 |
-| torch-2.15.0-cpu | f64 | cpu | 6 | 5155 | 927 | 0 | 0 | 0 |
+| distributionsjl-0.25.134 | f64 | cpu | 61 | 30487 | 1700 | 107 | 0 | 0 |
+| jax-0.12.0.1 | f64 | cpu | 33 | 11902 | 835 | 0 | 0 | 0 |
+| torch-2.15.0-cpu | f64 | cpu | 23 | 9473 | 1272 | 0 | 0 | 0 |
 | torch-2.15.0-cu132 | f64 | cuda | 6 | 5155 | 850 | 0 | 0 | 0 |
-| scipy-1.18.1 | f64 | cpu | 30 | 21256 | 879 | 0 | 0 | 0 |
+| scipy-1.18.1 | f64 | cpu | 63 | 36212 | 1918 | 0 | 0 | 0 |
 | statsmodels-0.15.0 | f64 | cpu | 4 | 3298 | 0 | 0 | 0 | 0 |
-| tfp-0.25.0 | f64 | cpu | 16 | 12230 | 600 | 0 | 0 | 0 |
-| jax-0.12.0.1 | f32 | cpu | 8 | 3409 | 9 | 0 | 0 | 0 |
-| torch-2.15.0-cpu | f32 | cpu | 5 | 3713 | 157 | 0 | 0 | 0 |
+| tfp-0.25.0 | f64 | cpu | 45 | 20466 | 1528 | 0 | 0 | 0 |
+| jax-0.12.0.1 | f32 | cpu | 31 | 9219 | 661 | 0 | 0 | 0 |
+| torch-2.15.0-cpu | f32 | cpu | 21 | 7588 | 416 | 0 | 0 | 0 |
 | torch-2.15.0-cu132 | f32 | cuda | 5 | 3164 | 129 | 0 | 0 | 0 |
-| tfp-0.25.0 | f32 | cpu | 12 | 7140 | 146 | 0 | 0 | 0 |
-| jax-0.12.0.1 | f16 | cpu | 4 | 1739 | 1 | 1178 | 0 | 0 |
-| torch-2.15.0-cpu | f16 | cpu | 5 | 2648 | 26 | 34 | 0 | 0 |
+| tfp-0.25.0 | f32 | cpu | 40 | 14863 | 1021 | 0 | 0 | 0 |
+| jax-0.12.0.1 | f16 | cpu | 25 | 5917 | 670 | 1832 | 0 | 0 |
+| torch-2.15.0-cpu | f16 | cpu | 19 | 5430 | 383 | 445 | 0 | 0 |
 | torch-2.15.0-cu132 | f16 | cuda | 3 | 1143 | 26 | 1539 | 0 | 0 |
-| tfp-0.25.0 | f16 | cpu | 3 | 369 | 11 | 5488 | 0 | 0 |
-| jax-0.12.0.1 | bf16 | cpu | 4 | 2085 | 4 | 1257 | 0 | 0 |
-| torch-2.15.0-cpu | bf16 | cpu | 5 | 3002 | 164 | 95 | 0 | 0 |
+| tfp-0.25.0 | f16 | cpu | 20 | 2458 | 236 | 9686 | 0 | 0 |
+| jax-0.12.0.1 | bf16 | cpu | 25 | 7056 | 884 | 2076 | 0 | 0 |
+| torch-2.15.0-cpu | bf16 | cpu | 19 | 6438 | 742 | 512 | 0 | 0 |
 | torch-2.15.0-cu132 | bf16 | cuda | 3 | 1151 | 164 | 1946 | 0 | 0 |
-| tfp-0.25.0 | bf16 | cpu | 3 | 360 | 22 | 6643 | 0 | 0 |
+| tfp-0.25.0 | bf16 | cpu | 16 | 1284 | 170 | 13383 | 0 | 0 |
 
 Errors are calls that raised (for example no binary16 kernel); they are findings about coverage and are not in any denominator.
 
@@ -156,28 +158,422 @@ Errors are calls that raised (for example no binary16 kernel); they are findings
 
 One evaluation per point in each cell, so the random interval is Clopper-Pearson. Every row, including those with no wrong value: `results/functions.csv`; every wrong evaluation with its value and enclosure: `results/wrong.csv`.
 
-## Battery 4: distribution objects (stub: Normal(loc, scale))
+## Battery 4: distribution objects
+
+| Target | Version | Format | Device | Log tails wrong | Log tails worst LRE | Log densities and pmfs wrong | Log densities and pmfs worst LRE | Other wrong | Other worst LRE | Errors |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Distributions.jl | 0.25.134 (Julia 1.13.3) | f64 | cpu | 338/4999 | 0.0 | 85/2477 | 5.0 | 21/2361 | 0.0 | 85 |
+| JAX | 0.12.0.1 | f64 | cpu | 577/2635 | 0.0 | 111/2155 | 5.0 | 26/1457 | 7.6 | 0 |
+| PyTorch | 2.15.0 | f64 | cpu | 0/426 | 13.1 | 95/2477 | 5.1 | 250/1415 | 0.0 | 0 |
+| SciPy | 1.18.1 | f64 | cpu | 996/10113 | 0.0 | 43/2477 | 7.1 | 0/2366 | 12.9 | 0 |
+| TFP | 0.25.0 (TF 2.21.0) | f64 | cpu | 802/4135 | 0.0 | 22/2155 | 7.7 | 104/1946 | 0.0 | 0 |
+| JAX | 0.12.0.1 | f32 | cpu | 560/2635 | 0.0 | 66/1734 | 0.0 | 26/1441 | 0.0 | 0 |
+| PyTorch | 2.15.0 | f32 | cpu | 0/426 | 5.3 | 76/2056 | 0.0 | 183/1393 | 0.0 | 0 |
+| TFP | 0.25.0 (TF 2.21.0) | f32 | cpu | 797/4135 | 0.0 | 8/1734 | 1.7 | 70/1854 | 0.0 | 0 |
+| JAX | 0.12.0.1 | f16 | cpu | 419/1863 | 0.0 | 240/1455 | 0.0 | 10/860 | 0.0 | 654 |
+| PyTorch | 2.15.0 | f16 | cpu | - | - | 337/1719 | 0.0 | 20/1063 | 0.0 | 411 |
+| TFP | 0.25.0 (TF 2.21.0) | f16 | cpu | 83/379 | 0.0 | 121/1455 | 0.0 | 21/255 | 0.0 | 4198 |
+| JAX | 0.12.0.1 | bf16 | cpu | 645/2209 | 0.0 | 220/1734 | 0.0 | 15/1028 | 0.0 | 819 |
+| PyTorch | 2.15.0 | bf16 | cpu | - | - | 339/2056 | 0.0 | 239/1380 | 0.0 | 417 |
+| TFP | 0.25.0 (TF 2.21.0) | bf16 | cpu | 94/409 | 0.0 | 13/198 | 0.0 | 41/317 | 0.0 | 6740 |
+
+The `dists` set: log tails (`logcdf`, `logsf`) and log densities at battery 1's parameters, deep tails included, where the reference is the log of the Arb ball itself (a real number with relative digits even where the probability underflows every format); gamma, exponential, Cauchy and Laplace objects; binomial and Poisson log pmfs. Libraries cover different functions, so a row is not a ranking. Per function and API: the battery 4 table of `results/scoreboard.md` and `results/census.csv` (set `dists`).
 
 | Env | Format | Device | Function | API | Wrong | Errors | Worst LRE |
 |---|---|---|---|---|---|---|---|
-| distributionsjl-0.25.134 | f64 | cpu | norm.cdf | `cdf(Normal(loc,scale))` | 0/216 | 0 | 13.0 |
-| distributionsjl-0.25.134 | f64 | cpu | norm.logpdf | `logpdf(Normal(loc,scale))` | 0/198 | 0 | 14.0 |
-| distributionsjl-0.25.134 | f64 | cpu | norm.ppf | `quantile(Normal(loc,scale))` | 0/186 | 0 | 14.6 |
-| jax-0.12.0.1 | f64 | cpu | norm.cdf | `scipy.stats.norm.cdf(loc,scale)` | 0/216 | 0 | 12.9 |
-| jax-0.12.0.1 | f64 | cpu | norm.logpdf | `scipy.stats.norm.logpdf(loc,scale)` | 0/198 | 0 | 14.2 |
-| jax-0.12.0.1 | f64 | cpu | norm.ppf | `scipy.stats.norm.ppf(loc,scale)` | 0/186 | 0 | 15.0 |
-| scipy-1.18.1 | f64 | cpu | norm.cdf | `stats.norm.cdf(loc,scale)` | 0/216 | 0 | 12.9 |
-| scipy-1.18.1 | f64 | cpu | norm.logpdf | `stats.norm.logpdf(loc,scale)` | 0/198 | 0 | 14.5 |
-| scipy-1.18.1 | f64 | cpu | norm.ppf | `stats.norm.ppf(loc,scale)` | 0/186 | 0 | 14.8 |
-| tfp-0.25.0 | f64 | cpu | norm.cdf | `Normal.cdf(loc,scale)` | 0/216 | 0 | 13.0 |
-| tfp-0.25.0 | f64 | cpu | norm.logpdf | `Normal.log_prob(loc,scale)` | 3/198 | 0 | 11.0 |
-| tfp-0.25.0 | f64 | cpu | norm.ppf | `Normal.quantile(loc,scale)` | 0/186 | 0 | 14.8 |
-| torch-2.15.0-cpu | f64 | cpu | norm.cdf | `distributions.Normal.cdf` | 26/216 | 0 | 0.0 |
-| torch-2.15.0-cpu | f64 | cpu | norm.logpdf | `distributions.Normal.log_prob` | 0/198 | 0 | 14.5 |
-| torch-2.15.0-cpu | f64 | cpu | norm.ppf | `distributions.Normal.icdf` | 141/186 | 0 | 0.0 |
+| distributionsjl-0.25.134 | f64 | cpu | beta.logcdf | `logcdf(Beta)` | 0/182 | 0 | 13.0 |
+| distributionsjl-0.25.134 | f64 | cpu | beta.logpdf | `logpdf(Beta)` | 0/182 | 0 | 13.3 |
+| distributionsjl-0.25.134 | f64 | cpu | beta.logsf | `logccdf(Beta)` | 5/182 | 0 | 0.0 |
+| distributionsjl-0.25.134 | f64 | cpu | binom.logpmf | `logpdf(Binomial)` | 0/368 | 0 | 13.0 |
+| distributionsjl-0.25.134 | f64 | cpu | cauchy.cdf | `cdf(Cauchy(loc,scale))` | 3/33 | 0 | 7.6 |
+| distributionsjl-0.25.134 | f64 | cpu | cauchy.ppf | `quantile(Cauchy(loc,scale))` | 15/36 | 0 | 0.0 |
+| distributionsjl-0.25.134 | f64 | cpu | cauchy.sf | `ccdf(Cauchy(loc,scale))` | 3/33 | 0 | 11.3 |
+| distributionsjl-0.25.134 | f64 | cpu | chi2.logcdf | `logcdf(Chisq)` | 0/521 | 0 | 12.6 |
+| distributionsjl-0.25.134 | f64 | cpu | chi2.logpdf | `logpdf(Chisq)` | 1/365 | 0 | 10.5 |
+| distributionsjl-0.25.134 | f64 | cpu | chi2.logsf | `logccdf(Chisq)` | 1/455 | 54 | 0.0 |
+| distributionsjl-0.25.134 | f64 | cpu | expon.cdf | `cdf(Exponential(scale))` | 0/45 | 0 | 15.0 |
+| distributionsjl-0.25.134 | f64 | cpu | expon.logcdf | `logcdf(Exponential(scale))` | 0/45 | 0 | 4.1 |
+| distributionsjl-0.25.134 | f64 | cpu | expon.ppf | `quantile(Exponential(scale))` | 0/60 | 0 | 15.0 |
+| distributionsjl-0.25.134 | f64 | cpu | expon.sf | `ccdf(Exponential(scale))` | 0/45 | 0 | 15.0 |
+| distributionsjl-0.25.134 | f64 | cpu | f.logcdf | `logcdf(FDist)` | 34/467 | 1 | 6.4 |
+| distributionsjl-0.25.134 | f64 | cpu | f.logpdf | `logpdf(FDist)` | 10/322 | 0 | 7.1 |
+| distributionsjl-0.25.134 | f64 | cpu | f.logsf | `logccdf(FDist)` | 75/476 | 0 | 0.0 |
+| distributionsjl-0.25.134 | f64 | cpu | gamma.cdf | `cdf(Gamma(shape,scale))` | 0/385 | 0 | 13.3 |
+| distributionsjl-0.25.134 | f64 | cpu | gamma.isf | `cquantile(Gamma(shape,scale))` | 0/415 | 5 | 14.3 |
+| distributionsjl-0.25.134 | f64 | cpu | gamma.logcdf | `logcdf(Gamma(shape,scale))` | 0/385 | 0 | 13.1 |
+| distributionsjl-0.25.134 | f64 | cpu | gamma.logpdf | `logpdf(Gamma(shape,scale))` | 1/385 | 0 | 11.9 |
+| distributionsjl-0.25.134 | f64 | cpu | gamma.logsf | `logccdf(Gamma(shape,scale))` | 0/360 | 25 | 13.3 |
+| distributionsjl-0.25.134 | f64 | cpu | gamma.ppf | `quantile(Gamma(shape,scale))` | 0/420 | 0 | 13.6 |
+| distributionsjl-0.25.134 | f64 | cpu | gamma.sf | `ccdf(Gamma(shape,scale))` | 0/385 | 0 | 13.1 |
+| distributionsjl-0.25.134 | f64 | cpu | laplace.cdf | `cdf(Laplace(loc,scale))` | 0/33 | 0 | 15.0 |
+| distributionsjl-0.25.134 | f64 | cpu | laplace.ppf | `quantile(Laplace(loc,scale))` | 0/36 | 0 | 15.0 |
+| distributionsjl-0.25.134 | f64 | cpu | laplace.sf | `ccdf(Laplace(loc,scale))` | 0/33 | 0 | 15.0 |
+| distributionsjl-0.25.134 | f64 | cpu | norm.cdf | `cdf(Normal(loc,scale))` | 0/432 | 0 | 13.0 |
+| distributionsjl-0.25.134 | f64 | cpu | norm.logcdf | `logcdf(Normal)` | 0/197 | 0 | 13.1 |
+| distributionsjl-0.25.134 | f64 | cpu | norm.logpdf | `logpdf(Normal(loc,scale))` | 0/396 | 0 | 14.0 |
+| distributionsjl-0.25.134 | f64 | cpu | norm.logsf | `logccdf(Normal)` | 0/229 | 0 | 13.1 |
+| distributionsjl-0.25.134 | f64 | cpu | norm.ppf | `quantile(Normal(loc,scale))` | 0/372 | 0 | 14.6 |
+| distributionsjl-0.25.134 | f64 | cpu | poisson.logpmf | `logpdf(Poisson)` | 11/53 | 0 | 7.6 |
+| distributionsjl-0.25.134 | f64 | cpu | t.logcdf | `logcdf(TDist)` | 108/754 | 0 | 0.0 |
+| distributionsjl-0.25.134 | f64 | cpu | t.logpdf | `logpdf(TDist)` | 62/604 | 0 | 5.0 |
+| distributionsjl-0.25.134 | f64 | cpu | t.logsf | `logccdf(TDist)` | 115/746 | 0 | 0.0 |
+| jax-0.12.0.1 | bf16 | cpu | beta.logcdf | `scipy.stats.beta.logcdf` | 42/182 | 0 | 0.0 |
+| jax-0.12.0.1 | bf16 | cpu | beta.logpdf | `scipy.stats.beta.logpdf` | 22/182 | 0 | 0.0 |
+| jax-0.12.0.1 | bf16 | cpu | beta.logsf | `scipy.stats.beta.logsf` | 53/182 | 0 | 0.0 |
+| jax-0.12.0.1 | bf16 | cpu | cauchy.cdf | `scipy.stats.cauchy.cdf(loc,scale)` | 9/32 | 0 | 0.0 |
+| jax-0.12.0.1 | bf16 | cpu | cauchy.ppf | `scipy.stats.cauchy.ppf(loc,scale)` | 0/27 | 0 | 1.9 |
+| jax-0.12.0.1 | bf16 | cpu | cauchy.sf | `scipy.stats.cauchy.sf(loc,scale)` | 6/32 | 0 | 0.0 |
+| jax-0.12.0.1 | bf16 | cpu | chi2.logcdf | `scipy.stats.chi2.logcdf` | 183/521 | 0 | 0.0 |
+| jax-0.12.0.1 | bf16 | cpu | chi2.logpdf | `scipy.stats.chi2.logpdf` | 53/365 | 0 | 0.0 |
+| jax-0.12.0.1 | bf16 | cpu | chi2.logsf | `scipy.stats.chi2.logsf` | 177/509 | 0 | 0.0 |
+| jax-0.12.0.1 | bf16 | cpu | expon.cdf | `scipy.stats.expon.cdf(scale)` | 0/45 | 0 | 2.6 |
+| jax-0.12.0.1 | bf16 | cpu | expon.logcdf | `scipy.stats.expon.logcdf(scale)` | 0/45 | 0 | 2.4 |
+| jax-0.12.0.1 | bf16 | cpu | expon.ppf | `scipy.stats.expon.ppf(scale)` | 0/45 | 0 | 2.6 |
+| jax-0.12.0.1 | bf16 | cpu | expon.sf | `scipy.stats.expon.sf(scale)` | 0/45 | 0 | 2.7 |
+| jax-0.12.0.1 | bf16 | cpu | gamma.cdf | `scipy.stats.gamma.cdf(scale)` | 0/385 | 0 | 2.3 |
+| jax-0.12.0.1 | bf16 | cpu | gamma.logcdf | `scipy.stats.gamma.logcdf(scale)` | 90/385 | 0 | 0.0 |
+| jax-0.12.0.1 | bf16 | cpu | gamma.logpdf | `scipy.stats.gamma.logpdf(scale)` | 49/385 | 0 | 0.0 |
+| jax-0.12.0.1 | bf16 | cpu | gamma.logsf | `scipy.stats.gamma.logsf(scale)` | 100/385 | 0 | 0.0 |
+| jax-0.12.0.1 | bf16 | cpu | gamma.sf | `scipy.stats.gamma.sf(scale)` | 0/385 | 0 | 2.5 |
+| jax-0.12.0.1 | bf16 | cpu | laplace.cdf | `scipy.stats.laplace.cdf(loc,scale)` | 0/32 | 0 | 1.4 |
+| jax-0.12.0.1 | bf16 | cpu | norm.cdf | `scipy.stats.norm.cdf(loc,scale)` | - | 216 | - |
+| jax-0.12.0.1 | bf16 | cpu | norm.logcdf | `scipy.special.log_ndtr = scipy.stats.norm.logcdf` | - | 193 | - |
+| jax-0.12.0.1 | bf16 | cpu | norm.logpdf | `scipy.stats.norm.logpdf(loc,scale)` | 1/198 | 0 | 0.0 |
+| jax-0.12.0.1 | bf16 | cpu | norm.logsf | `scipy.special.log_ndtr(-x) = scipy.stats.norm.logsf` | - | 224 | - |
+| jax-0.12.0.1 | bf16 | cpu | norm.ppf | `scipy.stats.norm.ppf(loc,scale)` | - | 186 | - |
+| jax-0.12.0.1 | bf16 | cpu | t.logpdf | `scipy.stats.t.logpdf` | 95/604 | 0 | 0.0 |
+| jax-0.12.0.1 | f16 | cpu | beta.logcdf | `scipy.stats.beta.logcdf` | 36/173 | 0 | 0.0 |
+| jax-0.12.0.1 | f16 | cpu | beta.logpdf | `scipy.stats.beta.logpdf` | 18/173 | 0 | 0.0 |
+| jax-0.12.0.1 | f16 | cpu | beta.logsf | `scipy.stats.beta.logsf` | 44/173 | 0 | 0.0 |
+| jax-0.12.0.1 | f16 | cpu | cauchy.cdf | `scipy.stats.cauchy.cdf(loc,scale)` | 6/28 | 0 | 0.0 |
+| jax-0.12.0.1 | f16 | cpu | cauchy.ppf | `scipy.stats.cauchy.ppf(loc,scale)` | 0/21 | 0 | 2.9 |
+| jax-0.12.0.1 | f16 | cpu | cauchy.sf | `scipy.stats.cauchy.sf(loc,scale)` | 3/28 | 0 | 1.9 |
+| jax-0.12.0.1 | f16 | cpu | chi2.logcdf | `scipy.stats.chi2.logcdf` | 108/416 | 0 | 0.0 |
+| jax-0.12.0.1 | f16 | cpu | chi2.logpdf | `scipy.stats.chi2.logpdf` | 31/300 | 0 | 0.0 |
+| jax-0.12.0.1 | f16 | cpu | chi2.logsf | `scipy.stats.chi2.logsf` | 110/414 | 0 | 0.0 |
+| jax-0.12.0.1 | f16 | cpu | expon.cdf | `scipy.stats.expon.cdf(scale)` | 0/33 | 0 | 3.3 |
+| jax-0.12.0.1 | f16 | cpu | expon.logcdf | `scipy.stats.expon.logcdf(scale)` | 0/33 | 0 | 3.4 |
+| jax-0.12.0.1 | f16 | cpu | expon.ppf | `scipy.stats.expon.ppf(scale)` | 0/35 | 0 | 3.3 |
+| jax-0.12.0.1 | f16 | cpu | expon.sf | `scipy.stats.expon.sf(scale)` | 0/33 | 0 | 3.8 |
+| jax-0.12.0.1 | f16 | cpu | gamma.cdf | `scipy.stats.gamma.cdf(scale)` | 1/327 | 0 | 1.6 |
+| jax-0.12.0.1 | f16 | cpu | gamma.logcdf | `scipy.stats.gamma.logcdf(scale)` | 61/327 | 0 | 0.0 |
+| jax-0.12.0.1 | f16 | cpu | gamma.logpdf | `scipy.stats.gamma.logpdf(scale)` | 53/327 | 0 | 0.0 |
+| jax-0.12.0.1 | f16 | cpu | gamma.logsf | `scipy.stats.gamma.logsf(scale)` | 60/327 | 0 | 0.0 |
+| jax-0.12.0.1 | f16 | cpu | gamma.sf | `scipy.stats.gamma.sf(scale)` | 0/327 | 0 | 2.3 |
+| jax-0.12.0.1 | f16 | cpu | laplace.cdf | `scipy.stats.laplace.cdf(loc,scale)` | 0/28 | 0 | 3.5 |
+| jax-0.12.0.1 | f16 | cpu | norm.cdf | `scipy.stats.norm.cdf(loc,scale)` | - | 216 | - |
+| jax-0.12.0.1 | f16 | cpu | norm.logcdf | `scipy.special.log_ndtr = scipy.stats.norm.logcdf` | - | 190 | - |
+| jax-0.12.0.1 | f16 | cpu | norm.logpdf | `scipy.stats.norm.logpdf(loc,scale)` | 37/198 | 0 | 0.0 |
+| jax-0.12.0.1 | f16 | cpu | norm.logsf | `scipy.special.log_ndtr(-x) = scipy.stats.norm.logsf` | - | 221 | - |
+| jax-0.12.0.1 | f16 | cpu | norm.ppf | `scipy.stats.norm.ppf(loc,scale)` | - | 27 | - |
+| jax-0.12.0.1 | f16 | cpu | t.logpdf | `scipy.stats.t.logpdf` | 101/457 | 0 | 0.0 |
+| jax-0.12.0.1 | f32 | cpu | beta.logcdf | `scipy.stats.beta.logcdf` | 35/182 | 0 | 0.0 |
+| jax-0.12.0.1 | f32 | cpu | beta.logpdf | `scipy.stats.beta.logpdf` | 0/182 | 0 | 4.1 |
+| jax-0.12.0.1 | f32 | cpu | beta.logsf | `scipy.stats.beta.logsf` | 37/182 | 0 | 0.0 |
+| jax-0.12.0.1 | f32 | cpu | cauchy.cdf | `scipy.stats.cauchy.cdf(loc,scale)` | 3/33 | 0 | 0.0 |
+| jax-0.12.0.1 | f32 | cpu | cauchy.ppf | `scipy.stats.cauchy.ppf(loc,scale)` | 0/30 | 0 | 6.1 |
+| jax-0.12.0.1 | f32 | cpu | cauchy.sf | `scipy.stats.cauchy.sf(loc,scale)` | 3/33 | 0 | 2.7 |
+| jax-0.12.0.1 | f32 | cpu | chi2.logcdf | `scipy.stats.chi2.logcdf` | 155/521 | 0 | 0.0 |
+| jax-0.12.0.1 | f32 | cpu | chi2.logpdf | `scipy.stats.chi2.logpdf` | 3/365 | 0 | 1.7 |
+| jax-0.12.0.1 | f32 | cpu | chi2.logsf | `scipy.stats.chi2.logsf` | 151/509 | 0 | 0.0 |
+| jax-0.12.0.1 | f32 | cpu | expon.cdf | `scipy.stats.expon.cdf(scale)` | 0/45 | 0 | 7.3 |
+| jax-0.12.0.1 | f32 | cpu | expon.logcdf | `scipy.stats.expon.logcdf(scale)` | 0/45 | 0 | 7.3 |
+| jax-0.12.0.1 | f32 | cpu | expon.ppf | `scipy.stats.expon.ppf(scale)` | 0/50 | 0 | 7.7 |
+| jax-0.12.0.1 | f32 | cpu | expon.sf | `scipy.stats.expon.sf(scale)` | 0/45 | 0 | 7.6 |
+| jax-0.12.0.1 | f32 | cpu | gamma.cdf | `scipy.stats.gamma.cdf(scale)` | 10/385 | 0 | 2.5 |
+| jax-0.12.0.1 | f32 | cpu | gamma.logcdf | `scipy.stats.gamma.logcdf(scale)` | 80/385 | 0 | 0.0 |
+| jax-0.12.0.1 | f32 | cpu | gamma.logpdf | `scipy.stats.gamma.logpdf(scale)` | 3/385 | 0 | 3.1 |
+| jax-0.12.0.1 | f32 | cpu | gamma.logsf | `scipy.stats.gamma.logsf(scale)` | 90/385 | 0 | 0.0 |
+| jax-0.12.0.1 | f32 | cpu | gamma.sf | `scipy.stats.gamma.sf(scale)` | 10/385 | 0 | 2.9 |
+| jax-0.12.0.1 | f32 | cpu | laplace.cdf | `scipy.stats.laplace.cdf(loc,scale)` | 0/33 | 0 | 7.5 |
+| jax-0.12.0.1 | f32 | cpu | norm.cdf | `scipy.stats.norm.cdf(loc,scale)` | 0/216 | 0 | 5.2 |
+| jax-0.12.0.1 | f32 | cpu | norm.logcdf | `scipy.special.log_ndtr = scipy.stats.norm.logcdf` | 8/197 | 0 | 1.2 |
+| jax-0.12.0.1 | f32 | cpu | norm.logpdf | `scipy.stats.norm.logpdf(loc,scale)` | 0/198 | 0 | 5.7 |
+| jax-0.12.0.1 | f32 | cpu | norm.logsf | `scipy.special.log_ndtr(-x) = scipy.stats.norm.logsf` | 4/229 | 0 | 1.4 |
+| jax-0.12.0.1 | f32 | cpu | norm.ppf | `scipy.stats.norm.ppf(loc,scale)` | 0/186 | 0 | 6.2 |
+| jax-0.12.0.1 | f32 | cpu | t.logpdf | `scipy.stats.t.logpdf` | 60/604 | 0 | 0.0 |
+| jax-0.12.0.1 | f64 | cpu | beta.logcdf | `scipy.stats.beta.logcdf` | 35/182 | 0 | 0.0 |
+| jax-0.12.0.1 | f64 | cpu | beta.logpdf | `scipy.stats.beta.logpdf` | 26/182 | 0 | 5.8 |
+| jax-0.12.0.1 | f64 | cpu | beta.logsf | `scipy.stats.beta.logsf` | 35/182 | 0 | 0.0 |
+| jax-0.12.0.1 | f64 | cpu | binom.logpmf | `scipy.stats.binom.logpmf` | 0/368 | 0 | 12.3 |
+| jax-0.12.0.1 | f64 | cpu | cauchy.cdf | `scipy.stats.cauchy.cdf(loc,scale)` | 3/33 | 0 | 7.6 |
+| jax-0.12.0.1 | f64 | cpu | cauchy.ppf | `scipy.stats.cauchy.ppf(loc,scale)` | 0/36 | 0 | 15.0 |
+| jax-0.12.0.1 | f64 | cpu | cauchy.sf | `scipy.stats.cauchy.sf(loc,scale)` | 3/33 | 0 | 11.3 |
+| jax-0.12.0.1 | f64 | cpu | chi2.logcdf | `scipy.stats.chi2.logcdf` | 165/521 | 0 | 0.0 |
+| jax-0.12.0.1 | f64 | cpu | chi2.logpdf | `scipy.stats.chi2.logpdf` | 2/365 | 0 | 10.5 |
+| jax-0.12.0.1 | f64 | cpu | chi2.logsf | `scipy.stats.chi2.logsf` | 151/509 | 0 | 0.0 |
+| jax-0.12.0.1 | f64 | cpu | expon.cdf | `scipy.stats.expon.cdf(scale)` | 0/45 | 0 | 15.0 |
+| jax-0.12.0.1 | f64 | cpu | expon.logcdf | `scipy.stats.expon.logcdf(scale)` | 0/45 | 0 | 4.1 |
+| jax-0.12.0.1 | f64 | cpu | expon.ppf | `scipy.stats.expon.ppf(scale)` | 0/60 | 0 | 15.0 |
+| jax-0.12.0.1 | f64 | cpu | expon.sf | `scipy.stats.expon.sf(scale)` | 0/45 | 0 | 15.0 |
+| jax-0.12.0.1 | f64 | cpu | gamma.cdf | `scipy.stats.gamma.cdf(scale)` | 10/385 | 0 | 10.7 |
+| jax-0.12.0.1 | f64 | cpu | gamma.logcdf | `scipy.stats.gamma.logcdf(scale)` | 80/385 | 0 | 0.0 |
+| jax-0.12.0.1 | f64 | cpu | gamma.logpdf | `scipy.stats.gamma.logpdf(scale)` | 5/385 | 0 | 10.7 |
+| jax-0.12.0.1 | f64 | cpu | gamma.logsf | `scipy.stats.gamma.logsf(scale)` | 85/385 | 0 | 0.0 |
+| jax-0.12.0.1 | f64 | cpu | gamma.sf | `scipy.stats.gamma.sf(scale)` | 10/385 | 0 | 10.7 |
+| jax-0.12.0.1 | f64 | cpu | laplace.cdf | `scipy.stats.laplace.cdf(loc,scale)` | 0/33 | 0 | 15.0 |
+| jax-0.12.0.1 | f64 | cpu | norm.cdf | `scipy.stats.norm.cdf(loc,scale)` | 0/432 | 0 | 12.9 |
+| jax-0.12.0.1 | f64 | cpu | norm.logcdf | `scipy.special.log_ndtr = scipy.stats.norm.logcdf` | 14/197 | 0 | 3.6 |
+| jax-0.12.0.1 | f64 | cpu | norm.logpdf | `scipy.stats.norm.logpdf(loc,scale)` | 0/396 | 0 | 14.2 |
+| jax-0.12.0.1 | f64 | cpu | norm.logsf | `scipy.special.log_ndtr(-x) = scipy.stats.norm.logsf` | 12/229 | 0 | 4.0 |
+| jax-0.12.0.1 | f64 | cpu | norm.ppf | `scipy.stats.norm.ppf(loc,scale)` | 0/372 | 0 | 15.0 |
+| jax-0.12.0.1 | f64 | cpu | poisson.logpmf | `scipy.stats.poisson.logpmf` | 14/53 | 0 | 7.6 |
+| jax-0.12.0.1 | f64 | cpu | t.logpdf | `scipy.stats.t.logpdf` | 64/604 | 0 | 5.0 |
+| scipy-1.18.1 | f64 | cpu | beta.logcdf | `stats.beta.logcdf` | 6/182 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | beta.logcdf | `stats.make_distribution(beta).logcdf` | 29/182 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | beta.logpdf | `stats.beta.logpdf = stats.make_distribution(beta).logpdf` | 0/182 | 0 | 12.9 |
+| scipy-1.18.1 | f64 | cpu | beta.logsf | `stats.beta.logsf` | 5/182 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | beta.logsf | `stats.make_distribution(beta).logccdf` | 30/182 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | binom.logpmf | `stats.Binomial.logpmf = stats.binom.logpmf` | 0/368 | 0 | 12.0 |
+| scipy-1.18.1 | f64 | cpu | cauchy.cdf | `stats.cauchy.cdf(loc,scale)` | 0/33 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | cauchy.ppf | `stats.cauchy.ppf(loc,scale)` | 0/36 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | cauchy.sf | `stats.cauchy.sf(loc,scale)` | 0/33 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | chi2.logcdf | `stats.chi2.logcdf` | 87/521 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | chi2.logcdf | `stats.make_distribution(chi2).logcdf` | 75/521 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | chi2.logpdf | `stats.chi2.logpdf = stats.make_distribution(chi2).logpdf` | 2/365 | 0 | 10.1 |
+| scipy-1.18.1 | f64 | cpu | chi2.logsf | `stats.chi2.logsf` | 59/509 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | chi2.logsf | `stats.make_distribution(chi2).logccdf` | 89/509 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | expon.cdf | `stats.expon.cdf(scale)` | 0/45 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | expon.logcdf | `stats.expon.logcdf(scale)` | 0/45 | 0 | 4.1 |
+| scipy-1.18.1 | f64 | cpu | expon.ppf | `stats.expon.ppf(scale)` | 0/60 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | expon.sf | `stats.expon.sf(scale)` | 0/45 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | f.logcdf | `stats.f.logcdf` | 40/468 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | f.logcdf | `stats.make_distribution(f).logcdf` | 71/468 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | f.logpdf | `stats.f.logpdf = stats.make_distribution(f).logpdf` | 16/322 | 0 | 7.1 |
+| scipy-1.18.1 | f64 | cpu | f.logsf | `stats.f.logsf` | 41/476 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | f.logsf | `stats.make_distribution(f).logccdf` | 66/476 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | gamma.cdf | `stats.gamma.cdf(scale) = stats.make_distribution(gamma)*scale.cdf` | 0/385 | 0 | 13.7 |
+| scipy-1.18.1 | f64 | cpu | gamma.isf | `stats.gamma.isf(scale) = stats.make_distribution(gamma)*scale.iccdf` | 0/420 | 0 | 13.8 |
+| scipy-1.18.1 | f64 | cpu | gamma.logcdf | `stats.gamma.logcdf(scale)` | 25/385 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | gamma.logcdf | `stats.make_distribution(gamma)*scale.logcdf` | 50/385 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | gamma.logpdf | `stats.gamma.logpdf(scale) = stats.make_distribution(gamma)*scale.logpdf` | 5/385 | 0 | 11.0 |
+| scipy-1.18.1 | f64 | cpu | gamma.logsf | `stats.gamma.logsf(scale)` | 30/385 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | gamma.logsf | `stats.make_distribution(gamma)*scale.logccdf` | 50/385 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | gamma.ppf | `stats.gamma.ppf(scale) = stats.make_distribution(gamma)*scale.icdf` | 0/420 | 0 | 13.4 |
+| scipy-1.18.1 | f64 | cpu | gamma.sf | `stats.gamma.sf(scale) = stats.make_distribution(gamma)*scale.ccdf` | 0/385 | 0 | 13.7 |
+| scipy-1.18.1 | f64 | cpu | laplace.cdf | `stats.laplace.cdf(loc,scale)` | 0/33 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | laplace.ppf | `stats.laplace.ppf(loc,scale)` | 0/36 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | laplace.sf | `stats.laplace.sf(loc,scale)` | 0/33 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | norm.cdf | `stats.norm.cdf(loc,scale)` | 0/432 | 0 | 12.9 |
+| scipy-1.18.1 | f64 | cpu | norm.logcdf | `special.log_ndtr = stats.norm.logcdf` | 0/197 | 0 | 13.2 |
+| scipy-1.18.1 | f64 | cpu | norm.logcdf | `stats.Normal.logcdf` | 0/197 | 0 | 13.2 |
+| scipy-1.18.1 | f64 | cpu | norm.logpdf | `stats.norm.logpdf(loc,scale)` | 0/396 | 0 | 14.5 |
+| scipy-1.18.1 | f64 | cpu | norm.logsf | `special.log_ndtr(-x) = stats.norm.logsf` | 0/229 | 0 | 13.1 |
+| scipy-1.18.1 | f64 | cpu | norm.logsf | `stats.Normal.logccdf` | 0/229 | 0 | 13.1 |
+| scipy-1.18.1 | f64 | cpu | norm.ppf | `stats.norm.ppf(loc,scale)` | 0/372 | 0 | 14.8 |
+| scipy-1.18.1 | f64 | cpu | poisson.logpmf | `stats.poisson.logpmf` | 13/53 | 0 | 7.6 |
+| scipy-1.18.1 | f64 | cpu | t.logcdf | `stats.make_distribution(t).logcdf` | 84/754 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | t.logcdf | `stats.t.logcdf` | 32/754 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | t.logpdf | `stats.make_distribution(t).logpdf = stats.t.logpdf` | 7/604 | 0 | 11.6 |
+| scipy-1.18.1 | f64 | cpu | t.logsf | `stats.make_distribution(t).logccdf` | 93/746 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | t.logsf | `stats.t.logsf` | 34/746 | 0 | 0.0 |
+| tfp-0.25.0 | bf16 | cpu | beta.logcdf | `Beta.log_cdf` | 42/182 | 0 | 0.0 |
+| tfp-0.25.0 | bf16 | cpu | beta.logpdf | `Beta.log_prob` | - | 182 | - |
+| tfp-0.25.0 | bf16 | cpu | beta.logsf | `Beta.log_survival_function` | 42/182 | 0 | 0.0 |
+| tfp-0.25.0 | bf16 | cpu | cauchy.cdf | `Cauchy.cdf` | 9/32 | 0 | 0.0 |
+| tfp-0.25.0 | bf16 | cpu | cauchy.ppf | `Cauchy.quantile` | 13/27 | 0 | 0.0 |
+| tfp-0.25.0 | bf16 | cpu | cauchy.sf | `Cauchy.survival_function` | 6/32 | 0 | 0.0 |
+| tfp-0.25.0 | bf16 | cpu | chi2.logcdf | `Chi2.log_cdf` | - | 521 | - |
+| tfp-0.25.0 | bf16 | cpu | chi2.logpdf | `Chi2.log_prob` | - | 365 | - |
+| tfp-0.25.0 | bf16 | cpu | chi2.logsf | `Chi2.log_survival_function` | - | 509 | - |
+| tfp-0.25.0 | bf16 | cpu | expon.cdf | `Exponential.cdf` | 0/45 | 0 | 2.6 |
+| tfp-0.25.0 | bf16 | cpu | expon.logcdf | `Exponential.log_cdf` | 10/45 | 0 | 0.0 |
+| tfp-0.25.0 | bf16 | cpu | expon.ppf | `Exponential.quantile` | 0/45 | 0 | 2.6 |
+| tfp-0.25.0 | bf16 | cpu | expon.sf | `Exponential.survival_function` | 10/45 | 0 | 0.0 |
+| tfp-0.25.0 | bf16 | cpu | gamma.cdf | `Gamma.cdf` | - | 385 | - |
+| tfp-0.25.0 | bf16 | cpu | gamma.logcdf | `Gamma.log_cdf` | - | 385 | - |
+| tfp-0.25.0 | bf16 | cpu | gamma.logpdf | `Gamma.log_prob` | - | 385 | - |
+| tfp-0.25.0 | bf16 | cpu | gamma.logsf | `Gamma.log_survival_function` | - | 385 | - |
+| tfp-0.25.0 | bf16 | cpu | gamma.ppf | `Gamma.quantile` | - | 315 | - |
+| tfp-0.25.0 | bf16 | cpu | gamma.sf | `Gamma.survival_function` | - | 385 | - |
+| tfp-0.25.0 | bf16 | cpu | laplace.cdf | `Laplace.cdf` | 3/32 | 0 | 0.0 |
+| tfp-0.25.0 | bf16 | cpu | laplace.ppf | `Laplace.quantile` | 0/27 | 0 | 2.3 |
+| tfp-0.25.0 | bf16 | cpu | laplace.sf | `Laplace.survival_function` | 0/32 | 0 | 1.4 |
+| tfp-0.25.0 | bf16 | cpu | norm.cdf | `Normal.cdf(loc,scale)` | - | 216 | - |
+| tfp-0.25.0 | bf16 | cpu | norm.logcdf | `Normal.log_cdf` | - | 193 | - |
+| tfp-0.25.0 | bf16 | cpu | norm.logpdf | `Normal.log_prob(loc,scale)` | 13/198 | 0 | 0.0 |
+| tfp-0.25.0 | bf16 | cpu | norm.logsf | `Normal.log_survival_function` | - | 224 | - |
+| tfp-0.25.0 | bf16 | cpu | norm.ppf | `Normal.quantile(loc,scale)` | - | 186 | - |
+| tfp-0.25.0 | bf16 | cpu | t.logcdf | `StudentT.log_cdf` | - | 754 | - |
+| tfp-0.25.0 | bf16 | cpu | t.logpdf | `StudentT.log_prob` | - | 604 | - |
+| tfp-0.25.0 | bf16 | cpu | t.logsf | `StudentT.log_survival_function` | - | 746 | - |
+| tfp-0.25.0 | f16 | cpu | beta.logcdf | `Beta.log_cdf` | 36/173 | 0 | 0.0 |
+| tfp-0.25.0 | f16 | cpu | beta.logpdf | `Beta.log_prob` | 12/173 | 0 | 0.0 |
+| tfp-0.25.0 | f16 | cpu | beta.logsf | `Beta.log_survival_function` | 42/173 | 0 | 0.0 |
+| tfp-0.25.0 | f16 | cpu | cauchy.cdf | `Cauchy.cdf` | 6/28 | 0 | 0.0 |
+| tfp-0.25.0 | f16 | cpu | cauchy.ppf | `Cauchy.quantile` | 7/21 | 0 | 0.0 |
+| tfp-0.25.0 | f16 | cpu | cauchy.sf | `Cauchy.survival_function` | 3/28 | 0 | 1.3 |
+| tfp-0.25.0 | f16 | cpu | chi2.logcdf | `Chi2.log_cdf` | - | 416 | - |
+| tfp-0.25.0 | f16 | cpu | chi2.logpdf | `Chi2.log_prob` | 31/300 | 0 | 0.0 |
+| tfp-0.25.0 | f16 | cpu | chi2.logsf | `Chi2.log_survival_function` | - | 414 | - |
+| tfp-0.25.0 | f16 | cpu | expon.cdf | `Exponential.cdf` | 0/33 | 0 | 3.3 |
+| tfp-0.25.0 | f16 | cpu | expon.logcdf | `Exponential.log_cdf` | 5/33 | 0 | 1.8 |
+| tfp-0.25.0 | f16 | cpu | expon.ppf | `Exponential.quantile` | 0/35 | 0 | 3.3 |
+| tfp-0.25.0 | f16 | cpu | expon.sf | `Exponential.survival_function` | 5/33 | 0 | 1.8 |
+| tfp-0.25.0 | f16 | cpu | gamma.cdf | `Gamma.cdf` | - | 327 | - |
+| tfp-0.25.0 | f16 | cpu | gamma.logcdf | `Gamma.log_cdf` | - | 327 | - |
+| tfp-0.25.0 | f16 | cpu | gamma.logpdf | `Gamma.log_prob` | 53/327 | 0 | 0.0 |
+| tfp-0.25.0 | f16 | cpu | gamma.logsf | `Gamma.log_survival_function` | - | 327 | - |
+| tfp-0.25.0 | f16 | cpu | gamma.ppf | `Gamma.quantile` | - | 245 | - |
+| tfp-0.25.0 | f16 | cpu | gamma.sf | `Gamma.survival_function` | - | 327 | - |
+| tfp-0.25.0 | f16 | cpu | laplace.cdf | `Laplace.cdf` | 0/28 | 0 | 3.2 |
+| tfp-0.25.0 | f16 | cpu | laplace.ppf | `Laplace.quantile` | 0/21 | 0 | 3.2 |
+| tfp-0.25.0 | f16 | cpu | laplace.sf | `Laplace.survival_function` | 0/28 | 0 | 3.3 |
+| tfp-0.25.0 | f16 | cpu | norm.cdf | `Normal.cdf(loc,scale)` | - | 216 | - |
+| tfp-0.25.0 | f16 | cpu | norm.logcdf | `Normal.log_cdf` | - | 190 | - |
+| tfp-0.25.0 | f16 | cpu | norm.logpdf | `Normal.log_prob(loc,scale)` | 25/198 | 0 | 0.0 |
+| tfp-0.25.0 | f16 | cpu | norm.logsf | `Normal.log_survival_function` | - | 221 | - |
+| tfp-0.25.0 | f16 | cpu | norm.ppf | `Normal.quantile(loc,scale)` | - | 27 | - |
+| tfp-0.25.0 | f16 | cpu | t.logcdf | `StudentT.log_cdf` | - | 579 | - |
+| tfp-0.25.0 | f16 | cpu | t.logpdf | `StudentT.log_prob` | 0/457 | 0 | 2.3 |
+| tfp-0.25.0 | f16 | cpu | t.logsf | `StudentT.log_survival_function` | - | 582 | - |
+| tfp-0.25.0 | f32 | cpu | beta.logcdf | `Beta.log_cdf` | 35/182 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | beta.logpdf | `Beta.log_prob` | 0/182 | 0 | 4.7 |
+| tfp-0.25.0 | f32 | cpu | beta.logsf | `Beta.log_survival_function` | 32/182 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | cauchy.cdf | `Cauchy.cdf` | 3/33 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | cauchy.ppf | `Cauchy.quantile` | 6/30 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | cauchy.sf | `Cauchy.survival_function` | 3/33 | 0 | 2.1 |
+| tfp-0.25.0 | f32 | cpu | chi2.logcdf | `Chi2.log_cdf` | 155/521 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | chi2.logpdf | `Chi2.log_prob` | 3/365 | 0 | 1.7 |
+| tfp-0.25.0 | f32 | cpu | chi2.logsf | `Chi2.log_survival_function` | 136/509 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | expon.cdf | `Exponential.cdf` | 0/45 | 0 | 7.3 |
+| tfp-0.25.0 | f32 | cpu | expon.logcdf | `Exponential.log_cdf` | 5/45 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | expon.ppf | `Exponential.quantile` | 0/50 | 0 | 7.7 |
+| tfp-0.25.0 | f32 | cpu | expon.sf | `Exponential.survival_function` | 5/45 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | gamma.cdf | `Gamma.cdf` | 10/385 | 0 | 2.5 |
+| tfp-0.25.0 | f32 | cpu | gamma.logcdf | `Gamma.log_cdf` | 80/385 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | gamma.logpdf | `Gamma.log_prob` | 3/385 | 0 | 2.9 |
+| tfp-0.25.0 | f32 | cpu | gamma.logsf | `Gamma.log_survival_function` | 85/385 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | gamma.ppf | `Gamma.quantile` | 0/350 | 0 | 4.5 |
+| tfp-0.25.0 | f32 | cpu | gamma.sf | `Gamma.survival_function` | 40/385 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | laplace.cdf | `Laplace.cdf` | 3/33 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | laplace.ppf | `Laplace.quantile` | 0/30 | 0 | 7.3 |
+| tfp-0.25.0 | f32 | cpu | laplace.sf | `Laplace.survival_function` | 0/33 | 0 | 7.0 |
+| tfp-0.25.0 | f32 | cpu | norm.cdf | `Normal.cdf(loc,scale)` | 0/216 | 0 | 5.2 |
+| tfp-0.25.0 | f32 | cpu | norm.logcdf | `Normal.log_cdf` | 8/197 | 0 | 1.2 |
+| tfp-0.25.0 | f32 | cpu | norm.logpdf | `Normal.log_prob(loc,scale)` | 2/198 | 0 | 2.4 |
+| tfp-0.25.0 | f32 | cpu | norm.logsf | `Normal.log_survival_function` | 4/229 | 0 | 1.4 |
+| tfp-0.25.0 | f32 | cpu | norm.ppf | `Normal.quantile(loc,scale)` | 0/186 | 0 | 6.2 |
+| tfp-0.25.0 | f32 | cpu | t.logcdf | `StudentT.log_cdf` | 133/754 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | t.logpdf | `StudentT.log_prob` | 0/604 | 0 | 6.0 |
+| tfp-0.25.0 | f32 | cpu | t.logsf | `StudentT.log_survival_function` | 124/746 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | beta.logcdf | `Beta.log_cdf` | 40/182 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | beta.logpdf | `Beta.log_prob` | 0/182 | 0 | 13.3 |
+| tfp-0.25.0 | f64 | cpu | beta.logsf | `Beta.log_survival_function` | 30/182 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | binom.logpmf | `Binomial.log_prob` | 0/368 | 0 | 13.1 |
+| tfp-0.25.0 | f64 | cpu | cauchy.cdf | `Cauchy.cdf` | 3/33 | 0 | 8.1 |
+| tfp-0.25.0 | f64 | cpu | cauchy.ppf | `Cauchy.quantile` | 15/36 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | cauchy.sf | `Cauchy.survival_function` | 3/33 | 0 | 11.0 |
+| tfp-0.25.0 | f64 | cpu | chi2.logcdf | `Chi2.log_cdf` | 165/521 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | chi2.logpdf | `Chi2.log_prob` | 1/365 | 0 | 10.5 |
+| tfp-0.25.0 | f64 | cpu | chi2.logsf | `Chi2.log_survival_function` | 139/509 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | expon.cdf | `Exponential.cdf` | 0/45 | 0 | 15.0 |
+| tfp-0.25.0 | f64 | cpu | expon.logcdf | `Exponential.log_cdf` | 10/45 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | expon.ppf | `Exponential.quantile` | 0/60 | 0 | 15.0 |
+| tfp-0.25.0 | f64 | cpu | expon.sf | `Exponential.survival_function` | 10/45 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | gamma.cdf | `Gamma.cdf` | 10/385 | 0 | 10.8 |
+| tfp-0.25.0 | f64 | cpu | gamma.logcdf | `Gamma.log_cdf` | 80/385 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | gamma.logpdf | `Gamma.log_prob` | 4/385 | 0 | 10.9 |
+| tfp-0.25.0 | f64 | cpu | gamma.logsf | `Gamma.log_survival_function` | 85/385 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | gamma.ppf | `Gamma.quantile` | 5/420 | 0 | 10.8 |
+| tfp-0.25.0 | f64 | cpu | gamma.sf | `Gamma.survival_function` | 55/385 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | laplace.cdf | `Laplace.cdf` | 3/33 | 0 | 3.8 |
+| tfp-0.25.0 | f64 | cpu | laplace.ppf | `Laplace.quantile` | 0/36 | 0 | 15.0 |
+| tfp-0.25.0 | f64 | cpu | laplace.sf | `Laplace.survival_function` | 0/33 | 0 | 15.0 |
+| tfp-0.25.0 | f64 | cpu | norm.cdf | `Normal.cdf(loc,scale)` | 0/432 | 0 | 13.0 |
+| tfp-0.25.0 | f64 | cpu | norm.logcdf | `Normal.log_cdf` | 14/197 | 0 | 3.6 |
+| tfp-0.25.0 | f64 | cpu | norm.logpdf | `Normal.log_prob(loc,scale)` | 6/396 | 0 | 11.0 |
+| tfp-0.25.0 | f64 | cpu | norm.logsf | `Normal.log_survival_function` | 12/229 | 0 | 4.0 |
+| tfp-0.25.0 | f64 | cpu | norm.ppf | `Normal.quantile(loc,scale)` | 0/372 | 0 | 14.8 |
+| tfp-0.25.0 | f64 | cpu | poisson.logpmf | `Poisson.log_prob` | 14/53 | 0 | 7.7 |
+| tfp-0.25.0 | f64 | cpu | t.logcdf | `StudentT.log_cdf` | 116/754 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | t.logpdf | `StudentT.log_prob` | 0/604 | 0 | 14.7 |
+| tfp-0.25.0 | f64 | cpu | t.logsf | `StudentT.log_survival_function` | 111/746 | 0 | 0.0 |
+| torch-2.15.0-cpu | bf16 | cpu | beta.logpdf | `distributions.Beta.log_prob` | 32/182 | 0 | 0.0 |
+| torch-2.15.0-cpu | bf16 | cpu | cauchy.cdf | `distributions.Cauchy.cdf` | 9/32 | 0 | 0.0 |
+| torch-2.15.0-cpu | bf16 | cpu | cauchy.ppf | `distributions.Cauchy.icdf` | 13/27 | 0 | 0.0 |
+| torch-2.15.0-cpu | bf16 | cpu | chi2.logpdf | `distributions.Chi2.log_prob` | 53/365 | 0 | 0.0 |
+| torch-2.15.0-cpu | bf16 | cpu | expon.cdf | `distributions.Exponential.cdf` | 15/45 | 0 | 0.0 |
+| torch-2.15.0-cpu | bf16 | cpu | expon.ppf | `distributions.Exponential.icdf` | 0/45 | 0 | 2.6 |
+| torch-2.15.0-cpu | bf16 | cpu | f.logpdf | `distributions.FisherSnedecor.log_prob` | 102/322 | 0 | 0.0 |
+| torch-2.15.0-cpu | bf16 | cpu | gamma.cdf | `distributions.Gamma.cdf` | 0/385 | 0 | 2.5 |
+| torch-2.15.0-cpu | bf16 | cpu | gamma.logpdf | `distributions.Gamma.log_prob` | 56/385 | 0 | 0.0 |
+| torch-2.15.0-cpu | bf16 | cpu | gamma.sf | `special.gammaincc(x*rate)` | 0/385 | 0 | 2.5 |
+| torch-2.15.0-cpu | bf16 | cpu | laplace.cdf | `distributions.Laplace.cdf` | 3/32 | 0 | 0.0 |
+| torch-2.15.0-cpu | bf16 | cpu | laplace.ppf | `distributions.Laplace.icdf` | 10/27 | 0 | 0.0 |
+| torch-2.15.0-cpu | bf16 | cpu | norm.cdf | `distributions.Normal.cdf = special.ndtr` | 18/216 | 0 | 0.0 |
+| torch-2.15.0-cpu | bf16 | cpu | norm.logcdf | `special.log_ndtr` | - | 193 | - |
+| torch-2.15.0-cpu | bf16 | cpu | norm.logpdf | `distributions.Normal.log_prob` | 1/198 | 0 | 0.0 |
+| torch-2.15.0-cpu | bf16 | cpu | norm.logsf | `special.log_ndtr(-x)` | - | 224 | - |
+| torch-2.15.0-cpu | bf16 | cpu | norm.ppf | `distributions.Normal.icdf` | 171/186 | 0 | 0.0 |
+| torch-2.15.0-cpu | bf16 | cpu | t.logpdf | `distributions.StudentT.log_prob` | 95/604 | 0 | 0.0 |
+| torch-2.15.0-cpu | f16 | cpu | beta.logpdf | `distributions.Beta.log_prob` | 26/173 | 0 | 0.0 |
+| torch-2.15.0-cpu | f16 | cpu | cauchy.cdf | `distributions.Cauchy.cdf` | 6/28 | 0 | 0.0 |
+| torch-2.15.0-cpu | f16 | cpu | cauchy.ppf | `distributions.Cauchy.icdf` | 7/21 | 0 | 0.0 |
+| torch-2.15.0-cpu | f16 | cpu | chi2.logpdf | `distributions.Chi2.log_prob` | 34/300 | 0 | 0.0 |
+| torch-2.15.0-cpu | f16 | cpu | expon.cdf | `distributions.Exponential.cdf` | 0/33 | 0 | 1.6 |
+| torch-2.15.0-cpu | f16 | cpu | expon.ppf | `distributions.Exponential.icdf` | 0/35 | 0 | 3.3 |
+| torch-2.15.0-cpu | f16 | cpu | f.logpdf | `distributions.FisherSnedecor.log_prob` | 100/264 | 0 | 0.0 |
+| torch-2.15.0-cpu | f16 | cpu | gamma.cdf | `distributions.Gamma.cdf` | 1/327 | 0 | 1.6 |
+| torch-2.15.0-cpu | f16 | cpu | gamma.logpdf | `distributions.Gamma.log_prob` | 57/327 | 0 | 0.0 |
+| torch-2.15.0-cpu | f16 | cpu | gamma.sf | `special.gammaincc(x*rate)` | 0/327 | 0 | 2.3 |
+| torch-2.15.0-cpu | f16 | cpu | laplace.cdf | `distributions.Laplace.cdf` | 0/28 | 0 | 3.2 |
+| torch-2.15.0-cpu | f16 | cpu | laplace.ppf | `distributions.Laplace.icdf` | 0/21 | 0 | 2.4 |
+| torch-2.15.0-cpu | f16 | cpu | norm.cdf | `distributions.Normal.cdf = special.ndtr` | 1/216 | 0 | 0.0 |
+| torch-2.15.0-cpu | f16 | cpu | norm.logcdf | `special.log_ndtr` | - | 190 | - |
+| torch-2.15.0-cpu | f16 | cpu | norm.logpdf | `distributions.Normal.log_prob` | 19/198 | 0 | 0.0 |
+| torch-2.15.0-cpu | f16 | cpu | norm.logsf | `special.log_ndtr(-x)` | - | 221 | - |
+| torch-2.15.0-cpu | f16 | cpu | norm.ppf | `distributions.Normal.icdf` | 5/27 | 0 | 0.0 |
+| torch-2.15.0-cpu | f16 | cpu | t.logpdf | `distributions.StudentT.log_prob` | 101/457 | 0 | 0.0 |
+| torch-2.15.0-cpu | f32 | cpu | beta.logpdf | `distributions.Beta.log_prob` | 0/182 | 0 | 3.7 |
+| torch-2.15.0-cpu | f32 | cpu | cauchy.cdf | `distributions.Cauchy.cdf` | 3/33 | 0 | 0.0 |
+| torch-2.15.0-cpu | f32 | cpu | cauchy.ppf | `distributions.Cauchy.icdf` | 6/30 | 0 | 0.0 |
+| torch-2.15.0-cpu | f32 | cpu | chi2.logpdf | `distributions.Chi2.log_prob` | 3/365 | 0 | 1.7 |
+| torch-2.15.0-cpu | f32 | cpu | expon.cdf | `distributions.Exponential.cdf` | 10/45 | 0 | 0.0 |
+| torch-2.15.0-cpu | f32 | cpu | expon.ppf | `distributions.Exponential.icdf` | 0/50 | 0 | 7.7 |
+| torch-2.15.0-cpu | f32 | cpu | f.logpdf | `distributions.FisherSnedecor.log_prob` | 10/322 | 0 | 1.7 |
+| torch-2.15.0-cpu | f32 | cpu | gamma.cdf | `distributions.Gamma.cdf` | 0/385 | 0 | 4.6 |
+| torch-2.15.0-cpu | f32 | cpu | gamma.logpdf | `distributions.Gamma.log_prob` | 3/385 | 0 | 2.9 |
+| torch-2.15.0-cpu | f32 | cpu | gamma.sf | `special.gammaincc(x*rate)` | 0/385 | 0 | 4.4 |
+| torch-2.15.0-cpu | f32 | cpu | laplace.cdf | `distributions.Laplace.cdf` | 3/33 | 0 | 0.0 |
+| torch-2.15.0-cpu | f32 | cpu | laplace.ppf | `distributions.Laplace.icdf` | 6/30 | 0 | 0.0 |
+| torch-2.15.0-cpu | f32 | cpu | norm.cdf | `distributions.Normal.cdf` | 13/216 | 0 | 0.0 |
+| torch-2.15.0-cpu | f32 | cpu | norm.logcdf | `special.log_ndtr` | 0/197 | 0 | 5.5 |
+| torch-2.15.0-cpu | f32 | cpu | norm.logpdf | `distributions.Normal.log_prob` | 0/198 | 0 | 5.5 |
+| torch-2.15.0-cpu | f32 | cpu | norm.logsf | `special.log_ndtr(-x)` | 0/229 | 0 | 5.3 |
+| torch-2.15.0-cpu | f32 | cpu | norm.ppf | `distributions.Normal.icdf` | 142/186 | 0 | 0.0 |
+| torch-2.15.0-cpu | f32 | cpu | t.logpdf | `distributions.StudentT.log_prob` | 60/604 | 0 | 0.0 |
+| torch-2.15.0-cpu | f64 | cpu | beta.logpdf | `distributions.Beta.log_prob` | 0/182 | 0 | 12.6 |
+| torch-2.15.0-cpu | f64 | cpu | binom.logpmf | `distributions.Binomial.log_prob` | 0/368 | 0 | 12.3 |
+| torch-2.15.0-cpu | f64 | cpu | cauchy.cdf | `distributions.Cauchy.cdf` | 3/33 | 0 | 8.1 |
+| torch-2.15.0-cpu | f64 | cpu | cauchy.ppf | `distributions.Cauchy.icdf` | 15/36 | 0 | 0.0 |
+| torch-2.15.0-cpu | f64 | cpu | chi2.logpdf | `distributions.Chi2.log_prob` | 2/365 | 0 | 10.5 |
+| torch-2.15.0-cpu | f64 | cpu | expon.cdf | `distributions.Exponential.cdf` | 10/45 | 0 | 4.7 |
+| torch-2.15.0-cpu | f64 | cpu | expon.ppf | `distributions.Exponential.icdf` | 0/60 | 0 | 15.0 |
+| torch-2.15.0-cpu | f64 | cpu | f.logpdf | `distributions.FisherSnedecor.log_prob` | 16/322 | 0 | 9.4 |
+| torch-2.15.0-cpu | f64 | cpu | gamma.cdf | `distributions.Gamma.cdf` | 20/385 | 0 | 9.2 |
+| torch-2.15.0-cpu | f64 | cpu | gamma.logpdf | `distributions.Gamma.log_prob` | 4/385 | 0 | 11.6 |
+| torch-2.15.0-cpu | f64 | cpu | gamma.sf | `special.gammaincc(x*rate)` | 20/385 | 0 | 9.1 |
+| torch-2.15.0-cpu | f64 | cpu | laplace.cdf | `distributions.Laplace.cdf` | 3/33 | 0 | 3.8 |
+| torch-2.15.0-cpu | f64 | cpu | laplace.ppf | `distributions.Laplace.icdf` | 12/36 | 0 | 0.0 |
+| torch-2.15.0-cpu | f64 | cpu | norm.cdf | `distributions.Normal.cdf` | 52/432 | 0 | 0.0 |
+| torch-2.15.0-cpu | f64 | cpu | norm.logcdf | `special.log_ndtr` | 0/197 | 0 | 13.1 |
+| torch-2.15.0-cpu | f64 | cpu | norm.logpdf | `distributions.Normal.log_prob` | 0/396 | 0 | 14.5 |
+| torch-2.15.0-cpu | f64 | cpu | norm.logsf | `special.log_ndtr(-x)` | 0/229 | 0 | 13.1 |
+| torch-2.15.0-cpu | f64 | cpu | norm.ppf | `distributions.Normal.icdf` | 282/372 | 0 | 0.0 |
+| torch-2.15.0-cpu | f64 | cpu | poisson.logpmf | `distributions.Poisson.log_prob` | 13/53 | 0 | 7.6 |
+| torch-2.15.0-cpu | f64 | cpu | t.logpdf | `distributions.StudentT.log_prob` | 60/604 | 0 | 5.1 |
 | torch-2.15.0-cu132 | f64 | cuda | norm.cdf | `distributions.Normal.cdf` | 26/216 | 0 | 0.0 |
 | torch-2.15.0-cu132 | f64 | cuda | norm.logpdf | `distributions.Normal.log_prob` | 0/198 | 0 | 14.5 |
 | torch-2.15.0-cu132 | f64 | cuda | norm.ppf | `distributions.Normal.icdf` | 141/186 | 0 | 0.0 |
+
+## Battery 5: noncentral distributions and power calculators
+
+Sets `noncentral`, `power`: no runs yet.
+
+## Battery 6: autodiff gradients
+
+Set `grad`: no runs yet.
 
 ## Battery 3: version drift, scored against battery 1
 

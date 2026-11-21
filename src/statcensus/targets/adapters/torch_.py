@@ -5,10 +5,25 @@ Distribution objects (``torch.distributions``) and the special functions they ar
 on. Chi2 and Normal have no survival method, so ``special.gammaincc`` stands in for the
 chi-square SF and ``special.ndtr(-x)`` for the normal SF. ``cuda`` fails loudly when CUDA
 is not available: there is no silent fall-back to the CPU.
+
+Battery 4: ``log_prob`` of StudentT, Chi2, FisherSnedecor, Beta, Gamma, Binomial and
+Poisson; ``cdf`` and ``icdf`` of Gamma, Exponential, Cauchy and Laplace where defined;
+``special.log_ndtr`` for the normal log tails. Gamma and Exponential take the rate
+1/scale (exact: the sets' scales are powers of two).
 """
 
 NAME = "torch"
 PACKAGES = ["torch", "numpy"]
+
+
+#: family -> (distribution name, constructor from (D, T, args)) for log_prob
+LOGPDF = {
+    "t": ("StudentT", lambda D, T, a: D.StudentT(T(a["df"]))),
+    "chi2": ("Chi2", lambda D, T, a: D.Chi2(T(a["df"]))),
+    "f": ("FisherSnedecor", lambda D, T, a: D.FisherSnedecor(T(a["dfn"]), T(a["dfd"]))),
+    "beta": ("Beta", lambda D, T, a: D.Beta(T(a["a"]), T(a["b"]))),
+    "gamma": ("Gamma", lambda D, T, a: D.Gamma(T(a["shape"]), T(1.0 / a["scale"]))),
+}
 
 
 def setup(fmt, device):
@@ -52,6 +67,47 @@ def apis(function, a, ctx):
         return call
 
     fam, fn = function.split(".")
+    if fam == "norm" and fn in ("logcdf", "logsf"):
+        if fn == "logcdf":
+            yield "special.log_ndtr", run(lambda: torch.special.log_ndtr(T(a["x"])))
+        else:
+            yield "special.log_ndtr(-x)", run(lambda: torch.special.log_ndtr(-T(a["x"])))
+        return
+    if fn == "logpdf" and fam in LOGPDF:
+        name, make = LOGPDF[fam]
+        yield "distributions.%s.log_prob" % name, run(lambda: make(D, T, a).log_prob(T(a["x"])))
+        return
+    if fn == "logpmf":
+        if fam == "binom":
+            B = lambda: D.Binomial(total_count=T(float(a["n"])), probs=T(a["p"]))  # noqa: E731
+            yield "distributions.Binomial.log_prob", run(lambda: B().log_prob(T(float(a["k"]))))
+        elif fam == "poisson":
+            P = lambda: D.Poisson(T(a["mu"]))  # noqa: E731
+            yield "distributions.Poisson.log_prob", run(lambda: P().log_prob(T(float(a["k"]))))
+        return
+    if fam == "gamma":
+        G = lambda: D.Gamma(T(a["shape"]), T(1.0 / a["scale"]))  # noqa: E731
+        if fn == "cdf":
+            yield "distributions.Gamma.cdf", run(lambda: G().cdf(T(a["x"])))
+        elif fn == "sf":
+            yield (
+                "special.gammaincc(x*rate)",
+                run(
+                    lambda: torch.special.gammaincc(T(a["shape"]), T(a["x"]) * T(1.0 / a["scale"]))
+                ),
+            )
+        return
+    if fam in ("expon", "cauchy", "laplace"):
+        if fam == "expon":
+            name, make = "Exponential", lambda: D.Exponential(T(1.0 / a["scale"]))
+        else:
+            name = fam.capitalize()
+            make = lambda: getattr(D, name)(T(a["loc"]), T(a["scale"]))  # noqa: E731
+        if fn == "cdf":
+            yield "distributions.%s.cdf" % name, run(lambda: make().cdf(T(a["x"])))
+        elif fn == "ppf":
+            yield "distributions.%s.icdf" % name, run(lambda: make().icdf(T(a["p"])))
+        return
     if fam == "norm" and "scale" in a:
         N = lambda: D.Normal(T(a["loc"]), T(a["scale"]))  # noqa: E731
         if fn == "logpdf":

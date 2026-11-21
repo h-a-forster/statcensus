@@ -24,11 +24,12 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import json
 import os
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from fractions import Fraction
-from functools import cached_property
+from functools import cached_property, lru_cache
 from pathlib import Path
 
 from statcensus.points import Point, parse_id
@@ -90,6 +91,23 @@ FORMATS = {
 }
 #: Bounds of an overflow row: the true value lies beyond 2^1100 in magnitude.
 INF = ("inf", "-inf")
+#: The function registry: every function a row can name, its arguments and value kind.
+REGISTRY = Path(__file__).resolve().parents[2] / "schemas" / "functions.json"
+#: Value kinds scored with the absolute floor (docs/VECTORS.md section 2).
+FLOOR_KINDS = frozenset({"probability", "power"})
+
+
+@lru_cache(maxsize=1)
+def function_registry() -> dict:
+    return json.loads(REGISTRY.read_text(encoding="utf-8"))
+
+
+def value_kind(function: str) -> str:
+    """The value kind of ``family.function`` from the registry (the one source)."""
+    entry = function_registry()["functions"].get(function)
+    if entry is None:
+        raise ValueError(f"{function} is not in {REGISTRY.name}")
+    return entry["value"]
 
 
 def sha16(text: str) -> str:
@@ -195,8 +213,9 @@ class Vector:
         return parse_id(self.id)
 
     @property
-    def is_probability(self) -> bool:
-        return self.function.split(".")[1] in ("cdf", "sf", "pvalue")
+    def floored(self) -> bool:
+        """Scored with the absolute floor: the registry's value kind is a probability."""
+        return value_kind(self.function) in FLOOR_KINDS
 
     def hash_text(self) -> str:
         return "|".join(

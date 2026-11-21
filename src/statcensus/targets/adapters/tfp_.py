@@ -1,14 +1,17 @@
 """TensorFlow Probability adapter (binary64 and binary32, CPU). Generalised from the
 2026-11-09 study. Distribution objects: ``cdf``, ``survival_function``, ``quantile``,
 ``log_prob``; Clopper-Pearson lower bounds through ``Beta.quantile`` (TFP has no beta
-survival quantile, so upper bounds are not covered). Standalone: standard library, TF and
-TFP only."""
+survival quantile, so upper bounds are not covered). Battery 4: ``log_cdf``,
+``log_survival_function`` and ``log_prob`` too, and Gamma, Exponential (rate 1/scale, exact
+for the sets' power-of-two scales), Cauchy, Laplace and Poisson. Standalone: standard
+library, TF and TFP only."""
 
 import os
 
 NAME = "tfp"
 PACKAGES = ["tensorflow-probability", "tensorflow", "tf-keras", "numpy"]
-METHOD = {"cdf": "cdf", "sf": "survival_function", "ppf": "quantile", "logpdf": "log_prob"}
+METHOD = {"cdf": "cdf", "sf": "survival_function", "ppf": "quantile", "logpdf": "log_prob",
+          "logcdf": "log_cdf", "logsf": "log_survival_function", "logpmf": "log_prob"}  # fmt: skip
 
 
 def setup(fmt, device):
@@ -54,6 +57,16 @@ def apis(function, a, ctx):
     if fn not in METHOD:
         return
     m = METHOD[fn]
+    if fn == "logpmf":
+        if fam == "binom":
+            d = lambda: tfd.Binomial(total_count=T(float(a["n"])), probs=T(a["p"]))  # noqa: E731
+            yield "Binomial.log_prob", run(lambda: d().log_prob(T(float(a["k"]))))
+        elif fam == "poisson":
+            yield (
+                "Poisson.log_prob",
+                run(lambda: tfd.Poisson(rate=T(a["mu"])).log_prob(T(float(a["k"])))),
+            )
+        return
     if fam == "binom":
         if fn in ("cdf", "sf"):
             yield (
@@ -84,3 +97,13 @@ def apis(function, a, ctx):
         )
     elif fam == "beta":
         yield "Beta.%s" % m, run(lambda: getattr(tfd.Beta(T(a["a"]), T(a["b"])), m)(T(arg)))
+    elif fam == "gamma":
+        g = lambda: tfd.Gamma(concentration=T(a["shape"]), rate=T(1.0 / a["scale"]))  # noqa: E731
+        yield "Gamma.%s" % m, run(lambda: getattr(g(), m)(T(arg)))
+    elif fam == "expon":
+        e = lambda: tfd.Exponential(rate=T(1.0 / a["scale"]))  # noqa: E731
+        yield "Exponential.%s" % m, run(lambda: getattr(e(), m)(T(arg)))
+    elif fam in ("cauchy", "laplace"):
+        name = fam.capitalize()
+        d = lambda: getattr(tfd, name)(T(a["loc"]), T(a["scale"]))  # noqa: E731
+        yield "%s.%s" % (name, m), run(lambda: getattr(d(), m)(T(arg)))

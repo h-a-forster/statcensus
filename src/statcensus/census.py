@@ -21,6 +21,13 @@ from pathlib import Path
 from statcensus.score import Scored, read_results, score_row
 from statcensus.vectors import TABLE, Vector, read_vectors
 
+#: Vector set -> battery (docs/DESIGN.md 1): 1 certified tables, 4 distribution objects,
+#: 5 noncentral distributions and power calculators, 6 autodiff gradients. Battery 2 (StRD)
+#: and battery 3 (drift, a run kind) have no sets of their own.
+BATTERIES = {
+    "grid": 1, "random": 1, "everyday": 1, "beta": 1, "objects": 4, "dists": 4,
+    "noncentral": 5, "power": 5, "grad": 6,
+}  # fmt: skip
 #: Points shown by name in the scoreboard: (id, label).
 SPOTLIGHT = (("chi2.cdf(df=50.0;x=50.0)", "Chi2(50).cdf(50)"),)
 SCORED = ("correct", "wrong", "undecided")

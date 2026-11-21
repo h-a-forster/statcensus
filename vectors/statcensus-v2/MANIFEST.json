@@ -15,6 +15,42 @@
    "sha256": "8b9612e75aeb67a1f92702934eb0eb63dad6e380cd45073fc1dbf7e0c0a7723c",
    "not_enclosed": {}
   },
+  "dists-bfloat16.csv": {
+   "set": "dists",
+   "format": "bfloat16",
+   "points": 9245,
+   "points_sha256": "a792e39f9d37b2d22c9acce0232819d243d1f18fa7aba0df08b5bd8b8f053422",
+   "rows": 9245,
+   "sha256": "43ec5c248c96f39a03bc6e7b30955dc0d0ffbdf026e742cf99020197dfe4c369",
+   "not_enclosed": {}
+  },
+  "dists-binary16.csv": {
+   "set": "dists",
+   "format": "binary16",
+   "points": 7536,
+   "points_sha256": "de49235981a229cb2ae72fca9c43955bbc732d593f3951deb7908b1ddae456ed",
+   "rows": 7536,
+   "sha256": "9c29ef7f585c37d227d7473ee131bca1140ad23f9de5fd578c9adb8c822dfd61",
+   "not_enclosed": {}
+  },
+  "dists-binary32.csv": {
+   "set": "dists",
+   "format": "binary32",
+   "points": 9339,
+   "points_sha256": "b707b0c92f590fb9c1e13303c28bdc7d0640ce38acc4b28ef88f4d6dd8854cef",
+   "rows": 9339,
+   "sha256": "c703776c67e0208191a4734d6181ff79197610094fbb0b7189e64755bf5d04f6",
+   "not_enclosed": {}
+  },
+  "dists-binary64.csv": {
+   "set": "dists",
+   "format": "binary64",
+   "points": 9922,
+   "points_sha256": "730225e8d5ca3e6883df8b89424117aafb3987f88c79730b4441e3b9c3ea1b30",
+   "rows": 9922,
+   "sha256": "ab54af7423e1e042a93600c66a8a0550914e60e66238e9be2b562a43e2c4c05b",
+   "not_enclosed": {}
+  },
   "everyday-bfloat16.csv": {
    "set": "everyday",
    "format": "bfloat16",

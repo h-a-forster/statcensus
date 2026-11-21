@@ -15,6 +15,8 @@ from collections.abc import Callable, Iterator
 from fractions import Fraction
 
 from statcensus.points import (
+    BINOM_N,
+    BINOM_P,
     RANDOM_FAMILIES,
     Point,
     _logu,
@@ -176,6 +178,95 @@ def objects_points(n: int = 600) -> list[Point]:
     return list(out.values())
 
 
+# ------------------------------------------------- distribution objects (battery 4 proper)
+# The log-tail census and more families (docs/DESIGN.md section 9). Log tails and log
+# densities at the parameters and arguments of battery 1's deterministic points (grid and
+# everyday, so the deep tails are in), a fixed share of its random draws, the objects stub's
+# Normal(loc, scale) rows under the same ids, new families on small grids, and named rows.
+# Scales of gamma and the exponential are powers of two, so an API that takes the rate
+# 1/scale receives the same number as one that takes the scale.
+DISTS_RANDOM_PER_FAMILY = 300
+DISTS_P = (1e-300, 1e-100, 1e-30, 1e-10, 1e-5, 0.001, 0.025, 0.05, 0.5, 0.95, 0.975, 0.999)
+GAMMA_SHAPES = (0.1, 0.5, 1.0, 2.5, 10.0, 100.0, 1e4)
+GAMMA_SCALES = (2.0**-10, 0.25, 1.0, 4.0, 2.0**10)
+GAMMA_REL_X = (1e-6, 1e-3, 0.1, 0.5, 0.9, 1.0, 1.1, 1.5, 3.0, 10.0, 100.0)
+EXPON_SCALES = (2.0**-10, 0.125, 1.0, 8.0, 2.0**10)
+EXPON_Z = (1e-12, 1e-8, 1e-3, 0.1, 0.5, 1.0, 5.0, 30.0, 700.0)
+LOCSCALE = ((0.0, 1.0), (-3.5, 0.25), (1000.0, 7.0))
+LOCSCALE_Z = (-1e8, -1e3, -30.0, -2.0, -0.1, 0.0, 0.5, 1.0, 3.0, 30.0, 1e5)
+POISSON_MU = (0.001, 0.5, 3.0, 30.0, 1000.0, 1e4, 1e6, 1e8)
+LOG_TAIL_X = (-1e10, -1e5, -1000.0, -100.0, -40.0, 40.0, 100.0, 1000.0, 1e5, 1e10)
+T_LOGPDF_DF = (1e6, 1e8, 1e10)
+
+
+def dists_points() -> list[Point]:
+    out: dict[str, Point] = {}
+
+    def add(fam: str, fn: str, *params: tuple[str, int | float]) -> None:
+        pt = Point(fam, fn, params)
+        out.setdefault(pt.id, pt)
+
+    log_fn = {"cdf": "logcdf", "sf": "logsf"}
+    beta_grid = [
+        Point("beta", fn, (("a", a), ("b", b), ("x", x)))
+        for a, b in BETA_GRID_AB
+        if max(a, b) <= 1000.0
+        for x in (1e-10, 1e-3, 0.01, 0.1, 0.25, 0.5, 0.75, 0.9, 0.99, 0.999)
+        for fn in ("cdf", "sf")
+    ]
+    fixed = [*deterministic_grid(), *everyday_points(v2=True), *beta_grid]
+    for pt in fixed:
+        if pt.family in LOW_FAMILIES and pt.function in log_fn:
+            add(pt.family, log_fn[pt.function], *pt.params)
+            if pt.family != "norm":
+                add(pt.family, "logpdf", *pt.params)
+    for fam in RANDOM_FAMILIES:
+        if fam in LOW_FAMILIES:
+            draws = [pt for pt in random_points(fam) if pt.function in log_fn]
+            for pt in draws[:DISTS_RANDOM_PER_FAMILY]:
+                add(pt.family, log_fn[pt.function], *pt.params)
+    for x in LOG_TAIL_X:
+        for fn in ("logcdf", "logsf"):
+            add("norm", fn, ("x", x))
+    for pt in objects_points():
+        out.setdefault(pt.id, pt)
+    for s in GAMMA_SHAPES:
+        for sc in GAMMA_SCALES:
+            for r in GAMMA_REL_X:
+                x = float(f"{s * r:.6g}") * sc
+                for fn in ("cdf", "sf", "logcdf", "logsf", "logpdf"):
+                    add("gamma", fn, ("shape", s), ("scale", sc), ("x", x))
+            for q in DISTS_P:
+                for fn in ("ppf", "isf"):
+                    add("gamma", fn, ("shape", s), ("scale", sc), ("p", q))
+    for sc in EXPON_SCALES:
+        for z in EXPON_Z:
+            for fn in ("cdf", "sf", "logcdf"):
+                add("expon", fn, ("scale", sc), ("x", z * sc))
+        for q in DISTS_P:
+            add("expon", "ppf", ("scale", sc), ("p", q))
+    for fam in ("cauchy", "laplace"):
+        for loc, sc in LOCSCALE:
+            for z in LOCSCALE_Z:
+                for fn in ("cdf", "sf"):
+                    add(fam, fn, ("loc", loc), ("scale", sc), ("x", float(f"{loc + sc * z:.6g}")))
+            for q in DISTS_P:
+                add(fam, "ppf", ("loc", loc), ("scale", sc), ("p", q))
+    for n in BINOM_N:
+        for q in BINOM_P:
+            for k in sorted({0, 1, round(n * q), n // 2, n - 1, n}):
+                add("binom", "logpmf", ("n", n), ("p", q), ("k", k))
+    for mu in POISSON_MU:
+        sd = math.sqrt(mu)
+        for k in sorted({0, 1, *(round(mu + z * sd) for z in (-5, -1, 0, 1, 5, 50))}):
+            if k >= 0:
+                add("poisson", "logpmf", ("mu", mu), ("k", k))
+    for df in T_LOGPDF_DF:
+        for x in (0.0, 1.0, 3.0, 30.0):
+            add("t", "logpdf", ("df", df), ("x", x))
+    return list(out.values())
+
+
 # ---------------------------------------------- lower formats (binary32, binary16, bfloat16)
 
 
@@ -201,7 +292,7 @@ def round_input(x: float, fmt: str) -> float:
 
 #: Families with lower-format sets. Discrete families and Clopper-Pearson take integers or a
 #: level that the frameworks route through other functions; they are binary64 only.
-LOW_FAMILIES = ("norm", "t", "chi2", "f", "beta")
+LOW_FAMILIES = ("norm", "t", "chi2", "f", "beta", "gamma", "expon", "cauchy", "laplace")
 F32_FAMILIES = LOW_FAMILIES
 
 
@@ -286,6 +377,7 @@ TABLE_SETS: dict[str, dict[str, tuple[Maker, tuple[str, ...]]]] = {
         "everyday": (lambda: everyday_points(v2=True), _ALL),
         "beta": (beta_points, ("binary64",)),
         "objects": (objects_points, ("binary64",)),
+        "dists": (dists_points, _ALL),
     },
 }
 SETS = TABLE_SETS[TABLE]

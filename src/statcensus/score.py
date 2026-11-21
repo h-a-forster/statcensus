@@ -227,7 +227,7 @@ def _value_verdicts(vec: Vector, fmt: str, value: str) -> tuple:
     else:
         lo, hi = vec.lo_q, vec.hi_q
         tiny = max(abs(lo), abs(hi)) < Fraction(floor)
-        abs_ = floor if vec.is_probability or tiny else 0.0
+        abs_ = floor if vec.floored or tiny else 0.0
         vd = verdict(v, lo, hi, rel, abs_)
         tight = verdict(v, lo, hi, TIGHT[fmt], abs_)
         if lo == 0 < hi and vd == "wrong":

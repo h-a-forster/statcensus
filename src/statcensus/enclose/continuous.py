@@ -137,6 +137,21 @@ def chi2_sf(x: arb, k: arb) -> arb:
     return (x / 2).gamma_upper(k / 2, regularized=1)
 
 
+def gamma_cdf(x: arb, s: arb) -> arb:
+    """Regularised lower incomplete gamma P(s, x): the gamma CDF with unit scale."""
+    if not x > 0:
+        return arb(0)
+    if x <= s + 1:
+        return gamma_p_series(s, x)
+    return 1 - x.gamma_upper(s, regularized=1)
+
+
+def gamma_sf(x: arb, s: arb) -> arb:
+    if not x > 0:
+        return arb(1)
+    return x.gamma_upper(s, regularized=1)
+
+
 def f_cdf(x: arb, d1: arb, d2: arb) -> arb:
     if not x > 0:
         return arb(0)
@@ -174,6 +189,7 @@ FAMILIES: dict[str, tuple[Callable[..., arb], Callable[..., arb], tuple[str, ...
     "chi2": (chi2_cdf, chi2_sf, ("df",), "gamma_upper/series", 0.0),
     "f": (f_cdf, f_sf, ("dfn", "dfd"), "beta_lower", 0.0),
     "beta": (beta_cdf, beta_sf, ("a", "b"), "beta_lower", 0.0),
+    "gamma": (gamma_cdf, gamma_sf, ("shape",), "gamma_upper/series", 0.0),  # unit scale
 }
 
 

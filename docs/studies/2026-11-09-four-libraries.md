@@ -71,7 +71,7 @@ The normal rows pool all APIs. `special.ndtri` is clean in both precisions and i
 
 ## TensorFlow Probability 0.25.0 (TF 2.21.0)
 
-**Coverage:** Normal, Chi2, StudentT and Beta `cdf`, `survival_function`, `quantile`, and Binomial `cdf`, `survival_function`: 8,706 evaluations, with Clopper-Pearson lower bounds through `Beta.quantile`. There is no F distribution in this package, no `isf`, and `Binomial.quantile` raises `NotImplementedError`. The TFP 0.25.0 release notes say it was tested against TF 2.18. I used the latest published TF, 2.21.0, as asked: it imported and ran, but that pair is outside what TFP tested.
+**Coverage:** Normal, Chi2, StudentT and Beta `cdf`, `survival_function`, `quantile`, and Binomial `cdf`, `survival_function`: 8,706 evaluations, with Clopper-Pearson lower bounds through `Beta.quantile`. There is no F distribution in this package, no `isf`, and `Binomial.quantile` raises `NotImplementedError`. The TFP 0.25.0 release notes say it was tested against TF 2.18. The study used the latest published TF, 2.21.0: it imported and ran, but that pair is outside what TFP tested.
 
 | Precision | Family | Grid wrong | Random wrong (95% CP) |
 |---|---|---|---|
@@ -157,9 +157,9 @@ One report per library was drafted and later filed: pytorch#204127, jax#42458, t
 
 ## Disk and time
 
-Peak disk was 8.1 GB, under the 10 GB limit: uv cache 4.0, TFP venv 1.7, Julia 1.1 plus 0.28 zip and 0.14 depot, torch 0.6, JAX 0.4, reference venv 0.03. I deleted the uv cache mid-run, then all venvs, Julia, the depot and the zip at the end. The wall clock was about an hour, 05:18 to 06:17. The stated TFP estimate of 8 minutes held at about 3. Julia's first run took longer than expected because of precompilation and the hang. Julia's zip SHA-256 matched both the published `julia-1.13.3.sha256` and `versions.json`.
+Peak disk was 8.1 GB: uv cache 4.0, TFP venv 1.7, Julia 1.1 plus 0.28 zip and 0.14 depot, torch 0.6, JAX 0.4, reference venv 0.03. I deleted the uv cache mid-run, then all venvs, Julia, the depot and the zip at the end. The wall clock was about an hour, 05:18 to 06:17. Julia's first run took longer than expected because of precompilation and the hang. Julia's zip SHA-256 matched both the published `julia-1.13.3.sha256` and `versions.json`.
 
-Exact versions are kept: `torch/requirements.lock`, `jax/requirements.lock`, `tfp/requirements.lock`, `ref/requirements.lock`, `distributionsjl/proj/Manifest.toml`. Rerunning needs those environments rebuilt.
+The study's lock files lived in its data folder, which was not kept. The census environments `envs/torch-2.15.0-cpu/`, `envs/jax-0.12.0.1/` and `envs/tfp-0.25.0/` pin the same library releases, and `envs/distributionsjl-0.25.134/` carries the study's Manifest.toml.
 
 ## Limits
 

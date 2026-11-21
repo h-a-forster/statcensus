@@ -21,7 +21,7 @@ One row per point. The true value of the function at the exact input lies in `[l
 | `method`, `prec_bits` | How the enclosure was computed; 0 bits for exact rows and for the range proofs below. |
 | `lo`, `hi` | Decimal strings rounded outward to 25 (v1) or 40 (v2) significant digits; v2 also `-inf` / `inf` (below). |
 | `nearest` | The correctly rounded value in the row's format (hex, or `inf`/`-inf`), when both ends of the enclosure round to it; otherwise empty. |
-| `table` | Table version. A changed point list is a new table version, never an edit. |
+| `table` | Table version. A changed point list of an existing set is a new table version, never an edit; a new set is a new file of the current table. |
 | `sha` | First 16 hex digits of SHA-256 over `id|format|args|kind|method|prec_bits|lo|hi|table`. |
 
 C99 hex literals parse with `strtod` (C), `float.fromhex` (Python), `parse(Float64, s)`
@@ -33,6 +33,10 @@ its declared point ids, the points that have no row (`not_enclosed`, with the pr
 python-flint and mpmath versions. `statcensus verify` checks every table.
 
 ### Table versions
+
+Sets are append-only within a table: a new set is a new file with its own MANIFEST entry,
+and no existing file, point list or entry changes (`tests/data/manifest-pins.json` pins the
+entries). Changing the points of an existing set is a new table version.
 
 | | v1 (frozen) | v2 (current) |
 |---|---|---|
@@ -62,8 +66,14 @@ infinity of the right sign, or 0 (or a subnormal).
 | `wilcoxon` | `pvalue` (exact null) | `n`, `w`, `alternative` |
 | `mannwhitney` | `pvalue` (exact null) | `m`, `n`, `u`, `alternative` |
 | `ks` | `cdf`, `sf` of the one-sample two-sided statistic | `n`, `d` |
+| `norm`, `t`, `chi2`, `f`, `beta` | also `logcdf`, `logsf`; all but `norm` `logpdf` | as above |
+| `gamma` | `cdf`, `sf`, `logcdf`, `logsf`, `logpdf`, `ppf`, `isf` | `shape`, `scale` (rate 1/scale) |
+| `expon` | `cdf`, `sf`, `logcdf`, `ppf` | `scale` |
+| `cauchy`, `laplace` | `cdf`, `sf`, `ppf` | `loc`, `scale` |
+| `binom`, `poisson` | `logpmf` | `n`, `p`, `k`; `mu`, `k` |
 
-`cdf`, `sf` and `pvalue` are probabilities.
+Each function's value kind is in the registry (`schemas/functions.json`); `cdf`, `sf` and
+`pvalue` are probabilities.
 
 ### Sets
 
@@ -74,6 +84,7 @@ infinity of the right sign, or 0 (or a subnormal).
 | `everyday` | all four | conventional parameters and levels (table above); `Chi2(50).cdf(50)` is on it |
 | `beta` | binary64 | the beta extension of the 2026-11-09 study (seed `20261109:beta`; both shapes >= 5000 left out) |
 | `objects` | binary64 | battery 4 stub: Normal(loc, scale) `logpdf`, `cdf`, `ppf` |
+| `dists` | all four (binary64 only for the discrete families) | battery 4: log tails and log densities at the grid's and everyday set's parameters plus 300 random draws per family, the `objects` rows, gamma, exponential, Cauchy, Laplace, binomial and Poisson log pmfs, named rows (DESIGN 9) |
 
 Lower-format sets hold the binary64 points of the continuous families with every float
 input rounded to the format (nearest, ties to even) and enclosed afresh; points whose input
@@ -97,8 +108,9 @@ The tight tier is relative 2^(2-p) (2 to 4 ulps of the reference, p the format's
 and is reported next to the main verdict. binary16 and bfloat16 do not keep binary64's
 number of ulps: with 11 or 8 bits that would allow errors above 100%.
 
-The absolute floor applies to probabilities and to any reference lying entirely below the
-format's smallest normal number (a quantile in `[0, 2^-1100]` is matched by 0 or a
+The absolute floor applies to the value kinds `probability` and `power` (the registry,
+`schemas/functions.json`, gives each function's kind) and to any reference lying entirely
+below the format's smallest normal number (a quantile in `[0, 2^-1100]` is matched by 0 or a
 subnormal). A reference at or beyond 2^emax of the row's format in magnitude (including the
 `inf` rows) is matched only by an infinity of the right sign. A reference that straddles
 the overflow threshold (between the largest finite number and 2^emax) is `out-of-range`

@@ -7,7 +7,7 @@ from fractions import Fraction
 
 from flint import arb
 
-from statcensus.enclose import continuous, exact
+from statcensus.enclose import continuous, exact, objects
 from statcensus.enclose.arbutil import (
     EnclosureError,
     RootOutOfRange,
@@ -98,6 +98,27 @@ def enclose_point(pt: Point, table: str = TABLE) -> Enclosure:
     fam, fn = pt.family, pt.function
     if fam == "norm" and "scale" in p:
         return _norm_loc_scale(fn, p, spec)
+    if fam == "gamma" and fn == "logpdf":
+        return objects.logpdf(fam, p, spec.value_rel_width)
+    if fam == "gamma" and fn in ("ppf", "isf"):
+        # the unit-scale quantile times the scale (exact rationals; range rows included)
+        sc = Fraction(float(p["scale"]))
+        if not sc > 0:
+            raise ValueError("scale must be positive")
+        q = _quantile("gamma", fn, float(p["p"]), {"shape": float(p["shape"])}, spec)
+        lo = None if q.lo is None else q.lo * sc
+        return Enclosure(lo, None if q.hi is None else q.hi * sc, q.method, q.prec, q.kind)
+    if fam == "gamma":
+        return objects.gamma(fn, p, spec.value_rel_width)
+    if fn in ("logcdf", "logsf") and fam in continuous.FAMILIES:
+        params = {k: float(v) for k, v in p.items() if k != "x"}
+        return objects.log_tail(fam, fn, float(p["x"]), params, spec.value_rel_width)
+    if fn == "logpdf":
+        return objects.logpdf(fam, p, spec.value_rel_width)
+    if fn == "logpmf":
+        return objects.logpmf(fam, p, spec.value_rel_width)
+    if fam in ("expon", "cauchy", "laplace"):
+        return getattr(objects, fam)(fn, p, spec.value_rel_width)
     if fam in continuous.FAMILIES:
         params = {k: float(v) for k, v in p.items() if k not in ("x", "p")}
         if fn in ("cdf", "sf"):

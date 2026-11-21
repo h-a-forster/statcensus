@@ -55,6 +55,33 @@ The unit is an evaluation: one point through one API group, where APIs that retu
 - Quantiles whose true value lies below 2^-1100 or beyond 2^1100 (table v1 left them out) are now scored in binary64; beyond 2^1100 only an infinity of the right sign is right, below 2^-1100 anything within DBL_MIN of zero. Wrong, by what was returned: Distributions.jl 100 of 341 (below 2^-1100: 100 finite); SciPy 166 of 341 (beyond 2^1100: 99 finite; below 2^-1100: 67 finite); TFP 0 of 154.
 - Distributions.jl 0.25.134 (Julia 1.13.3) (all sets, binary64): most wrong values in `quantile(TDist)` 298 of 1181, `cquantile(TDist)` 283 of 1169, `cquantile(FDist)` 223 of 990.
 
+### Log-tail census (battery 4)
+
+Log tails, log densities and more distribution objects on the `dists` set, CPU runs.
+
+<!-- scoreboard:battery4 -->
+| Target | Version | Format | Device | Log tails wrong | Log tails worst LRE | Log densities and pmfs wrong | Log densities and pmfs worst LRE | Other wrong | Other worst LRE | Errors |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Distributions.jl | 0.25.134 (Julia 1.13.3) | f64 | cpu | 338/4999 | 0.0 | 85/2477 | 5.0 | 21/2361 | 0.0 | 85 |
+| JAX | 0.12.0.1 | f64 | cpu | 577/2635 | 0.0 | 111/2155 | 5.0 | 26/1457 | 7.6 | 0 |
+| PyTorch | 2.15.0 | f64 | cpu | 0/426 | 13.1 | 95/2477 | 5.1 | 250/1415 | 0.0 | 0 |
+| SciPy | 1.18.1 | f64 | cpu | 996/10113 | 0.0 | 43/2477 | 7.1 | 0/2366 | 12.9 | 0 |
+| TFP | 0.25.0 (TF 2.21.0) | f64 | cpu | 802/4135 | 0.0 | 22/2155 | 7.7 | 104/1946 | 0.0 | 0 |
+| JAX | 0.12.0.1 | f32 | cpu | 560/2635 | 0.0 | 66/1734 | 0.0 | 26/1441 | 0.0 | 0 |
+| PyTorch | 2.15.0 | f32 | cpu | 0/426 | 5.3 | 76/2056 | 0.0 | 183/1393 | 0.0 | 0 |
+| TFP | 0.25.0 (TF 2.21.0) | f32 | cpu | 797/4135 | 0.0 | 8/1734 | 1.7 | 70/1854 | 0.0 | 0 |
+| JAX | 0.12.0.1 | f16 | cpu | 419/1863 | 0.0 | 240/1455 | 0.0 | 10/860 | 0.0 | 654 |
+| PyTorch | 2.15.0 | f16 | cpu | - | - | 337/1719 | 0.0 | 20/1063 | 0.0 | 411 |
+| TFP | 0.25.0 (TF 2.21.0) | f16 | cpu | 83/379 | 0.0 | 121/1455 | 0.0 | 21/255 | 0.0 | 4198 |
+| JAX | 0.12.0.1 | bf16 | cpu | 645/2209 | 0.0 | 220/1734 | 0.0 | 15/1028 | 0.0 | 819 |
+| PyTorch | 2.15.0 | bf16 | cpu | - | - | 339/2056 | 0.0 | 239/1380 | 0.0 | 417 |
+| TFP | 0.25.0 (TF 2.21.0) | bf16 | cpu | 94/409 | 0.0 | 13/198 | 0.0 | 41/317 | 0.0 | 6740 |
+
+The `dists` set: log tails (`logcdf`, `logsf`) and log densities at battery 1's parameters, deep tails included, where the reference is the log of the Arb ball itself (a real number with relative digits even where the probability underflows every format); gamma, exponential, Cauchy and Laplace objects; binomial and Poisson log pmfs. Libraries cover different functions, so a row is not a ranking. Per function and API: the battery 4 table of `results/scoreboard.md` and `results/census.csv` (set `dists`).
+
+- Log tails (`logcdf`, `logsf`, binary64, `dists` set): wrong at Distributions.jl 338 of 4999 (165 of them 0 or -inf); JAX 577 of 2635 (419 of them 0 or -inf); PyTorch 0 of 426 (0 of them 0 or -inf); SciPy 996 of 10113 (742 of them 0 or -inf); TFP 802 of 4135 (552 of them 0 or -inf). At every such point the true log is finite and nonzero; 0 and -inf are what the log of a probability rounded to 1 or 0 returns.
+- `t.logpdf` at df 1e8 and 1e10, where `lgamma((df+1)/2) - lgamma(df/2)` cancels if computed as written, worst digits in binary64: Distributions.jl 5.0 (`logpdf(TDist)`); JAX 5.0 (`scipy.stats.t.logpdf`); PyTorch 5.1 (`distributions.StudentT.log_prob`); SciPy 14.8 (`stats.make_distribution(t).logpdf = stats.t.logpdf`); TFP 14.7 (`StudentT.log_prob`).
+
 ## Upstream outcomes
 
 Built from `gh api` (read-only) by `statcensus upstream --refresh`.
@@ -87,8 +114,8 @@ Snapshot of 2026-11-12 from `gh api` (`results/upstream.json`).
   one API group (aliases merged); the primary table is per function and API; libraries are
   compared only on the functions they all cover, with intervals that resample points.
 - **Batteries**: (1) certified tables; (2) NIST StRD; (3) version drift, scored as fixes,
-  regressions, error and digit changes against battery 1; (4) distribution objects (stub:
-  Normal).
+  regressions, error and digit changes against battery 1; (4) distribution objects; (5) noncentral
+  distributions and power calculators; (6) autodiff gradients (sections without runs say so).
 - **`statcensus.stats`** ([docs/STATS.md](docs/STATS.md)): Holm, BH, Wilson, Clopper-Pearson,
   sign-flip test and cluster bootstrap, with the NaN and n = 0 contracts written once.
 

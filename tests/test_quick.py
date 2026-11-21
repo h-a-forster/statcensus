@@ -1,5 +1,5 @@
-"""The quick battery's release choice and its change classification (finding 3 of the
-2026-11-13 review: noise near the tolerance must not fail the weekly job)."""
+"""The quick battery's release choice and its change classification (noise near the
+tolerance must not fail the weekly job)."""
 
 from datetime import UTC, datetime
 

@@ -144,3 +144,51 @@ def test_lower_format_points_and_cp_levels():
     (pt,) = by_level([parse_id("cp.lower(n=10;k=3;alpha=0.05)")])
     assert pt.id == "cp.lower(n=10;k=3;level=0.95)"
     assert Fraction(cp_alpha(pt.p)) == 1 - Fraction(0.95)
+
+
+def test_existing_manifest_entries_never_change():
+    """Sets are append-only within a table: a new set adds a file, and the entry of every
+    file that existed before (file hash, rows, declared points) stays as pinned."""
+    import json
+
+    pins = json.loads((ROOT / "tests" / "data" / "manifest-pins.json").read_text("utf-8"))
+    assert len(pins["files"]) == 22
+    mans = {}
+    for name, pin in pins["files"].items():
+        table, fname = name.split("/")
+        if table not in mans:
+            mans[table] = json.loads(
+                (ROOT / "vectors" / table / "MANIFEST.json").read_text("utf-8")
+            )
+        ent = mans[table]["files"][fname]
+        assert {k: ent[k] for k in pin} == pin, name
+
+
+def test_value_kind_comes_from_the_registry(monkeypatch):
+    """The absolute floor follows the registry's value kind, not the function's name: a
+    power (a probability under another name) 2e-308 off a reference of 3e-308 is within
+    DBL_MIN, so correct; relative to the reference it is 67% off."""
+    import json
+
+    from statcensus import score, vectors
+    from statcensus.score import score_row
+
+    score._VERDICTS.clear()
+    reg = json.loads((ROOT / "schemas" / "functions.json").read_text("utf-8"))
+    kinds = set(reg["value_kinds"])
+    assert {"logprobability", "power", "derivative", "samplesize"} <= kinds
+    assert all(f["value"] in kinds for f in reg["functions"].values())
+    reg["functions"]["ttest1.power"] = {"value": "power", "args": [["es", "n", "alpha"]]}
+    monkeypatch.setattr(vectors, "function_registry", lambda: reg, raising=False)
+    pid = "ttest1.power(es=0.0;n=10;alpha=5e-08)"
+    v = vectors.Vector(pid, "ttest1.power", "binary64", "", "certified", "test", 0, "3e-308",
+                       "3e-308", "", TABLE, "0123456789abcdef")  # fmt: skip
+    s = score_row({"id": pid, "api": "x", "value": (1e-308).hex(), "dtype": "float64"}, v,
+                  "binary64")  # fmt: skip
+    assert s.status == "correct"
+    # The same row as a derivative (no floor) is 67% off.
+    reg["functions"]["ttest1.power"]["value"] = "derivative"
+    score._VERDICTS.clear()
+    s = score_row({"id": pid, "api": "x", "value": (1e-308).hex(), "dtype": "float64"}, v,
+                  "binary64")  # fmt: skip
+    assert s.status == "wrong"

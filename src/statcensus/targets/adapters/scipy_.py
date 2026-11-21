@@ -3,12 +3,19 @@
 Calls (ported from certtables' scipy target at 134b0c9): ``scipy.stats`` distribution
 methods, ``binomtest(...).proportion_ci(method='exact')`` and the beta quantile route for
 Clopper-Pearson, ``fisher_exact``, ``wilcoxon`` and ``mannwhitneyu`` (exact), ``kstwo``.
+Battery 4 adds the log methods, ``special.log_ndtr``, and the new distribution
+infrastructure (``stats.Normal``, ``stats.Binomial``, ``stats.make_distribution``) where
+the installed release has it.
 """
 
 NAME = "scipy"
 PACKAGES = ["scipy", "numpy"]
 CONT = ("norm", "t", "chi2", "f", "beta")
 SHAPES = ("df", "dfn", "dfd", "a", "b")
+#: statcensus function -> method of the new infrastructure (scipy.stats.ContinuousDistribution)
+NEW = {"logcdf": "logcdf", "logsf": "logccdf", "logpdf": "logpdf", "cdf": "cdf", "sf": "ccdf",
+       "ppf": "icdf", "isf": "iccdf"}  # fmt: skip
+LOG = ("logcdf", "logsf", "logpdf")
 
 
 def wilcoxon_differences(n, w):
@@ -64,9 +71,84 @@ def _quiet(fn):
     return call
 
 
+def _new_infra(stats, fam, shape_args):
+    """The new-infrastructure object, or None when the release does not have it."""
+    if fam == "norm":
+        return getattr(stats, "Normal", None) and stats.Normal(mu=0.0, sigma=1.0)
+    make = getattr(stats, "make_distribution", None)
+    if make is None:
+        return None
+    return make(getattr(stats, fam))(**shape_args)
+
+
+def _battery4(stats, special, fam, fn, a):
+    """APIs for the battery 4 functions (log tails, log densities, more families)."""
+    arg = a["x"] if "x" in a else a.get("p")
+    if fn in ("logcdf", "logsf") and fam in CONT:
+        shape = [a[k] for k in SHAPES if k in a]
+        method = getattr(getattr(stats, fam), fn)
+        yield "stats.%s.%s" % (fam, fn), _quiet(lambda: method(arg, *shape))
+        if fam == "norm":
+            sign = 1.0 if fn == "logcdf" else -1.0
+            yield (
+                "special.log_ndtr" + ("" if sign > 0 else "(-x)"),
+                _quiet(lambda: special.log_ndtr(sign * arg)),
+            )
+        d = _new_infra(stats, fam, {k: a[k] for k in SHAPES if k in a})
+        if d is not None:
+            yield "stats.%s.%s" % (_name(fam), NEW[fn]), _quiet(lambda: getattr(d, NEW[fn])(arg))
+    elif fn == "logpdf" and fam in CONT:
+        shape = [a[k] for k in SHAPES if k in a]
+        yield "stats.%s.logpdf" % fam, _quiet(lambda: getattr(stats, fam).logpdf(arg, *shape))
+        d = _new_infra(stats, fam, {k: a[k] for k in SHAPES if k in a})
+        if d is not None:
+            yield "stats.%s.logpdf" % _name(fam), _quiet(lambda: d.logpdf(arg))
+    elif fam == "gamma":
+        yield (
+            "stats.gamma.%s(scale)" % fn,
+            _quiet(lambda: getattr(stats.gamma, fn)(arg, a["shape"], scale=a["scale"])),
+        )
+        make = getattr(stats, "make_distribution", None)
+        if make is not None:
+            d = make(stats.gamma)(a=a["shape"]) * a["scale"]
+            yield (
+                "stats.make_distribution(gamma)*scale.%s" % NEW[fn],
+                _quiet(lambda: getattr(d, NEW[fn])(arg)),
+            )
+    elif fam == "expon":
+        yield (
+            "stats.expon.%s(scale)" % fn,
+            _quiet(lambda: getattr(stats.expon, fn)(arg, scale=a["scale"])),
+        )
+    elif fam in ("cauchy", "laplace"):
+        yield (
+            "stats.%s.%s(loc,scale)" % (fam, fn),
+            _quiet(lambda: getattr(getattr(stats, fam), fn)(arg, loc=a["loc"], scale=a["scale"])),
+        )
+    elif (fam, fn) == ("binom", "logpmf"):
+        yield "stats.binom.logpmf", _quiet(lambda: stats.binom.logpmf(a["k"], a["n"], a["p"]))
+        if getattr(stats, "Binomial", None) is not None:
+            yield (
+                "stats.Binomial.logpmf",
+                _quiet(lambda: stats.Binomial(n=a["n"], p=a["p"]).logpmf(a["k"])),
+            )
+    elif (fam, fn) == ("poisson", "logpmf"):
+        yield "stats.poisson.logpmf", _quiet(lambda: stats.poisson.logpmf(a["k"], a["mu"]))
+
+
+def _name(fam):
+    return "Normal" if fam == "norm" else "make_distribution(%s)" % fam
+
+
 def apis(function, a, ctx):
     stats = ctx["stats"]
     fam, fn = function.split(".")
+    battery4 = fn in LOG or fn == "logpmf" or fam in ("gamma", "expon", "cauchy", "laplace")
+    if battery4 and not (fam == "norm" and "scale" in a):  # Normal(loc, scale): the stub's APIs
+        from scipy import special
+
+        yield from _battery4(stats, special, fam, fn, a)
+        return
     if fam in CONT and "scale" not in a:
         dist = getattr(stats, fam)
         shape = [a[k] for k in SHAPES if k in a]

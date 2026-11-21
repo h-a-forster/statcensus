@@ -54,7 +54,7 @@ def apis(function, a, ctx):
                 "stats.proportion.binom_test(smaller)",
                 _quiet(lambda: bt(k, n, p, alternative="smaller")),
             )
-        else:  # P(X > k) = P(X >= k + 1)
+        elif fn == "sf":  # P(X > k) = P(X >= k + 1)
             yield (
                 "stats.proportion.binom_test(larger)",
                 _quiet(lambda: bt(k + 1, n, p, alternative="larger")),

@@ -39,11 +39,16 @@ verdict differs from the committed baseline.
   `schemas/results-line.schema.json`; a new function goes into `schemas/functions.json`.
 - Nothing under `enclose/` may read a target; a reference must not depend on an
   implementation under test. A `certified` row is an enclosure, never an estimate.
-- A changed point list is a new table version (`vectors.TABLES`, `sets.TABLE_SETS`), never
-  an edit. v1 is frozen (its set definitions are pinned by MANIFEST point hashes;
-  `test_identical_to_certtables_v1_sample` pins its rows to certtables v1); v2 is current.
+- A changed point list of an existing set is a new table version (`vectors.TABLES`,
+  `sets.TABLE_SETS`), never an edit; a new set is a new file in the current table, and the
+  MANIFEST entries of existing files never change (`tests/data/manifest-pins.json`). Register
+  a set only together with its points: an empty set, once built, is frozen. v1 is frozen (its
+  set definitions are pinned by MANIFEST point hashes; `test_identical_to_certtables_v1_sample`
+  pins its rows to certtables v1); v2 is current.
   Every raw result is against the current table: after a new table, delete `results/raw/`
   and rerun.
+- The value kind of a function (`schemas/functions.json`) decides how it is scored (the
+  absolute floor for `probability` and `power`); never infer it from the function's name.
 - Generated, never hand-edited: everything in `results/` except `raw/`, `strd/raw/`,
   `strd/reference.csv` and `upstream.json`, which are the inputs. README table rows are copied
   from `results/scoreboard.md`; a row written by hand must contain `(by hand)`.

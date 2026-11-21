@@ -1,4 +1,4 @@
-"""statcensus.stats against certified enclosures and statsmodels (audit section 5.3)."""
+"""statcensus.stats against certified enclosures and statsmodels."""
 
 import math
 import random

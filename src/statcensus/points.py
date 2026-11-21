@@ -23,8 +23,6 @@ EXACT = ("binom", "fisher", "wilcoxon", "mannwhitney", "ks")
 FAMILIES = (*CONTINUOUS, "beta", "cp", *EXACT)
 #: Families of the random-draw census (log-uniform over the parameter domain).
 RANDOM_FAMILIES = (*CONTINUOUS, "cp")
-#: Functions whose value is a probability (scored with an absolute floor; DESIGN 4.2).
-PROBABILITY_FUNCTIONS = {"cdf", "sf", "pvalue"}
 
 
 def _fmt(v: object) -> str:
@@ -57,10 +55,6 @@ class Point:
     @property
     def p(self) -> dict[str, int | float | str]:
         return dict(self.params)
-
-    @property
-    def is_probability(self) -> bool:
-        return self.function in PROBABILITY_FUNCTIONS
 
 
 def parse_id(pid: str) -> Point:

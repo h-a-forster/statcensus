@@ -61,6 +61,28 @@ def _cdf_sf(fam: str, a: dict):
             lambda x: mp.betainc(d1 / 2, d2 / 2, 0, d1 * x / (d1 * x + d2), regularized=True),
             lambda x: mp.betainc(d2 / 2, d1 / 2, 0, d2 / (d2 + d1 * x), regularized=True),
         )
+    if fam == "gamma":
+        s, sc = mp.mpf(a["shape"]), mp.mpf(a["scale"])
+        return (
+            lambda x: mp.gammainc(s, 0, x / sc, regularized=True),
+            lambda x: mp.gammainc(s, x / sc, mp.inf, regularized=True),
+        )
+    if fam == "expon":
+        sc = mp.mpf(a["scale"])
+        return (lambda x: -mp.expm1(-x / sc)), (lambda x: mp.exp(-x / sc))
+    if fam == "cauchy":
+        loc, sc = mp.mpf(a["loc"]), mp.mpf(a["scale"])
+        return (lambda x: mp.mpf(1) / 2 + mp.atan((x - loc) / sc) / mp.pi), (
+            lambda x: mp.mpf(1) / 2 - mp.atan((x - loc) / sc) / mp.pi
+        )
+    if fam == "laplace":
+        loc, sc = mp.mpf(a["loc"]), mp.mpf(a["scale"])
+
+        def lcdf(x):
+            z = (x - loc) / sc
+            return mp.exp(z) / 2 if z <= 0 else 1 - mp.exp(-z) / 2
+
+        return lcdf, lambda x: lcdf(2 * loc - x)
     if fam == "beta":
         aa, bb = mp.mpf(a["a"]), mp.mpf(a["b"])
 
@@ -98,12 +120,67 @@ def _brute_mwu(m: int, n: int, u: int, alt: str) -> Fraction:
     return {"less": le, "greater": ge, "two-sided": min(Fraction(1), 2 * min(le, ge))}[alt]
 
 
+def _logpdf(fam: str, a: dict):
+    """mpmath log densities from its beta and gamma functions (density, then log)."""
+    x = mp.mpf(a["x"])
+    if fam == "t":
+        n = mp.mpf(a["df"])
+        return -(n + 1) / 2 * mp.log1p(x * x / n) - mp.log(mp.sqrt(n) * mp.beta(n / 2, 0.5))
+    if fam == "chi2":
+        k = mp.mpf(a["df"]) / 2
+        return mp.log(x ** (k - 1) * mp.exp(-x / 2) / (2**k * mp.gamma(k)))
+    if fam == "f":
+        d1, d2 = mp.mpf(a["dfn"]), mp.mpf(a["dfd"])
+        w = d1 * x / (d1 * x + d2)
+        dens = w ** (d1 / 2) * (1 - w) ** (d2 / 2) / (x * mp.beta(d1 / 2, d2 / 2))
+        return mp.log(dens)
+    if fam == "beta":
+        aa, bb = mp.mpf(a["a"]), mp.mpf(a["b"])
+        return mp.log(x ** (aa - 1) * (1 - x) ** (bb - 1) / mp.beta(aa, bb))
+    if fam == "gamma":
+        s, sc = mp.mpf(a["shape"]), mp.mpf(a["scale"])
+        return mp.log((x / sc) ** (s - 1) * mp.exp(-x / sc) / (mp.gamma(s) * sc))
+    raise KeyError(fam)
+
+
+def _log_probability(p_small, p_other):
+    """log P from P, or log1p(-Q) when P is above 1/2 (mpmath keeps the exponent)."""
+    return mp.log(p_small) if p_small <= 0.5 else mp.log1p(-p_other)
+
+
 def check_row(row: dict) -> bool | None:
     """True when mpmath's value (or the sign test for a quantile) agrees with the row,
     False when it contradicts it, None when the row is outside this check's scope."""
     fam, fn = row["function"].split(".")
     a = decode_args(row["args"])
     lo, hi = row["lo"], row["hi"]
+    big = any(isinstance(v, float) and abs(v) > 1e4 for k, v in a.items() if k not in "xp")
+    if fn == "logpmf":
+        k = a["k"]
+        if fam == "binom":
+            n, q = a["n"], mp.mpf(a["p"])
+            v = mp.log(mp.binomial(n, k)) + k * mp.log(q) + (n - k) * mp.log1p(-q)
+        else:
+            mu = mp.mpf(a["mu"])
+            v = mp.log(mp.exp(-mu) * mu**k / mp.factorial(k))
+        return _inside(v, lo, hi)
+    if fn in ("logcdf", "logsf") and not big:
+        cdf, sf = _cdf_sf(fam, a)
+        x = mp.mpf(a["x"])
+        P, Q = (cdf(x), sf(x)) if fn == "logcdf" else (sf(x), cdf(x))
+        return _inside(_log_probability(P, Q), lo, hi)
+    if fn == "logpdf" and fam != "norm" and not big:
+        return _inside(_logpdf(fam, a), lo, hi)
+    if fam in ("gamma", "expon", "cauchy", "laplace") and not big:
+        cdf, sf = _cdf_sf(fam, a)
+        if fn in ("cdf", "sf"):
+            return _inside((cdf if fn == "cdf" else sf)(mp.mpf(a["x"])), lo, hi)
+        p = mp.mpf(a["p"])
+        F = cdf if fn == "ppf" else sf
+        sgn = 1 if fn == "ppf" else -1
+        ok_lo = lo == "-inf" or sgn * (F(mp.mpf(lo)) - p) <= SLACK * p
+        ok_hi = hi == "inf" or sgn * (F(mp.mpf(hi)) - p) >= -SLACK * p
+        return ok_lo and ok_hi
     if fam in ("norm", "t", "chi2", "f", "beta"):
         if any(isinstance(v, float) and abs(v) > 1e4 for k, v in a.items() if k not in "xp"):
             return None

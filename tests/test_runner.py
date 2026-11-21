@@ -121,3 +121,52 @@ def test_a_device_request_never_falls_back(tmp_path, monkeypatch):
         envs.run_target(cmd, vfile, out, "binary64", "cuda", target="fake-0",
                         vectors_sha256="x", log=lambda m: None)  # fmt: skip
     assert not out.exists() or "value" not in out.read_text()
+
+
+ROUTES = {  # one point per battery 4 family pattern -> the SciPy APIs it must reach
+    "norm.logcdf(x=-3.0)": {"stats.norm.logcdf", "special.log_ndtr", "stats.Normal.logcdf"},
+    "t.logsf(df=3.0;x=2.0)": {"stats.t.logsf", "stats.make_distribution(t).logccdf"},
+    "beta.logpdf(a=2.0;b=5.0;x=0.3)": {"stats.beta.logpdf", "stats.make_distribution(beta).logpdf"},
+    "gamma.isf(shape=2.5;scale=4.0;p=0.05)": {
+        "stats.gamma.isf(scale)", "stats.make_distribution(gamma)*scale.iccdf"},
+    "expon.logcdf(scale=0.125;x=0.001)": {"stats.expon.logcdf(scale)"},
+    "laplace.ppf(loc=-3.5;scale=0.25;p=0.975)": {"stats.laplace.ppf(loc,scale)"},
+    "binom.logpmf(n=20;p=0.25;k=5)": {"stats.binom.logpmf", "stats.Binomial.logpmf"},
+    "poisson.logpmf(mu=3.0;k=2)": {"stats.poisson.logpmf"},
+}  # fmt: skip
+
+
+def test_scipy_adapter_routes_battery_4_functions():
+    """Each new family pattern reaches the intended APIs (not a battery 1 method of the same
+    family, such as binom.sf for binom.logpmf), and an easy point is scored correct."""
+    import pytest
+
+    pytest.importorskip("scipy")
+    from statcensus.targets.runner import decode_args, load_adapter
+
+    ad = load_adapter(str(envs.ADAPTERS / "scipy_.py"))
+    ctx = ad.setup("binary64", "cpu")
+    for pid, want in ROUTES.items():
+        v = make_vector(parse_id(pid), "binary64", enclose_point(parse_id(pid)))
+        got = {}
+        for api, call in ad.apis(v.function, decode_args(v.args), ctx):
+            value, dtype = call()
+            rec = {"id": pid, "api": api, "value": float(value).hex(), "dtype": dtype}
+            got[api] = score_row(rec, v, "binary64").status
+        assert set(got) == want, pid
+        assert set(got.values()) == {"correct"}, (pid, got)
+
+
+def test_statsmodels_adapter_skips_battery_4_functions():
+    """statsmodels has none of the battery 4 functions: binom.logpmf must not fall into its
+    binomial-tail branch (which would score a tail probability as a log pmf)."""
+    import pytest
+
+    pytest.importorskip("statsmodels")
+    from statcensus.targets.runner import decode_args, load_adapter
+
+    ad = load_adapter(str(envs.ADAPTERS / "statsmodels_.py"))
+    ctx = ad.setup("binary64", "cpu")
+    for pid in ROUTES:
+        v = make_vector(parse_id(pid), "binary64", enclose_point(parse_id(pid)))
+        assert list(ad.apis(v.function, decode_args(v.args), ctx)) == [], pid

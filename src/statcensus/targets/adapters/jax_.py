@@ -5,8 +5,8 @@ functions is covered without an edit. Standalone: standard library and jax only.
 
 NAME = "jax"
 PACKAGES = ["jax", "jaxlib", "numpy"]
-FAMS = ("norm", "t", "chi2", "f", "beta", "binom")
-SHAPES = ("df", "dfn", "dfd", "a", "b")
+FAMS = ("norm", "t", "chi2", "f", "beta", "binom", "gamma", "expon", "cauchy", "laplace", "poisson")
+SHAPES = ("df", "dfn", "dfd", "a", "b", "shape")
 
 
 def setup(fmt, device):
@@ -59,21 +59,32 @@ def apis(function, a, ctx):
     fam, fn = function.split(".")
     if fam not in FAMS:
         return
+    if fam == "norm" and fn in ("logcdf", "logsf"):
+        sign = 1.0 if fn == "logcdf" else -1.0
+        name = "scipy.special.log_ndtr" + ("" if sign > 0 else "(-x)")
+        yield name, run(lambda: jax.scipy.special.log_ndtr(sign * T(a["x"])))
     dist = getattr(stats, fam, None)
     method = getattr(dist, fn, None)
     if method is None:
         return
+    arg = a["p"] if "p" in a and fam not in ("binom",) else a.get("x")
     if "scale" in a:
-        arg = a["p"] if fn == "ppf" else a["x"]
+        kw = {"scale": T(a["scale"])}
+        if "loc" in a:
+            kw["loc"] = T(a["loc"])
+        tag = "(loc,scale)" if "loc" in a else "(scale)"
+        shape = [T(a["shape"])] if "shape" in a else []
         yield (
-            "scipy.stats.norm.%s(loc,scale)" % fn,
-            run(lambda: method(T(arg), loc=T(a["loc"]), scale=T(a["scale"]))),
+            "scipy.stats.%s.%s%s" % (fam, fn, tag),
+            run(lambda: method(T(arg), *shape, **kw)),
         )
         return
     if fam == "binom":
         yield "scipy.stats.binom.%s" % fn, run(lambda: method(T(a["k"]), T(a["n"]), T(a["p"])))
         return
-    arg = a["x"] if fn in ("cdf", "sf") else a["p"]
+    if fam == "poisson":
+        yield "scipy.stats.poisson.%s" % fn, run(lambda: method(T(a["k"]), T(a["mu"])))
+        return
     shape = [a[k] for k in SHAPES if k in a]
     yield "scipy.stats.%s.%s" % (fam, fn), run(lambda: method(T(arg), *[T(s) for s in shape]))
 

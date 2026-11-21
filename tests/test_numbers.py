@@ -1,4 +1,4 @@
-"""Numbers that cannot drift (audit section 5.5): every table row and every prose line with a
+"""Numbers that cannot drift: every table row and every prose line with a
 number in README.md is copied from the generated scoreboard, and the committed summaries
 regenerate exactly from the committed inputs. CI also runs `statcensus report` and
 `git diff --exit-code results/`."""

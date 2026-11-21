@@ -1,6 +1,6 @@
 """Replicate torch's _igam_helper_asymptotic_series in plain Python, table parsed from Math.h,
 once with single-precision pi (as shipped) and once with double pi, against torch's output and
-the enclosure. Run in ref/venv. usage: torch_igam_pi.py Math.h torch-f64-scored.csv"""
+the enclosure. Standard library only. usage: torch_igam_pi.py Math.h torch-f64-scored.csv"""
 import csv, math, re, sys
 src = open(sys.argv[1]).read()
 tab = src[src.index("static constexpr scalar_t d[25][25]"):]

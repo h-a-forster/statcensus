@@ -124,7 +124,18 @@ end
 # ------------------------------------------------------------------------------ the APIs
 
 const FN = Dict("cdf" => (cdf, "cdf"), "sf" => (ccdf, "ccdf"),
-                "ppf" => (quantile, "quantile"), "isf" => (cquantile, "cquantile"))
+                "ppf" => (quantile, "quantile"), "isf" => (cquantile, "cquantile"),
+                "logcdf" => (logcdf, "logcdf"), "logsf" => (logccdf, "logccdf"),
+                "logpdf" => (logpdf, "logpdf"), "logpmf" => (logpdf, "logpdf"))
+
+"The battery 4 distributions with a scale or a location: name and constructor."
+function scaled(fam, a)
+    fam == "gamma" && return ("Gamma(shape,scale)", Gamma(a["shape"], a["scale"]))
+    fam == "expon" && return ("Exponential(scale)", Exponential(a["scale"]))
+    fam == "cauchy" && return ("Cauchy(loc,scale)", Cauchy(a["loc"], a["scale"]))
+    fam == "laplace" && return ("Laplace(loc,scale)", Laplace(a["loc"], a["scale"]))
+    return nothing
+end
 
 "(api, thunk) pairs for one vector row."
 function apis(function_::AbstractString, a::Dict{String,Any})
@@ -138,6 +149,13 @@ function apis(function_::AbstractString, a::Dict{String,Any})
         elseif fn == "upper" && k < n
             push!(out, ("cquantile(Beta)", () -> cquantile(Beta(Float64(k + 1), Float64(n - k)), alpha / 2)))
         end
+    elseif fam in ("gamma", "expon", "cauchy", "laplace") && haskey(FN, fn)
+        f, name = FN[fn]
+        dname, _ = scaled(fam, a)
+        arg = haskey(a, "x") ? a["x"] : a["p"]
+        push!(out, ("$name($dname)", () -> f(scaled(fam, a)[2], arg)))
+    elseif fam == "poisson" && fn == "logpmf"
+        push!(out, ("logpdf(Poisson)", () -> logpdf(Poisson(a["mu"]), a["k"])))
     elseif fam == "binom"
         f, name = FN[fn]
         push!(out, ("$name(Binomial)", () -> f(Binomial(a["n"], a["p"]), a["k"])))
@@ -156,7 +174,7 @@ function apis(function_::AbstractString, a::Dict{String,Any})
         fn == "ppf" && push!(out, ("quantile(Normal(loc,scale))", () -> quantile(D(), a["p"])))
     elseif haskey(FN, fn) && fam in ("norm", "t", "chi2", "f", "beta")
         f, name = FN[fn]
-        arg = fn in ("cdf", "sf") ? a["x"] : a["p"]
+        arg = haskey(a, "x") ? a["x"] : a["p"]
         if fam == "norm"
             push!(out, ("$name(Normal)", () -> f(Normal(0.0, 1.0), arg)))
         elseif fam == "t"

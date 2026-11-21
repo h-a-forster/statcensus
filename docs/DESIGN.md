@@ -41,6 +41,12 @@ differ anywhere stay separate groups even where they agree.
 - **GPU**: for the same release and inputs, evaluations wrong on both devices, on the GPU
   only and on the CPU only, at the main and the tight tier, and the LRE of each device: a
   verdict that differs while both devices lose the same digits is a threshold effect.
+- **Batteries 4 to 6**: distribution objects (`objects`, `dists`), noncentral distributions
+  and power calculators (`noncentral`, `power`) and autodiff gradients (`grad`), each scored
+  like battery 1 and reported per run, function and API group in its own scoreboard section
+  (`census.BATTERIES` maps sets to batteries). Values that are not probabilities (log
+  probabilities, powers, derivatives, sample sizes) are scored by their value kind in the
+  registry (docs/VECTORS.md section 2).
 - **StRD** (battery 2): LRE against NIST's certified values and the shortfall below the
   representation ceiling.
 
@@ -199,7 +205,8 @@ search range as final (`not_enclosed.jsonl`) and any other failure as retryable
 has a row or a final entry. On 20 cores table v1 took about 25 minutes and table v2 (49,563
 points at 40 digits) about an hour, half of it in a few dozen beta points with large shapes.
 
-Changing a set changes its point hash: publish a new table version.
+Changing a set changes its point hash: publish a new table version. Adding a set does not:
+sets are append-only within a table (docs/VECTORS.md, Table versions).
 
 ## 4. Scoring
 
@@ -246,12 +253,12 @@ Adapters (`src/statcensus/targets/adapters/`):
 
 | Adapter | Formats, devices | APIs |
 |---|---|---|
-| `scipy_` | binary64 CPU (binary32 for StRD only) | `scipy.stats` distribution methods, `binomtest(...).proportion_ci` (given the level itself, table v2), `fisher_exact`, `wilcoxon`, `mannwhitneyu`, `kstwo` |
+| `scipy_` | binary64 CPU (binary32 for StRD only) | `scipy.stats` distribution methods (log methods included), `special.log_ndtr`, the new infrastructure (`stats.Normal`, `stats.Binomial`, `stats.make_distribution` of t, chi2, F, beta, gamma), `binomtest(...).proportion_ci` (given the level itself, table v2), `fisher_exact`, `wilcoxon`, `mannwhitneyu`, `kstwo` |
 | `statsmodels_` | binary64 CPU | `proportion_confint(method='beta')`, `binom_test` tails; OLS for StRD |
-| `torch_` | all four formats; CPU and CUDA | `distributions.Normal/Chi2`, `special.ndtr/ndtri/gammainc/gammaincc` |
+| `torch_` | all four formats; CPU and CUDA | `distributions.Normal/Chi2`, `special.ndtr/ndtri/gammainc/gammaincc/log_ndtr`; battery 4: `log_prob` of StudentT, Chi2, FisherSnedecor, Beta, Gamma, Binomial, Poisson; `cdf`/`icdf` of Gamma, Exponential, Cauchy, Laplace where defined |
 | `jax_` | all four formats; CPU (GPU needs a CUDA jaxlib: Linux only) | every `jax.scipy.stats` method that exists in the release |
-| `tfp_` | all four formats; CPU | `Normal`, `StudentT`, `Chi2`, `Beta`, `Binomial` methods; Clopper-Pearson lower through `Beta.quantile` |
-| Julia runner, `distributionsjl` | binary64 CPU | Distributions.jl `cdf`, `ccdf`, `quantile`, `cquantile`, `logpdf` of Normal, TDist, Chisq, FDist, Beta, Binomial, Hypergeometric (Fisher one-sided), KSDist; Clopper-Pearson through Beta quantiles |
+| `tfp_` | all four formats; CPU | `Normal`, `StudentT`, `Chi2`, `Beta`, `Binomial`, `Gamma`, `Exponential`, `Cauchy`, `Laplace`, `Poisson` methods (`log_cdf`, `log_survival_function`, `log_prob` included); Clopper-Pearson lower through `Beta.quantile` |
+| Julia runner, `distributionsjl` | binary64 CPU | Distributions.jl `cdf`, `ccdf`, `quantile`, `cquantile`, `logpdf`, `logcdf`, `logccdf` of Normal, TDist, Chisq, FDist, Beta, Gamma, Exponential, Cauchy, Laplace, Binomial, Poisson, Hypergeometric (Fisher one-sided), KSDist; Clopper-Pearson through Beta quantiles |
 
 Device requests never fall back: a `cuda` run on a machine without CUDA exits with an error
 before the first call.
@@ -298,11 +305,39 @@ share; the certified oracle reports it in the "wrong on both" column. On 2026-11
 binary32 `Normal.cdf(-4)` was called a CUDA-only error; both devices lose about 3.5 digits
 (LRE 3.56 and 3.17) and the tolerance falls between them, so it was a threshold effect.
 
-## 9. Battery 4: distribution objects (stub)
+## 9. Battery 4: distribution objects
 
-One family so far: `Normal(loc, scale)` `log_prob`, `cdf` and `icdf` through the
-frameworks' distribution objects at log-uniform `loc` and `scale`. To extend: add families to
-`sets.objects_points` and their enclosures to `enclose._norm_loc_scale`'s neighbours.
+The `objects` stub (`Normal(loc, scale)` `log_prob`, `cdf` and `icdf` at log-uniform `loc`
+and `scale`) is frozen; the `dists` set (`sets.dists_points`) repeats its rows under the
+same ids and adds the log-tail census and more families. References are in
+`enclose/objects.py`:
+
+- **Log tails** (`logcdf`, `logsf` of norm, t, chi2, f, beta, gamma): the log of battery 1's
+  CDF/SF ball, never the `[0, 2^-1100]` shortcut. Arb exponents are unbounded, so a log tail
+  is a real number with relative digits even where the probability underflows every format
+  (`t.logsf(df=1e6;x=1e5)` is about -4.6e6, the probability about 10^-2000000). When the
+  probability is above 1/2 the log is `log1p(-Q)` of the other tail, which keeps relative
+  digits near 0. A log value certainly within 2^-1100 of 0 is stored as `[-2^-1100, 0]`
+  (method suffix `;within-2^-1100-of-0`): every format rounds it to 0 or a subnormal, and
+  its exact endpoints would be megabit rationals. From |x| = 1e6 the normal tail uses the
+  asymptotic series of erfc (DLMF 7.12.1) with the remainder bounded by the first omitted
+  term (DLMF 7.12(ii)), because Arb's erfc has no finite ball at x = 1e10; a test checks the
+  two routes overlap where both work.
+- **Log densities**: closed forms in ball arithmetic (`lgamma`, `log1p`), escalating
+  precision until the ball is tight, so the `lgamma` difference of `t.logpdf` at df = 1e10
+  does not cancel.
+- **Gamma(shape, scale)**: the chi-square code at `x / scale`; quantiles are the unit-scale
+  root times the scale. Scales of gamma and the exponential are powers of two, so `x / scale`
+  is exact and an API that takes the rate `1/scale` (PyTorch, TFP) receives the same number.
+- **Exponential, Cauchy, Laplace**: closed forms (`expm1`, `atan` of `-1/z` below 0,
+  `log1p`); quantiles in closed form (`-cot(pi p)` for the Cauchy lower half), no root search.
+- **Binomial and Poisson log pmfs**: `log C(n, k) + k log p + (n - k) log1p(-p)` at the exact
+  double `p`, and `k log mu - mu - lgamma(k + 1)`.
+
+Tests check identities rather than restating the formulas: `exp(logcdf) + exp(logsf) - 1`
+contains 0; gamma with scale 2 is chi-square; the exponential is gamma with shape 1; Cauchy
+is t with df 1; `cdf(ppf(p))` contains `p`; the binomial log pmf matches the exact rational
+pmf; and a seeded sample of every file against mpmath at 60 digits.
 
 ## 10. Upstream outcomes
 

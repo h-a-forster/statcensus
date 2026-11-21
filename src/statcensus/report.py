@@ -18,6 +18,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from statcensus.census import (
+    BATTERIES,
     DRIFT_KINDS,
     LIBRARIES,
     SCORED,
@@ -41,7 +42,14 @@ from statcensus.vectors import TABLE
 LABEL = {k: v[0] for k, v in LIBRARIES.items()}
 FMT = {"binary64": "f64", "binary32": "f32", "binary16": "f16", "bfloat16": "bf16"}
 FORMAT_ORDER = tuple(FMT)
+#: Sets of the battery 1 tables (with the battery 4 stub's column, as before battery 4 grew).
 SETS = ("grid", "random", "everyday", "beta", "objects")
+#: Battery sections of the scoreboard after battery 1: number -> title.
+BATTERY_TITLES = {
+    4: "distribution objects",
+    5: "noncentral distributions and power calculators",
+    6: "autodiff gradients",
+}
 BOOT = 2000
 #: A run enters the cross-library comparison of its format when it covers at least this
 #: many functions (statsmodels covers only Clopper-Pearson and is reported apart).
@@ -307,8 +315,9 @@ def generate(root: Path = ROOT) -> dict:
         json.dumps(summary, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
     )
     board = scoreboard(
-        head, shared, functions, cen, steps, gpu, strd, upstream, highlights, _coverage(runs)
-    )
+        head, shared, functions, cen, steps, gpu, strd, upstream, highlights, _coverage(runs),
+        _logtail_rows(runs),
+    )  # fmt: skip
     (res / "scoreboard.md").write_text(board, encoding="utf-8", newline="\n")
     return summary
 
@@ -387,6 +396,8 @@ def _function_rows(runs: dict[tuple, Run]) -> list[dict]:
     cells: dict[tuple, dict[str, list[Scored]]] = defaultdict(lambda: defaultdict(list))
     for r in runs.values():
         for vset, rows in r.by_set.items():
+            if vset not in SETS:
+                continue
             for s in rows:
                 cells[(r.key, s.function, s.api)][vset].append(s)
     out = []
@@ -533,8 +544,8 @@ def _highlights(runs, steps, gpu, files, vecs) -> list[str]:
     edge_n: dict[str, int] = defaultdict(int)
     edge_wrong: dict[tuple[str, str, str], int] = defaultdict(int)
     for f in files:
-        if f.battery != "census" or f.meta["format"] != "binary64":
-            continue
+        if f.battery != "census" or f.meta["format"] != "binary64" or BATTERIES[f.vset] != 1:
+            continue  # the quantiles table v1 left out: battery 1's sets
         vf = vecs[f.meta["vectors"]]
         for s in f.rows:
             v = vf.get(s.id)
@@ -568,6 +579,7 @@ def _highlights(runs, steps, gpu, files, vecs) -> list[str]:
             "sign is right, below 2^-1100 anything within DBL_MIN of zero. Wrong, by what was "
             "returned: " + "; ".join(parts) + "."
         )
+    out += _battery4_highlights(runs)
     jl = _find(runs, "distributionsjl", "binary64", "cpu")
     if jl:
         by: dict[tuple[str, str], Counts] = defaultdict(Counts)
@@ -583,6 +595,46 @@ def _highlights(runs, steps, gpu, files, vecs) -> list[str]:
                 "values in " + ", ".join(parts) + "."
             )
     return out
+
+
+def _battery4_highlights(runs: dict[tuple, Run]) -> list[str]:
+    """The log-tail census in two sentences: binary64 log tails by library (and how many
+    wrong values were 0 or an infinity, the signature of log(cdf) and log(sf)), and the
+    lgamma cancellation rows of t.logpdf at large df."""
+    out = []
+    parts, named = [], []
+    for r in sorted(runs.values(), key=Run.sort_key):
+        if r.format != "binary64" or r.device != "cpu":
+            continue
+        ds = r.rows("dists")
+        tails = [s for s in ds if s.function.split(".")[1] in ("logcdf", "logsf")]
+        tails = [s for s in tails if s.status in SCORED]
+        if tails:
+            wrong = [s for s in tails if s.status == "wrong"]
+            flat = sum(returned_kind(s.value) in ("zero", "infinite") for s in wrong)
+            parts.append(f"{r.label} {len(wrong)} of {len(tails)} ({flat} of them 0 or -inf)")
+        big = [s for s in ds if s.function == "t.logpdf" and s.status in SCORED
+               and float(s.id.split("df=")[1].split(";")[0]) >= 1e8]  # fmt: skip
+        if big:
+            worst = min(big, key=lambda s: (_lre_or0(s), s.id))
+            named.append(f"{r.label} {_lre(_lre_or0(worst))} (`{worst.api}`)")
+    if parts:
+        out.append(
+            "- Log tails (`logcdf`, `logsf`, binary64, `dists` set): wrong at "
+            + "; ".join(parts)
+            + ". At every such point the true log is finite and nonzero; 0 and -inf are what the "
+            "log of a probability rounded to 1 or 0 returns."
+        )
+    if named:
+        out.append(
+            "- `t.logpdf` at df 1e8 and 1e10, where `lgamma((df+1)/2) - lgamma(df/2)` cancels "
+            "if computed as written, worst digits in binary64: " + "; ".join(named) + "."
+        )
+    return out
+
+
+def _lre_or0(s: Scored) -> float:
+    return 0.0 if math.isnan(s.lre_lo) else s.lre_lo
 
 
 #: What a wrong value was, in the order the highlights list them.
@@ -602,6 +654,63 @@ def returned_kind(value: str) -> str:
 
 
 # ------------------------------------------------------------------------- scoreboard
+
+
+#: Battery 4 summary columns: function name suffixes per group.
+LOGTAIL_GROUPS = (
+    ("Log tails", ("logcdf", "logsf")),
+    ("Log densities and pmfs", ("logpdf", "logpmf")),
+    ("Other", ("cdf", "sf", "ppf", "isf")),
+)
+
+
+def _logtail_rows(runs: dict[tuple, Run]) -> list[list]:
+    """The log-tail census: per run, wrong / scored and the worst LRE on the `dists` set,
+    by group of functions (log tails; log densities and pmfs; the rest)."""
+    rows = []
+    for r in sorted(runs.values(), key=Run.sort_key):
+        ds = r.rows("dists")
+        if not ds:
+            continue
+        cells = [r.label, lib_version(r.meta), FMT[r.format], r.device]
+        err = 0
+        for _, suffixes in LOGTAIL_GROUPS:
+            c = Counts()
+            for s in ds:
+                if s.function.split(".")[1] in suffixes:
+                    c.add(s)
+            err += c.error
+            cells += [_frac(c.wrong, c.scored), _lre(c.lre_min) if c.scored else "-"]
+        rows.append([*cells, err])
+    return rows
+
+
+def _battery_section(
+    n: int, title: str, cen: dict[tuple, Counts], summary: list[list]
+) -> list[str]:
+    """Battery ``n``: one row per (run, function, API group) over the battery's sets,
+    after an optional summary table (battery 4: the log-tail census)."""
+    sets = [vs for vs, b in BATTERIES.items() if b == n]
+    by: dict[tuple, Counts] = defaultdict(Counts)
+    for (env, fmt, dev, vset, fn, api), c in cen.items():
+        if vset in sets and not env.startswith("drift-") and c.scored + c.error:
+            by[(env, fmt, dev, fn, api)].merge(c)
+    L = [f"## Battery {n}: {title}", ""]
+    if summary:
+        cols = ["Target", "Version", "Format", "Device"]
+        for name, _ in LOGTAIL_GROUPS:
+            cols += [f"{name} wrong", f"{name} worst LRE"]
+        L += _table([*cols, "Errors"], summary) + ["", LOGTAIL_NOTE, ""]
+    if not by:
+        names = ", ".join(f"`{s}`" for s in sets)
+        return L + [f"{'Set' if len(sets) == 1 else 'Sets'} {names}: no runs yet.", ""]
+    rows = [
+        [env, FMT[fmt], dev, fn, f"`{api}`", _frac(c.wrong, c.scored), c.error, _lre(c.lre_min)]
+        for (env, fmt, dev, fn, api), c in sorted(by.items())
+    ]
+    cols = ["Env", "Format", "Device", "Function", "API", "Wrong", "Errors", "Worst LRE"]
+    return L + _table(cols, rows) + [""]
+
 
 INTRO = (
     "Generated by `statcensus report` from `vectors/` and `results/`; do not edit. Table `"
@@ -627,7 +736,19 @@ UNIT_NOTE = (
 )
 
 
-def scoreboard(head, shared, functions, cen, steps, gpu, strd, upstream, highlights, cover) -> str:
+LOGTAIL_NOTE = (
+    "The `dists` set: log tails (`logcdf`, `logsf`) and log densities at battery 1's "
+    "parameters, deep tails included, where the reference is the log of the Arb ball itself "
+    "(a real number with relative digits even where the probability underflows every "
+    "format); gamma, exponential, Cauchy and Laplace objects; binomial and Poisson log pmfs. "
+    "Libraries cover different functions, so a row is not a ranking. Per function and API: "
+    "the battery 4 table of `results/scoreboard.md` and `results/census.csv` (set `dists`)."
+)
+
+
+def scoreboard(
+    head, shared, functions, cen, steps, gpu, strd, upstream, highlights, cover, logtail
+) -> str:
     L = ["# statcensus scoreboard", "", INTRO, ""]
     L += ["## Headline: libraries on their shared functions (battery 1)", ""]
     cols = ["Target", "Version", "Format", "Device", "Grid wrong", "Random wrong (95% CI)",
@@ -684,18 +805,8 @@ def scoreboard(head, shared, functions, cen, steps, gpu, strd, upstream, highlig
         "",
     ]
 
-    L += ["## Battery 4: distribution objects (stub: Normal(loc, scale))", ""]
-    rows = []
-    for (env, fmt, dev, vset, fn, api), c in sorted(cen.items()):
-        if vset == "objects" and not env.startswith("drift-") and c.scored + c.error:
-            rows.append(
-                [env, FMT[fmt], dev, fn, f"`{api}`", _frac(c.wrong, c.scored), c.error,
-                 _lre(c.lre_min)]
-            )  # fmt: skip
-    L += _table(
-        ["Env", "Format", "Device", "Function", "API", "Wrong", "Errors", "Worst LRE"], rows
-    )
-    L += [""]
+    for n, title in BATTERY_TITLES.items():
+        L += _battery_section(n, title, cen, logtail if n == 4 else [])
 
     L += ["## Battery 3: version drift, scored against battery 1", ""]
     rows = [

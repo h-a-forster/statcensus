@@ -1,9 +1,9 @@
 # statcensus.stats
 
-One module for the helpers the portfolio copied into many repos (audit 2026-11-12, section
-5.3): `holm`, `bh`, `wilson`, `clopper_pearson`, `sign_flip_test`, `cluster_bootstrap`.
-Standard library only, plus python-flint for the certified Clopper-Pearson bounds. Other repos
-adopt it at their next results-changing release; frozen studies never.
+One module for statistical helpers that several related projects had each copied: `holm`,
+`bh`, `wilson`, `clopper_pearson`, `sign_flip_test`, `cluster_bootstrap`. Standard library
+only, plus python-flint for the certified Clopper-Pearson bounds. Projects that copied them
+adopt it at their next results-changing release; frozen studies keep their copies.
 
 ## Contracts, written once
 

@@ -1,7 +1,6 @@
 # Origin
 
-statcensus merges three earlier repositories into one living census, as proposed by a
-portfolio audit on 2026-11-12 (project "P2"):
+statcensus merges three earlier repositories into one living census (2026-11-12):
 
 - **certtables** (v0.1.0, commit 134b0c9f19a8): Arb enclosures, the grid and random draws,
   the verdict rule. Ported as `enclose/`, `points.py`, `lre.py`, `score.py`.
@@ -47,7 +46,7 @@ MATLAB, R, SAS, Boost and Mathematica, arXiv 1306.5294; SciPy's one-sided KS, ar
 a bug both share. No living, certified, cross-library census of distribution functions was
 found on 2026-11-12.
 
-## Filing etiquette learned so far
+## Filing etiquette
 
 | Project | Policy (as read 2026-11-09 to 11-12) |
 |---|---|
@@ -59,7 +58,7 @@ found on 2026-11-12.
 
 The census drafts nothing and posts nothing; a person files.
 
-## What would kill it
+## Risks
 
 Reporting time, not compute: JAX and SciPy want human-written reports, about 15 minutes
 each. Second risk: the yield dries up after the first pass and the census becomes a
