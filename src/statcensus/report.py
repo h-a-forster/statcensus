@@ -530,25 +530,43 @@ def _highlights(runs, steps, gpu, files, vecs) -> list[str]:
             f"tolerance ({tol:.2g} relative, about {-math.log10(tol):.1f} digits) falls between "
             "them: a threshold effect, not a CUDA-only defect."
         )
-    edge = {"wrong": defaultdict(int), "n": defaultdict(int)}
+    edge_n: dict[str, int] = defaultdict(int)
+    edge_wrong: dict[tuple[str, str, str], int] = defaultdict(int)
     for f in files:
         if f.battery != "census" or f.meta["format"] != "binary64":
             continue
         vf = vecs[f.meta["vectors"]]
         for s in f.rows:
             v = vf.get(s.id)
-            edge_row = v is not None and (
-                ";beyond-2^1100" in v.method or ";below-2^-1100" in v.method
-            )
-            if edge_row and v.function.split(".")[1] in ("ppf", "isf") and s.status in SCORED:
+            if v is None or v.function.split(".")[1] not in ("ppf", "isf"):
+                continue
+            side = next((sd for sd in EDGE_SIDES if f";{sd}" in v.method), None)
+            if side and s.status in SCORED:
                 lab = LABEL[f.meta["adapter"]]
-                edge["n"][lab] += 1
-                edge["wrong"][lab] += s.status == "wrong"
-    if edge["n"]:
-        parts = [f"{lab} {edge['wrong'][lab]} of {edge['n'][lab]}" for lab in sorted(edge["n"])]
+                edge_n[lab] += 1
+                if s.status == "wrong":
+                    edge_wrong[lab, side, returned_kind(s.value)] += 1
+    if edge_n:
+        parts = []
+        for lab in sorted(edge_n):
+            wrong = sum(c for (lb, _, _), c in edge_wrong.items() if lb == lab)
+            sides = []
+            for sd in EDGE_SIDES:
+                kinds = [
+                    f"{edge_wrong[lab, sd, k]} {k}"
+                    for k in RETURNED_KINDS
+                    if edge_wrong.get((lab, sd, k))
+                ]
+                if kinds:
+                    sides.append(f"{EDGE_SIDES[sd]}: " + ", ".join(kinds))
+            parts.append(
+                f"{lab} {wrong} of {edge_n[lab]}" + (f" ({'; '.join(sides)})" if sides else "")
+            )
         out.append(
             "- Quantiles whose true value lies below 2^-1100 or beyond 2^1100 (table v1 left "
-            "them out) are now scored in binary64; wrong: " + ", ".join(parts) + "."
+            "them out) are now scored in binary64; beyond the range only an infinity of the "
+            "right sign is right, below it anything within DBL_MIN of zero. Wrong, by what was "
+            "returned: " + "; ".join(parts) + "."
         )
     jl = _find(runs, "distributionsjl", "binary64", "cpu")
     if jl:
@@ -565,6 +583,22 @@ def _highlights(runs, steps, gpu, files, vecs) -> list[str]:
                 "values in " + ", ".join(parts) + "."
             )
     return out
+
+
+#: What a wrong value was, in the order the highlights list them.
+RETURNED_KINDS = ("nan", "infinite", "zero", "finite")
+#: Vector method tags of the quantile rows table v1 left out, and how the highlights name them.
+EDGE_SIDES = {"beyond-2^1100": "beyond 2^1100", "below-2^-1100": "below 2^-1100"}
+
+
+def returned_kind(value: str) -> str:
+    """The kind of a returned value: nan, infinite, zero or finite (nonzero)."""
+    v = parse_value(value)
+    if math.isnan(v):
+        return "nan"
+    if math.isinf(v):
+        return "infinite"
+    return "zero" if v == 0 else "finite"
 
 
 # ------------------------------------------------------------------------- scoreboard

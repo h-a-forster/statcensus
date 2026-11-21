@@ -883,7 +883,7 @@
   "- PyTorch's `Normal.icdf` computes `erfinv(2p - 1)` (the defect listed on 2026-11-09 in docs/origin.md, and in a 2020 PyTorch forum thread): in binary32 on the CPU it is wrong at 52 of 62 random points (48 of them -inf), `special.ndtri` at 0 of 62.",
   "- TFP's `survival_function` falls back to `1 - cdf` (tfp#2040): wrong at 33 of 555 everyday binary64 evaluations, against 1 of 555 for its `cdf`.",
   "- CPU and CUDA verdicts differ at 5 binary32 evaluations of PyTorch, each within 0.5 digits of LRE (for example `norm.cdf(x=-3.9916698932647705)`: 3.6 digits on the CPU, 3.2 on CUDA). The binary32 tolerance (0.00054 relative, about 3.3 digits) falls between them: a threshold effect, not a CUDA-only defect.",
-  "- Quantiles whose true value lies below 2^-1100 or beyond 2^1100 (table v1 left them out) are now scored in binary64; wrong: Distributions.jl 100 of 341, SciPy 166 of 341, TFP 0 of 154.",
+  "- Quantiles whose true value lies below 2^-1100 or beyond 2^1100 (table v1 left them out) are now scored in binary64; beyond the range only an infinity of the right sign is right, below it anything within DBL_MIN of zero. Wrong, by what was returned: Distributions.jl 100 of 341 (below 2^-1100: 100 finite); SciPy 166 of 341 (beyond 2^1100: 99 finite; below 2^-1100: 67 finite); TFP 0 of 154.",
   "- Distributions.jl 0.25.134 (Julia 1.13.3) (all sets, binary64): most wrong values in `quantile(TDist)` 298 of 1181, `cquantile(TDist)` 283 of 1169, `cquantile(FDist)` 223 of 990."
  ],
  "shared_functions": {
