@@ -564,8 +564,8 @@ def _highlights(runs, steps, gpu, files, vecs) -> list[str]:
             )
         out.append(
             "- Quantiles whose true value lies below 2^-1100 or beyond 2^1100 (table v1 left "
-            "them out) are now scored in binary64; beyond the range only an infinity of the "
-            "right sign is right, below it anything within DBL_MIN of zero. Wrong, by what was "
+            "them out) are now scored in binary64; beyond 2^1100 only an infinity of the right "
+            "sign is right, below 2^-1100 anything within DBL_MIN of zero. Wrong, by what was "
             "returned: " + "; ".join(parts) + "."
         )
     jl = _find(runs, "distributionsjl", "binary64", "cpu")
