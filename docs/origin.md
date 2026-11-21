@@ -61,6 +61,6 @@ The census drafts nothing and posts nothing; a person files.
 
 ## What would kill it
 
-The owner's time, not compute: JAX and SciPy want human-written reports, about 15 minutes
+Reporting time, not compute: JAX and SciPy want human-written reports, about 15 minutes
 each. Second risk: the yield dries up after the first pass and the census becomes a
 regression monitor, which is still worth keeping.

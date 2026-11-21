@@ -60,6 +60,9 @@ verdict differs from the committed baseline.
 - `uv run` re-syncs the project and fails on Windows while a background `statcensus` holds
   `.venv/Scripts/statcensus.exe`; use `uv run --no-sync` for a second command meanwhile (and
   `uv add --no-sync`, then `uv pip install` the locked version, to add a dependency).
+- uv's managed Pythons can fail on Windows with os error 448 ("untrusted mount point") when
+  their folder under `AppData/Roaming/uv/python` is a junction; `uv sync --python <a system
+  Python 3.12>` works.
 - Julia and its package depot live in the cache (`STATCENSUS_CACHE`, default
   `~/.cache/statcensus`), never in the repo; `statcensus envs` verifies the download against
   `configs/julia-<version>.sha256` (the official checksum file). Julia runs offline.

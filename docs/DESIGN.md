@@ -215,7 +215,7 @@ from the value to the nearer end of the enclosure in units in the last place of 
 
 A certified-wrong verdict is a proof about the exact input and the declared tolerance, not
 a judgement about whether a maintainer should care. Two known classes are certified wrong
-but are conventions rather than defects, and are not filtered (yet: backlog):
+but are conventions rather than defects, and are not filtered yet:
 
 - `ks.cdf` at `d` one rounding above `1/(2n)` (for example `n = 10`, `d = 0.05`): the
   exact double is just above the support edge, the true value is about 1e-166, and returning

@@ -1,6 +1,6 @@
 # Ported from certtables (MIT), src/certtables/grid.py at commit
 # 134b0c9f19a88721a47376903ce5abee91fadba0 (v0.1.0). Group-sequential points are not ported
-# (backlog); the everyday, binary32, beta and objects sets are new here.
+# (yet); the everyday, binary32, beta and objects sets are new here.
 """Points, the declared deterministic grid and the seeded random draws
 (docs/DESIGN.md section 3).
 
