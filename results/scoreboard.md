@@ -651,12 +651,12 @@ LRE against the NIST certified values (capped at their printed digits). The *sho
 
 ## Upstream outcomes
 
-Snapshot of 2026-11-12 from `gh api` (`results/upstream.json`).
+Snapshot of 2026-12-13 from `gh api` (`results/upstream.json`).
 
 | Issue | Finding | Filed | Outcome | Time to close | Labels |
 |---|---|---|---|---|---|
-| scipy/scipy#26692 | `stats.f.isf` loses the upper tail (inf below q = 1.1e-16) | 2026-11-12 | open, fix proposed (PR #26696) | - | defect, scipy.stats |
+| scipy/scipy#26692 | `stats.f.isf` loses the upper tail (inf below q = 1.1e-16) | 2026-11-12 | open, fix proposed (PR #26696, PR #27134) | - | defect, scipy.stats |
 | JuliaStats/Distributions.jl#2111 | `KSDist` cdf: missing power in `cdf_durbin` (33% off in the body) | 2026-11-09 | fixed (PR #2112), closed 2026-11-09 | 2.6 h | - |
-| pytorch/pytorch#204127 | `special.gammainc`: single-precision pi in the asymptotic series (7 digits lost at Chi2(50).cdf(50)) | 2026-11-09 | open | - | - |
+| pytorch/pytorch#204127 | `special.gammainc`: single-precision pi in the asymptotic series (7 digits lost at Chi2(50).cdf(50)) | 2026-11-09 | open, fix proposed (PR #208750) | - | module: numerical-stability, module: special, module: windows, triaged |
 | jax-ml/jax#42458 | `gammainc`/`gammaincc` at large a: cancellation in the prefactor | 2026-11-09 | open | - | - |
-| tensorflow/probability#2040 | `survival_function` falls back to `1 - cdf` for Chi2, Gamma, Beta, Binomial | 2026-11-09 | open | - | - |
+| tensorflow/probability#2040 | `survival_function` falls back to `1 - cdf` for Chi2, Gamma, Beta, Binomial | 2026-11-09 | open, fix proposed (PR #2043) | - | - |

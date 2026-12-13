@@ -1357,7 +1357,7 @@
    "finding": "`stats.f.isf` loses the upper tail (inf below q = 1.1e-16)",
    "issue": "scipy/scipy#26692",
    "labels": "defect, scipy.stats",
-   "outcome": "open, fix proposed (PR #26696)",
+   "outcome": "open, fix proposed (PR #26696, PR #27134)",
    "time_to_close": "-"
   },
   {
@@ -1372,8 +1372,8 @@
    "filed": "2026-11-09",
    "finding": "`special.gammainc`: single-precision pi in the asymptotic series (7 digits lost at Chi2(50).cdf(50))",
    "issue": "pytorch/pytorch#204127",
-   "labels": "-",
-   "outcome": "open",
+   "labels": "module: numerical-stability, module: special, module: windows, triaged",
+   "outcome": "open, fix proposed (PR #208750)",
    "time_to_close": "-"
   },
   {
@@ -1389,7 +1389,7 @@
    "finding": "`survival_function` falls back to `1 - cdf` for Chi2, Gamma, Beta, Binomial",
    "issue": "tensorflow/probability#2040",
    "labels": "-",
-   "outcome": "open",
+   "outcome": "open, fix proposed (PR #2043)",
    "time_to_close": "-"
   }
  ],
