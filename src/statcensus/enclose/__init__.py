@@ -7,7 +7,7 @@ from fractions import Fraction
 
 from flint import arb
 
-from statcensus.enclose import continuous, exact, objects
+from statcensus.enclose import continuous, exact, noncentral, objects
 from statcensus.enclose.arbutil import (
     EnclosureError,
     RootOutOfRange,
@@ -91,6 +91,24 @@ def _quantile(fam: str, fn: str, prob: float, params: dict, spec: TableSpec) -> 
         raise
 
 
+def _nc_quantile(fam: str, fn: str, p: dict, spec: TableSpec) -> Enclosure:
+    """A noncentral quantile with the same out-of-range row convention as :func:`_quantile`."""
+    try:
+        return noncentral.quantile(fam, fn, p, spec.root_rel_width, spec.point_bits)
+    except RootOutOfRange as exc:
+        if not spec.out_of_range_rows:
+            raise
+        labels = {"ncx2": "poisson-gamma", "ncf": "poisson-beta", "nct": "lenth-as243"}
+        label = labels[fam]
+        if exc.side == "below" and fam in ("ncx2", "ncf"):
+            return Enclosure(Fraction(0), TINY, f"arb-root:{label};below-2^-1100", 0)
+        if exc.side == "beyond" and exc.limit is not None:
+            if exc.limit > 0:
+                return Enclosure(X_MAX, None, f"arb-root:{label};beyond-2^1100", 0)
+            return Enclosure(None, -X_MAX, f"arb-root:{label};beyond-2^1100", 0)
+        raise
+
+
 def enclose_point(pt: Point, table: str = TABLE) -> Enclosure:
     """Enclosure for one point of any vector set, to the precision of ``table``."""
     spec = TABLES[table]
@@ -119,6 +137,12 @@ def enclose_point(pt: Point, table: str = TABLE) -> Enclosure:
         return objects.logpmf(fam, p, spec.value_rel_width)
     if fam in ("expon", "cauchy", "laplace"):
         return getattr(objects, fam)(fn, p, spec.value_rel_width)
+    if fam in ("ncx2", "ncf", "nct", "ncbeta"):
+        if fn in ("cdf", "sf"):
+            return noncentral.value(fam, fn, p, spec.value_rel_width)
+        return _nc_quantile(fam, fn, p, spec)
+    if fn == "power":
+        return noncentral.power(fam, p, spec.value_rel_width, spec.point_bits)
     if fam in continuous.FAMILIES:
         params = {k: float(v) for k, v in p.items() if k not in ("x", "p")}
         if fn in ("cdf", "sf"):

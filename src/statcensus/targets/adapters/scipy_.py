@@ -11,6 +11,7 @@ the installed release has it.
 NAME = "scipy"
 PACKAGES = ["scipy", "numpy"]
 CONT = ("norm", "t", "chi2", "f", "beta")
+NC_CONT = ("ncx2", "ncf", "nct")
 SHAPES = ("df", "dfn", "dfd", "a", "b")
 #: statcensus function -> method of the new infrastructure (scipy.stats.ContinuousDistribution)
 NEW = {"logcdf": "logcdf", "logsf": "logccdf", "logpdf": "logpdf", "cdf": "cdf", "sf": "ccdf",
@@ -140,9 +141,52 @@ def _name(fam):
     return "Normal" if fam == "norm" else "make_distribution(%s)" % fam
 
 
+def _battery5(stats, special, fam, fn, a):
+    """APIs for battery 5 noncentral distributions (stats.nct/ncx2/ncf and special.*)."""
+    arg = a["x"] if fn in ("cdf", "sf") else a["p"]
+    if fam == "ncx2":
+        yield (
+            "stats.ncx2.%s" % fn,
+            _quiet(lambda: getattr(stats.ncx2, fn)(arg, a["df"], a["nc"])),
+        )
+        if fn == "cdf":
+            yield "special.chndtr", _quiet(lambda: special.chndtr(a["x"], a["df"], a["nc"]))
+        elif fn == "ppf":
+            yield "special.chndtrix", _quiet(lambda: special.chndtrix(a["p"], a["df"], a["nc"]))
+    elif fam == "ncf":
+        yield (
+            "stats.ncf.%s" % fn,
+            _quiet(lambda: getattr(stats.ncf, fn)(arg, a["dfn"], a["dfd"], a["nc"])),
+        )
+        if fn == "cdf":
+            yield (
+                "special.ncfdtr",
+                _quiet(lambda: special.ncfdtr(a["dfn"], a["dfd"], a["nc"], a["x"])),
+            )
+        elif fn == "ppf":
+            yield (
+                "special.ncfdtri",
+                _quiet(lambda: special.ncfdtri(a["dfn"], a["dfd"], a["nc"], a["p"])),
+            )
+    elif fam == "nct":
+        yield (
+            "stats.nct.%s" % fn,
+            _quiet(lambda: getattr(stats.nct, fn)(arg, a["df"], a["nc"])),
+        )
+        if fn == "cdf":
+            yield "special.nctdtr", _quiet(lambda: special.nctdtr(a["df"], a["nc"], a["x"]))
+        elif fn == "ppf":
+            yield "special.nctdtrit", _quiet(lambda: special.nctdtrit(a["df"], a["nc"], a["p"]))
+
+
 def apis(function, a, ctx):
     stats = ctx["stats"]
     fam, fn = function.split(".")
+    if fam in NC_CONT and fn in ("cdf", "sf", "ppf", "isf"):
+        from scipy import special
+
+        yield from _battery5(stats, special, fam, fn, a)
+        return
     battery4 = fn in LOG or fn == "logpmf" or fam in ("gamma", "expon", "cauchy", "laplace")
     if battery4 and not (fam == "norm" and "scale" in a):  # Normal(loc, scale): the stub's APIs
         from scipy import special

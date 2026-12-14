@@ -148,6 +148,173 @@ def _log_probability(p_small, p_other):
     return mp.log(p_small) if p_small <= 0.5 else mp.log1p(-p_other)
 
 
+def _mp_ncx2(df, nc, x, sf: bool = False):
+    if x <= 0:
+        return mp.mpf(1 if sf else 0)
+    if nc == 0:
+        return (
+            mp.gammainc(df / 2, x / 2, mp.inf, regularized=True)
+            if sf
+            else mp.gammainc(df / 2, 0, x / 2, regularized=True)
+        )
+    mu = nc / 2
+
+    def term(j):
+        w = mp.exp(j * mp.log(mu) - mu - mp.loggamma(j + 1))
+        g = (
+            mp.gammainc(df / 2 + j, x / 2, mp.inf, regularized=True)
+            if sf
+            else mp.gammainc(df / 2 + j, 0, x / 2, regularized=True)
+        )
+        return w * g
+
+    return mp.nsum(term, [0, mp.inf], method="direct")
+
+
+def _mp_ncbeta(a, b, nc, y, sf: bool = False):
+    if y <= 0:
+        return mp.mpf(1 if sf else 0)
+    if y >= 1:
+        return mp.mpf(0 if sf else 1)
+    if nc == 0:
+        return (
+            mp.betainc(b, a, 0, 1 - y, regularized=True)
+            if sf
+            else mp.betainc(a, b, 0, y, regularized=True)
+        )
+    mu = nc / 2
+
+    def term(j):
+        w = mp.exp(j * mp.log(mu) - mu - mp.loggamma(j + 1))
+        g = (
+            mp.betainc(b, a + j, 0, 1 - y, regularized=True)
+            if sf
+            else mp.betainc(a + j, b, 0, y, regularized=True)
+        )
+        return w * g
+
+    return mp.nsum(term, [0, mp.inf], method="direct")
+
+
+def _mp_ncf(dfn, dfd, nc, x, sf: bool = False):
+    if x <= 0:
+        return mp.mpf(1 if sf else 0)
+    y = dfn * x / (dfn * x + dfd)
+    return _mp_ncbeta(dfn / 2, dfd / 2, nc, y, sf=sf)
+
+
+def _mp_nct(df, nc, x, sf: bool = False):
+    """Independent 60-digit mpmath evaluation of nct via mixture quadrature over chi_df."""
+    if nc == 0:
+        cdf, sf_fn = _cdf_sf("t", {"df": df})
+        return sf_fn(x) if sf else cdf(x)
+    if x == 0:
+        return mp.erfc(-nc / mp.sqrt(2)) / 2 if sf else mp.erfc(nc / mp.sqrt(2)) / 2
+    s_nu = mp.sqrt(df)
+    log_norm = (1 - df / 2) * mp.log(2) - mp.loggamma(df / 2)
+    inv_sqrt2 = 1 / mp.sqrt(2)
+
+    def integrand(s):
+        if s <= 0:
+            return mp.mpf(0)
+        z = x * s / s_nu - nc
+        prob = mp.erfc(z * inv_sqrt2) / 2 if sf else mp.erfc(-z * inv_sqrt2) / 2
+        return prob * mp.exp(log_norm + (df - 1) * mp.log(s) - s * s / 2)
+
+    # Normalize so mp.quad's absolute tolerance yields 60-digit relative accuracy in deep tails.
+    peak = integrand(s_nu)
+    scale = 1 / peak if peak > 0 else mp.mpf(1)
+    pts = [0]
+    lo_b = max(mp.mpf(0), s_nu - 14)
+    if lo_b > 0:
+        pts.append(lo_b)
+    pts += [s_nu, s_nu + 14, mp.inf]
+    return mp.quad(lambda s: integrand(s) * scale, pts) / scale
+
+
+def _mp_crit(fam: str, side: str, p, params: dict):
+    """Central critical value in mpmath via monotone bisection (215 bits > 60 digits)."""
+    cdf, sf = _cdf_sf(fam, params)
+    F = cdf if side == "ppf" else sf
+    sgn = 1 if side == "ppf" else -1
+    if fam in ("norm", "t"):
+        if side == "ppf" and p < 0.5:
+            return -_mp_crit(fam, "isf", p, params)
+        if side == "ppf" and p == 0.5:
+            return mp.mpf(0)
+        if side == "isf" and p > 0.5:
+            return -_mp_crit(fam, "isf", 1 - p, params)
+        lo, hi = mp.mpf(0), mp.mpf(1)
+        while sgn * (F(hi) - p) < 0:
+            lo, hi = hi, hi * 2
+    else:
+        lo, hi = mp.mpf(1), mp.mpf(1)
+        while sgn * (F(lo) - p) > 0:
+            hi, lo = lo, lo / 2
+        while sgn * (F(hi) - p) < 0:
+            lo, hi = hi, hi * 2
+    for _ in range(215):
+        mid = (lo + hi) / 2
+        if sgn * (F(mid) - p) < 0:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def _mp_power(fam: str, a: dict):
+    es = mp.mpf(a["es"])
+    alpha = mp.mpf(a["alpha"])
+    if fam in ("ttest1", "ttest2"):
+        n1 = mp.mpf(a["n"])
+        if fam == "ttest1":
+            df, n_eff = n1 - 1, n1
+        else:
+            n2 = n1 * mp.mpf(a["ratio"])
+            df, n_eff = n1 + n2 - 2, n1 * n2 / (n1 + n2)
+        nc = es * mp.sqrt(n_eff)
+        alt = a["alternative"]
+        if alt == "two-sided":
+            c = _mp_crit("t", "isf", alpha / 2, {"df": df})
+            return _mp_nct(df, nc, c, sf=True) + _mp_nct(df, nc, -c, sf=False)
+        if alt == "larger":
+            c = _mp_crit("t", "isf", alpha, {"df": df})
+            return _mp_nct(df, nc, c, sf=True)
+        c = _mp_crit("t", "ppf", alpha, {"df": df})
+        return _mp_nct(df, nc, c, sf=False)
+    if fam in ("ztest1", "ztest2"):
+        n1 = mp.mpf(a["n"])
+        if fam == "ztest1":
+            n_eff = n1
+        else:
+            n2 = n1 * mp.mpf(a["ratio"])
+            n_eff = n1 * n2 / (n1 + n2)
+        nc = es * mp.sqrt(n_eff)
+        alt = a["alternative"]
+        cdf, sf = _cdf_sf("norm", {})
+        if alt == "two-sided":
+            c = _mp_crit("norm", "isf", alpha / 2, {})
+            return sf(c - nc) + cdf(-c - nc)
+        if alt == "larger":
+            c = _mp_crit("norm", "isf", alpha, {})
+            return sf(c - nc)
+        c = _mp_crit("norm", "ppf", alpha, {})
+        return cdf(c - nc)
+    if fam == "anova":
+        dfn, dfd = mp.mpf(a["k"] - 1), mp.mpf(a["n"] - a["k"])
+        c = _mp_crit("f", "isf", alpha, {"dfn": dfn, "dfd": dfd})
+        return _mp_ncf(dfn, dfd, es * es * a["n"], c, sf=True)
+    if fam == "ftest":
+        dfn, dfd = mp.mpf(a["dfn"]), mp.mpf(a["dfd"])
+        c = _mp_crit("f", "isf", alpha, {"dfn": dfn, "dfd": dfd})
+        return _mp_ncf(dfn, dfd, es * es * (dfn + dfd + a["ncc"]), c, sf=True)
+    if fam == "gof":
+        df = mp.mpf(a["bins"] - 1 - a["ddof"])
+        c = _mp_crit("chi2", "isf", alpha, {"df": df})
+        return _mp_ncx2(df, es * es * a["n"], c, sf=True)
+    raise KeyError(fam)
+
+
 def check_row(row: dict) -> bool | None:
     """True when mpmath's value (or the sign test for a quantile) agrees with the row,
     False when it contradicts it, None when the row is outside this check's scope."""
@@ -198,6 +365,54 @@ def check_row(row: dict) -> bool | None:
         ok_lo = lo == "-inf" or sgn * (F(mp.mpf(lo)) - p) <= SLACK * p
         ok_hi = hi == "inf" or sgn * (F(mp.mpf(hi)) - p) >= -SLACK * p
         return ok_lo and ok_hi
+    if fam in ("ncx2", "ncf", "ncbeta", "nct"):
+        nc_f = abs(float(a["nc"]))
+        if (fam == "nct" and nc_f > 40.0) or (fam != "nct" and nc_f > 100.0) or big:
+            return None
+        if fam == "ncx2":
+            df, nc = mp.mpf(a["df"]), mp.mpf(a["nc"])
+            cdf = lambda x: _mp_ncx2(df, nc, x, sf=False)  # noqa: E731
+            sf = lambda x: _mp_ncx2(df, nc, x, sf=True)  # noqa: E731
+        elif fam == "ncf":
+            dfn, dfd, nc = mp.mpf(a["dfn"]), mp.mpf(a["dfd"]), mp.mpf(a["nc"])
+            cdf = lambda x: _mp_ncf(dfn, dfd, nc, x, sf=False)  # noqa: E731
+            sf = lambda x: _mp_ncf(dfn, dfd, nc, x, sf=True)  # noqa: E731
+        elif fam == "ncbeta":
+            aa, bb, nc = mp.mpf(a["a"]), mp.mpf(a["b"]), mp.mpf(a["nc"])
+            cdf = lambda x: _mp_ncbeta(aa, bb, nc, x, sf=False)  # noqa: E731
+            sf = lambda x: _mp_ncbeta(aa, bb, nc, x, sf=True)  # noqa: E731
+        else:
+            df, nc = mp.mpf(a["df"]), mp.mpf(a["nc"])
+            cdf = lambda x: _mp_nct(df, nc, x, sf=False)  # noqa: E731
+            sf = lambda x: _mp_nct(df, nc, x, sf=True)  # noqa: E731
+        if fn in ("cdf", "sf"):
+            v = (cdf if fn == "cdf" else sf)(mp.mpf(a["x"]))
+            return _inside(v, lo, hi)
+        p = mp.mpf(a["p"])
+        F = cdf if fn == "ppf" else sf
+        sgn = 1 if fn == "ppf" else -1
+        ok_lo = lo == "-inf" or sgn * (F(mp.mpf(lo)) - p) <= SLACK * p
+        ok_hi = hi == "inf" or sgn * (F(mp.mpf(hi)) - p) >= -SLACK * p
+        return ok_lo and ok_hi
+    if fn == "power":
+        es_f = abs(float(a["es"]))
+        if fam in ("ttest1", "ttest2"):
+            n_eff = (
+                float(a["n"])
+                if fam == "ttest1"
+                else float(a["n"]) * float(a["ratio"]) / (1 + float(a["ratio"]))
+            )
+            if es_f * math.sqrt(n_eff) > 40.0 or a["n"] > 10000:
+                return None
+        elif fam in ("anova", "gof"):
+            if es_f * es_f * float(a["n"]) > 100.0:
+                return None
+        elif (
+            fam == "ftest"
+            and es_f * es_f * (float(a["dfn"]) + float(a["dfd"]) + int(a["ncc"])) > 100.0
+        ):
+            return None
+        return _inside(_mp_power(fam, a), lo, hi)
     if fam == "cp":
         n, k = a["n"], a["k"]
         half = (1 - mp.mpf(a["level"])) / 2 if "level" in a else mp.mpf(a["alpha"]) / 2
@@ -332,3 +547,49 @@ def test_named_dists_stress_rows_match_mpmath():
             m = mp.mpf(mu)
             v = k * mp.log(m) - m - mp.loggamma(k + 1)
             assert _inside(v, r["lo"], r["hi"]), r["id"]
+
+
+def test_battery5_all_functions_match_60_digit_mpmath():
+    """60-digit mpmath oracle check across all 21 Battery 5 functions (14 noncentral +
+    7 power calculators), including scipy#25470, scipy#26188, and small-power cancellation."""
+    from statcensus.enclose import enclose_point
+    from statcensus.points import parse_id
+    from statcensus.vectors import make_vector
+
+    pids = [
+        "ncx2.cdf(df=5.0;nc=10.0;x=12.0)",
+        "ncx2.sf(df=5.0;nc=10.0;x=25.0)",
+        "ncx2.ppf(df=5.0;nc=10.0;p=0.95)",
+        "ncx2.isf(df=5.0;nc=10.0;p=0.01)",
+        "ncf.cdf(dfn=2.0;dfd=20.0;nc=10.0;x=5.0)",
+        "ncf.sf(dfn=1.0;dfd=7.0;nc=0.0;x=5.591447851220728)",  # scipy#26188
+        "ncf.ppf(dfn=2.0;dfd=20.0;nc=10.0;p=0.5)",
+        "ncf.isf(dfn=2.0;dfd=20.0;nc=10.0;p=0.05)",
+        "nct.cdf(df=5.0;nc=3.0;x=2.0)",
+        "nct.sf(df=5.0;nc=-3.0;x=1.5)",
+        "nct.cdf(df=36927.726327192555;nc=22.657510627430774;x=-1.9600282275330887)",  # scipy#25470
+        "nct.ppf(df=5.0;nc=3.0;p=0.05)",
+        "nct.isf(df=5.0;nc=-3.0;p=0.95)",
+        "ncbeta.cdf(a=2.0;b=5.0;nc=10.0;x=0.6)",
+        "ncbeta.sf(a=2.0;b=5.0;nc=10.0;x=0.6)",
+        "ttest1.power(es=-0.5;n=100;alpha=5e-08;alternative=larger)",
+        "ttest1.power(es=0.5;n=30;alpha=0.05;alternative=two-sided)",
+        "ttest2.power(es=0.5;n=20;ratio=2.0;alpha=0.05;alternative=two-sided)",
+        "ztest1.power(es=0.5;n=100;alpha=5e-08;alternative=larger)",
+        "ztest2.power(es=0.5;n=50;ratio=0.5;alpha=0.05;alternative=two-sided)",
+        "anova.power(es=0.4;n=50;k=5;alpha=0.01)",
+        "ftest.power(es=0.4;dfn=4.0;dfd=45.0;ncc=1;alpha=0.01)",
+        "gof.power(es=0.3;n=100;bins=5;ddof=1;alpha=0.05)",
+    ]
+    with mp.workdps(DPS):
+        for pid in pids:
+            pt = parse_id(pid)
+            v = make_vector(pt, "binary64", enclose_point(pt))
+            row = {"function": v.function, "args": v.args, "kind": v.kind, "lo": v.lo, "hi": v.hi}
+            if pid.startswith("nct.cdf(df=36927"):
+                # Directly check scipy#25470 via mpmath mixture quadrature (df > 1e4 bypasses big)
+                a = decode_args(v.args)
+                val = _mp_nct(mp.mpf(a["df"]), mp.mpf(a["nc"]), mp.mpf(a["x"]), sf=False)
+                assert _inside(val, v.lo, v.hi), (pid, val, v.lo, v.hi)
+            else:
+                assert check_row(row) is True, (pid, v.lo, v.hi)

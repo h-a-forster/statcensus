@@ -224,3 +224,188 @@ def test_named_dists_stress_rows_enclose_tightly():
     c = enclose_point(parse_id("cauchy.cdf(loc=0.0;scale=1.0;x=-100000000.0)"))
     t1 = enclose_point(parse_id("t.cdf(df=1.0;x=-100000000.0)"))
     assert _overlap(c, t1) and c.hi - c.lo <= Fraction(1, 10**40) * c.lo
+
+
+# ------------------------------------------------------------------ battery 5 (M3.2)
+
+
+@pytest.mark.parametrize(
+    "nc,x",
+    [
+        (0.0, 1.0),
+        (0.5, 0.25),
+        (2.0, 4.0),
+        (10.0, 15.0),
+        (37.62, 50.0),
+        (100.0, 80.0),
+        (1000.0, 1050.0),
+    ],
+)
+def test_ncx2_df1_closed_form(nc, x):
+    """For df = 1, X = Z^2 with Z ~ N(sqrt(nc), 1), so
+    CDF(x; 1, nc) = Phi(sqrt(x) - sqrt(nc)) - Phi(-sqrt(x) - sqrt(nc))."""
+    cdf = enclose_point(parse_id(f"ncx2.cdf(df=1.0;nc={nc!r};x={x!r})"))
+    sf = enclose_point(parse_id(f"ncx2.sf(df=1.0;nc={nc!r};x={x!r})"))
+    with precision(256):
+        sx, sl = arb(x).sqrt(), arb(nc).sqrt()
+        exact_cdf = continuous.norm_cdf(sx - sl) - continuous.norm_cdf(-sx - sl)
+        exact_sf = continuous.norm_sf(sx - sl) + continuous.norm_cdf(-sx - sl)
+        assert _ball_of(cdf).overlaps(exact_cdf), (nc, x)
+        assert _ball_of(sf).overlaps(exact_sf), (nc, x)
+
+
+def test_noncentral_zero_nc_overlaps_central():
+    """At nc = 0, every noncentral distribution reduces exactly to its central counterpart."""
+    for df, x in [(1.0, 0.5), (5.0, 5.0), (30.0, 60.0), (1000.0, 1050.0)]:
+        for fn in ("cdf", "sf"):
+            a = enclose_point(parse_id(f"ncx2.{fn}(df={df!r};nc=0.0;x={x!r})"))
+            b = enclose_point(parse_id(f"chi2.{fn}(df={df!r};x={x!r})"))
+            assert _overlap(a, b), ("ncx2", fn, df, x)
+    for dfn, dfd, x in [(1.0, 7.0, 5.591447851220728), (5.0, 50.0, 2.0), (30.0, 300.0, 0.8)]:
+        for fn in ("cdf", "sf"):
+            a = enclose_point(parse_id(f"ncf.{fn}(dfn={dfn!r};dfd={dfd!r};nc=0.0;x={x!r})"))
+            b = enclose_point(parse_id(f"f.{fn}(dfn={dfn!r};dfd={dfd!r};x={x!r})"))
+            assert _overlap(a, b), ("ncf", fn, dfn, dfd, x)
+    for df, x in [(1.0, -2.0), (5.0, 0.0), (30.0, 1.96), (1000.0, -3.0)]:
+        for fn in ("cdf", "sf"):
+            a = enclose_point(parse_id(f"nct.{fn}(df={df!r};nc=0.0;x={x!r})"))
+            b = enclose_point(parse_id(f"t.{fn}(df={df!r};x={x!r})"))
+            assert _overlap(a, b), ("nct", fn, df, x)
+    for aa, bb, x in [(0.5, 0.5, 0.25), (2.0, 5.0, 0.4), (50.0, 50.0, 0.6)]:
+        for fn in ("cdf", "sf"):
+            a = enclose_point(parse_id(f"ncbeta.{fn}(a={aa!r};b={bb!r};nc=0.0;x={x!r})"))
+            b = enclose_point(parse_id(f"beta.{fn}(a={aa!r};b={bb!r};x={x!r})"))
+            assert _overlap(a, b), ("ncbeta", fn, aa, bb, x)
+    # Quantiles at nc = 0 also overlap central quantiles
+    assert _overlap(
+        enclose_point(parse_id("ncx2.isf(df=10.0;nc=0.0;p=0.05)")),
+        enclose_point(parse_id("chi2.isf(df=10.0;p=0.05)")),
+    )
+    assert _overlap(
+        enclose_point(parse_id("ncf.isf(dfn=2.0;dfd=20.0;nc=0.0;p=0.05)")),
+        enclose_point(parse_id("f.isf(dfn=2.0;dfd=20.0;p=0.05)")),
+    )
+    assert _overlap(
+        enclose_point(parse_id("nct.ppf(df=10.0;nc=0.0;p=0.025)")),
+        enclose_point(parse_id("t.ppf(df=10.0;p=0.025)")),
+    )
+
+
+@pytest.mark.parametrize(
+    "fam,args",
+    [
+        ("ncx2", "df=3.0;nc=10.0;x=12.0"),
+        ("ncx2", "df=100.0;nc=1000.0;x=1200.0"),
+        ("ncf", "dfn=2.0;dfd=20.0;nc=10.0;x=5.0"),
+        ("ncf", "dfn=10.0;dfd=100.0;nc=1000.0;x=110.0"),
+        ("ncbeta", "a=2.0;b=5.0;nc=10.0;x=0.6"),
+        ("ncbeta", "a=10.0;b=10.0;nc=500.0;x=0.95"),
+        ("nct", "df=5.0;nc=3.0;x=2.0"),
+        ("nct", "df=5.0;nc=-3.0;x=2.0"),
+        ("nct", "df=10.0;nc=37.62;x=-1.5"),
+        ("nct", "df=10.0;nc=-37.62;x=2.0"),
+        ("nct", "df=10.0;nc=40.0;x=-2.0"),
+        ("nct", "df=30.0;nc=100.0;x=105.0"),
+        ("nct", "df=36927.726327192555;nc=22.657510627430774;x=-1.9600282275330887"),
+    ],
+)
+def test_noncentral_cdf_plus_sf_contains_one(fam, args):
+    """P + Q - 1 contains 0 across ncx2, ncf, ncbeta, and nct (positive and negative nc/x)."""
+    c = enclose_point(parse_id(f"{fam}.cdf({args})"))
+    s = enclose_point(parse_id(f"{fam}.sf({args})"))
+    with precision(256):
+        d = _ball_of(c) + _ball_of(s) - 1
+        assert d.contains(0), (fam, args, d)
+
+
+def _nct_cdf_mixture_integral(x: float, df: float, nc: float) -> tuple[Fraction, Fraction]:
+    """Independent certified enclosure of nct CDF via acb.integral of the chi-mixture:
+    CDF(x; nu, delta) = int_0^inf Phi(x*s/sqrt(nu) - delta) * f_{chi_nu}(s) ds,
+    with rigorous lower/upper truncation tail bounds [0, P(chi2_nu <= a^2)] and
+    [0, P(chi2_nu > b^2)]."""
+    from flint import acb
+
+    with precision(256):
+        nu = arb(df)
+        delta = arb(nc)
+        xa = arb(x)
+        # Pick [a, b] containing almost all mass of chi_nu (tails < 1e-25)
+        a_q = continuous.quantile("chi2", "ppf", 1e-25, {"df": df}, 1e-6, 80)
+        b_q = continuous.quantile("chi2", "isf", 1e-25, {"df": df}, 1e-6, 80)
+        assert a_q.lo is not None and b_q.hi is not None
+        a_val = arb(float(a_q.lo)).sqrt()
+        b_val = arb(float(b_q.hi)).sqrt()
+        tail_lo = continuous.chi2_cdf(a_val * a_val, nu)
+        tail_hi = continuous.chi2_sf(b_val * b_val, nu)
+
+        nu_c = acb(nu)
+        delta_c = acb(delta)
+        x_over_snu = acb(xa / nu.sqrt())
+        log_norm = acb((1 - nu / 2) * arb(2).log() - (nu / 2).lgamma())
+        inv_sqrt2 = acb(1 / arb(2).sqrt())
+
+        def integrand(s: acb, analytic: bool) -> acb:
+            ls = s.log(analytic=analytic)
+            log_f = log_norm + (nu_c - 1) * ls - s * s / 2
+            arg = -(x_over_snu * s - delta_c) * inv_sqrt2
+            return (arg.erfc() / 2) * log_f.exp()
+
+        mid_val = acb.integral(integrand, acb(a_val), acb(b_val), rel_tol=2**-80, abs_tol=2**-100)
+        re = mid_val.real
+        lo_m, hi_m = arb_to_fraction(re)
+        _, hi_t = arb_to_fraction(tail_lo + tail_hi)
+        return max(Fraction(0), lo_m), min(Fraction(1), hi_m + hi_t)
+
+
+@pytest.mark.parametrize(
+    "df,nc,x",
+    [
+        (2.0, 1.5, 2.0),
+        (3.0, -2.0, 1.0),
+        (5.0, 3.0, -1.0),
+        (5.0, -3.0, -2.5),
+        (10.0, 5.0, 6.0),
+        (10.0, -4.0, 0.5),
+        (20.0, 8.0, 7.5),
+        (30.0, -6.0, -5.0),
+        (2.5, 2.0, 3.0),
+    ],
+)
+def test_nct_lenth_overlaps_mixture_integral(df, nc, x):
+    """Independent cross-check: Lenth AS 243 enclosure overlaps acb.integral of the
+    chi-mixture integral on 9 diverse points."""
+    e = enclose_point(parse_id(f"nct.cdf(df={df!r};nc={nc!r};x={x!r})"))
+    lo_i, hi_i = _nct_cdf_mixture_integral(x, df, nc)
+    assert max(e.lo, lo_i) <= min(e.hi, hi_i), (df, nc, x, float(e.lo), float(lo_i), float(hi_i))
+    assert hi_i - lo_i < Fraction(1, 10**18) * max(hi_i, Fraction(1, 10**30))
+
+
+@pytest.mark.parametrize("alpha", [0.05, 0.01, 0.001, 5e-8])
+def test_power_at_zero_effect_contains_alpha(alpha):
+    """At es = 0, every test's two-sided / upper-tail power equals alpha identically."""
+    a_q = Fraction(alpha)
+    for pid in (
+        f"ttest1.power(es=0.0;n=10;alpha={alpha!r};alternative=two-sided)",
+        f"ttest1.power(es=0.0;n=100;alpha={alpha!r};alternative=larger)",
+        f"ttest1.power(es=0.0;n=100;alpha={alpha!r};alternative=smaller)",
+        f"ttest2.power(es=0.0;n=15;ratio=2.0;alpha={alpha!r};alternative=two-sided)",
+        f"ztest1.power(es=0.0;n=50;alpha={alpha!r};alternative=two-sided)",
+        f"ztest2.power(es=0.0;n=20;ratio=0.5;alpha={alpha!r};alternative=two-sided)",
+        f"anova.power(es=0.0;n=50;k=5;alpha={alpha!r})",
+        f"ftest.power(es=0.0;dfn=4.0;dfd=45.0;ncc=1;alpha={alpha!r})",
+        f"gof.power(es=0.0;n=100;bins=5;ddof=1;alpha={alpha!r})",
+    ):
+        e = enclose_point(parse_id(pid))
+        assert e.lo <= a_q <= e.hi, (pid, float(e.lo), float(e.hi))
+        assert e.hi - e.lo <= Fraction(1, 10**38) * a_q, pid
+
+
+def test_anova_and_ftest_power_identity():
+    """One-way ANOVA with k groups and total n has dfn=k-1, dfd=n-k, dfn+dfd+1=n,
+    so anova.power(es, n, k, alpha) == ftest.power(es, k-1, n-k, ncc=1, alpha)."""
+    for es, n, k, alpha in [(0.25, 60, 4, 0.05), (0.5, 100, 3, 5e-8), (0.8, 200, 5, 0.01)]:
+        a = enclose_point(parse_id(f"anova.power(es={es!r};n={n};k={k};alpha={alpha!r})"))
+        dfn, dfd = float(k - 1), float(n - k)
+        fid = f"ftest.power(es={es!r};dfn={dfn!r};dfd={dfd!r};ncc=1;alpha={alpha!r})"
+        f = enclose_point(parse_id(fid))
+        assert _overlap(a, f), (es, n, k, alpha)

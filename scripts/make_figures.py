@@ -31,6 +31,7 @@ C_BLUE = "#0072B2"
 C_ORANGE = "#D55E00"
 C_AMBER = "#E69F00"
 C_TEAL = "#009E73"
+C_PURPLE = "#CC79A7"
 C_GREY = "#6C757D"
 C_DARK = "#1F2933"
 C_GRID = "#E5E7EB"
@@ -935,6 +936,311 @@ def make_m3_logtails_precision_lre(
     return out
 
 
+def make_m3_noncentral_power(summary: dict, census: list[dict], wrong_rows: list[dict]) -> Path:
+    """Figure 5: Battery 5 noncentral distributions (SciPy vs TFP) and power calculators
+    (statsmodels), binary64 CPU."""
+    # Aggregate census counts by (env, function) for noncentral and power
+    nc_scored: dict[tuple[str, str], int] = defaultdict(int)
+    nc_wrong: dict[tuple[str, str], int] = defaultdict(int)
+    nc_err: dict[tuple[str, str], int] = defaultdict(int)
+    nc_lre: dict[tuple[str, str], float] = {}
+    for r in census:
+        if r["set"] in ("noncentral", "power") and r["format"] == "binary64":
+            k = (r["env"], r["function"])
+            nc_scored[k] += int(r["scored"])
+            nc_wrong[k] += int(r["wrong"])
+            nc_err[k] += int(r["error"])
+            if r["lre_min"] not in ("", "-"):
+                v = float(r["lre_min"])
+                if k not in nc_lre or v < nc_lre[k]:
+                    nc_lre[k] = v
+
+    # Breakdown wrong rows by failure mode: nan, negative, zero collapse, other finite
+    w_nan: dict[tuple[str, str], int] = defaultdict(int)
+    w_neg: dict[tuple[str, str], int] = defaultdict(int)
+    w_zero: dict[tuple[str, str], int] = defaultdict(int)
+    for r in wrong_rows:
+        if r["set"] in ("noncentral", "power") and r["format"] == "binary64":
+            fn = r["id"].split("(")[0]
+            k = (r["env"], fn)
+            val = r["value"]
+            if val == "nan":
+                w_nan[k] += 1
+            else:
+                fv = float(val)
+                if fv == 0.0:
+                    w_zero[k] += 1
+                elif fv < 0.0 and fn.endswith((".cdf", ".sf", ".power")):
+                    w_neg[k] += 1
+
+    # Panel A specs: (group, label, [(env, fn), ...])
+    panel_a_specs = [
+        ("ncx2", "TFP NoncentralChi2.quantile", [("tfp-0.25.0", "ncx2.ppf")]),
+        ("ncx2", "TFP NoncentralChi2.sf", [("tfp-0.25.0", "ncx2.sf")]),
+        ("ncx2", "TFP NoncentralChi2.cdf", [("tfp-0.25.0", "ncx2.cdf")]),
+        (
+            "ncx2",
+            "SciPy ncx2 (all 6 APIs)",
+            [
+                ("scipy-1.18.1", "ncx2.cdf"),
+                ("scipy-1.18.1", "ncx2.sf"),
+                ("scipy-1.18.1", "ncx2.ppf"),
+                ("scipy-1.18.1", "ncx2.isf"),
+            ],
+        ),
+        ("ncf", "SciPy ncf.isf", [("scipy-1.18.1", "ncf.isf")]),
+        ("ncf", "SciPy ncf.sf (nc=0 < 0)", [("scipy-1.18.1", "ncf.sf")]),
+        (
+            "ncf",
+            "SciPy ncf.cdf & ncf.ppf",
+            [("scipy-1.18.1", "ncf.cdf"), ("scipy-1.18.1", "ncf.ppf")],
+        ),
+        ("nct", "SciPy nct.isf", [("scipy-1.18.1", "nct.isf")]),
+        ("nct", "SciPy nct.sf", [("scipy-1.18.1", "nct.sf")]),
+        ("nct", "SciPy nct.cdf / nctdtr", [("scipy-1.18.1", "nct.cdf")]),
+        ("nct", "SciPy nct.ppf / nctdtrit", [("scipy-1.18.1", "nct.ppf")]),
+    ]
+
+    # Panel B specs: all 7 statsmodels 0.15.0 power calculators
+    panel_b_specs = [
+        ("ttest2.power", "ttest2.power\n(TTestIndPower)"),
+        ("ftest.power", "ftest.power\n(FTestPower)"),
+        ("ttest1.power", "ttest1.power\n(TTestPower)"),
+        ("anova.power", "anova.power\n(FTestAnovaPower)"),
+        ("gof.power", "gof.power\n(GofChisquarePower)"),
+        ("ztest1.power", "ztest1.power\n(normal_power)"),
+        ("ztest2.power", "ztest2.power\n(NormalIndPower)"),
+    ]
+
+    fig, (ax1, ax2) = plt.subplots(
+        1, 2, figsize=(14.6, 6.8), gridspec_kw={"width_ratios": [1.14, 1.0], "wspace": 0.36}
+    )
+
+    # --- Panel A: Noncentral distributions ---
+    _clean_ax(ax1, "x")
+    y_pos_a: list[float] = []
+    y_lbl_a: list[str] = []
+    group_spans: list[tuple[str, float, float]] = []
+    cur_y = 0.0
+    prev_grp = None
+    g_start = 0.0
+    for idx, (grp, lbl, _) in enumerate(panel_a_specs):
+        if prev_grp is not None and grp != prev_grp:
+            group_spans.append((prev_grp, g_start, y_pos_a[-1]))
+            cur_y += 0.65
+            g_start = cur_y
+        elif prev_grp is None:
+            g_start = cur_y
+        y_pos_a.append(cur_y)
+        y_lbl_a.append(lbl)
+        cur_y += 1.0
+        prev_grp = grp
+        if idx == len(panel_a_specs) - 1:
+            group_spans.append((grp, g_start, y_pos_a[-1]))
+
+    xmax_a = 73.0
+    for yi, (_grp, _lbl, keys) in zip(y_pos_a, panel_a_specs, strict=True):
+        sc = sum(nc_scored[k] for k in keys)
+        wr = sum(nc_wrong[k] for k in keys)
+        er = sum(nc_err[k] for k in keys)
+        cat = sum(w_nan[k] + w_neg[k] + w_zero[k] for k in keys)
+        oth = max(0, wr - cat)
+        lres = [nc_lre[k] for k in keys if k in nc_lre]
+        min_lre = min(lres) if lres else math.nan
+
+        cat_p = 100.0 * cat / sc if sc else 0.0
+        oth_p = 100.0 * oth / sc if sc else 0.0
+        tot_p = 100.0 * wr / sc if sc else 0.0
+
+        if wr > 0:
+            ax1.barh(yi, cat_p, height=0.66, color=C_ORANGE, alpha=0.92, zorder=3)
+            ax1.barh(yi, oth_p, left=cat_p, height=0.66, color=C_AMBER, alpha=0.92, zorder=3)
+            err_s = f", +{er} err" if er else ""
+            lre_s = f"{min_lre:.1f}" if math.isfinite(min_lre) else "-"
+            txt = f"{tot_p:4.1f}%  ({wr}/{sc}{err_s}; min LRE {lre_s})"
+            ax1.text(tot_p + 1.1, yi, txt, va="center", ha="left", fontsize=8.4, color=C_DARK)
+        else:
+            lre_s = f"{min_lre:.1f}" if math.isfinite(min_lre) else "-"
+            ax1.barh(yi, 0.5, height=0.66, color=C_TEAL, alpha=0.9, zorder=3)
+            ax1.text(
+                1.4,
+                yi,
+                f"0.0%  (0/{sc}; min LRE {lre_s})",
+                va="center",
+                ha="left",
+                fontsize=8.4,
+                fontweight="bold",
+                color=C_TEAL,
+            )
+
+    for g_idx, (grp, y0, y1) in enumerate(group_spans):
+        if g_idx > 0:
+            sep_y = (group_spans[g_idx - 1][2] + y0) / 2.0
+            ax1.axhline(sep_y, color="#CBD2D9", linewidth=0.9, linestyle="--", zorder=2)
+        ymid = (y0 + y1) / 2.0
+        ax1.text(
+            -0.37,
+            ymid,
+            grp,
+            transform=ax1.get_yaxis_transform(),
+            ha="right",
+            va="center",
+            fontsize=9.2,
+            fontweight="bold",
+            color=C_BLUE,
+        )
+
+    ax1.set_yticks(y_pos_a)
+    ax1.set_yticklabels(y_lbl_a, fontsize=8.7)
+    ax1.set_ylim(-0.7, y_pos_a[-1] + 0.8)
+    ax1.invert_yaxis()
+    ax1.set_xlim(0, xmax_a)
+    ax1.set_xlabel("Certified-wrong evaluations on noncentral set (%, f64)")
+    ax1.set_title(
+        "A. Noncentral Distributions: SciPy 1.18.1 vs. TFP 0.25.0",
+        loc="left",
+        pad=10,
+        color=C_DARK,
+    )
+    handles_a = [
+        plt.Rectangle(
+            (0, 0), 1, 1, facecolor=C_ORANGE, alpha=0.92, label="NaN, negative prob, or 0 collapse"
+        ),
+        plt.Rectangle(
+            (0, 0), 1, 1, facecolor=C_AMBER, alpha=0.92, label="Finite digit loss (<12 LRE)"
+        ),
+        plt.Rectangle((0, 0), 1, 1, facecolor=C_TEAL, alpha=0.9, label="0% wrong"),
+    ]
+    ax1.legend(
+        handles=handles_a,
+        loc="upper center",
+        bbox_to_anchor=(0.48, -0.115),
+        ncol=3,
+        frameon=True,
+        facecolor="white",
+        edgecolor="#CBD2D9",
+        fontsize=8.0,
+    )
+
+    # --- Panel B: statsmodels power calculators ---
+    _clean_ax(ax2, "x")
+    y_b = np.arange(len(panel_b_specs), dtype=float)
+    xmax_b = 65.0
+    for yi, (fn, _lbl) in zip(y_b, panel_b_specs, strict=True):
+        k = ("statsmodels-0.15.0", fn)
+        sc = nc_scored[k]
+        wr = nc_wrong[k]
+        nn = w_nan[k]
+        zz = w_zero[k]
+        oth = max(0, wr - nn - zz)
+        min_lre = nc_lre.get(k, math.nan)
+
+        nn_p = 100.0 * nn / sc if sc else 0.0
+        zz_p = 100.0 * zz / sc if sc else 0.0
+        oth_p = 100.0 * oth / sc if sc else 0.0
+        tot_p = 100.0 * wr / sc if sc else 0.0
+
+        if wr > 0:
+            ax2.barh(yi, nn_p, height=0.58, color=C_PURPLE, alpha=0.95, zorder=3)
+            ax2.barh(yi, zz_p, left=nn_p, height=0.58, color=C_ORANGE, alpha=0.92, zorder=3)
+            ax2.barh(yi, oth_p, left=nn_p + zz_p, height=0.58, color=C_AMBER, alpha=0.92, zorder=3)
+            lre_s = f"{min_lre:.1f}" if math.isfinite(min_lre) else "-"
+            txt = f"{tot_p:4.1f}%  ({wr}/{sc}; min LRE {lre_s})"
+            ax2.text(tot_p + 1.0, yi, txt, va="center", ha="left", fontsize=8.5, color=C_DARK)
+        else:
+            lre_s = f"{min_lre:.1f}" if math.isfinite(min_lre) else "-"
+            ax2.barh(yi, 0.45, height=0.58, color=C_TEAL, alpha=0.9, zorder=3)
+            ax2.text(
+                1.3,
+                yi,
+                f"0.0%  (0/{sc}; min LRE {lre_s})",
+                va="center",
+                ha="left",
+                fontsize=8.5,
+                fontweight="bold",
+                color=C_TEAL,
+            )
+
+    sm_nans = (
+        w_nan[("statsmodels-0.15.0", "ttest1.power")]
+        + w_nan[("statsmodels-0.15.0", "ttest2.power")]
+    )
+    sm_zeros = (
+        w_zero[("statsmodels-0.15.0", "ttest1.power")]
+        + w_zero[("statsmodels-0.15.0", "ttest2.power")]
+    )
+    callout = (
+        "Root causes in statsmodels 0.15.0:\n"
+        f"• {sm_nans} NaNs (ttest1/2) from scipy#25470\n"
+        "  (hits alpha=0.05, es=0.15, n=10,000)\n"
+        "• 1 - nctdtr / 1 - ncfdtr cancels\n"
+        f"  ({sm_zeros} → 0.0; LRE 8.6 at es=0)\n"
+        "• gof.power uses ncx2.sf → 0/480"
+    )
+    ax2.text(
+        0.46,
+        0.04,
+        callout,
+        transform=ax2.transAxes,
+        ha="left",
+        va="bottom",
+        fontsize=7.8,
+        color=C_DARK,
+        bbox={"boxstyle": "round,pad=0.45", "facecolor": "#F8FAFC", "edgecolor": "#CBD2D9"},
+    )
+
+    ax2.set_yticks(y_b)
+    ax2.set_yticklabels([lbl for _, lbl in panel_b_specs], fontsize=8.6)
+    ax2.set_ylim(-0.6, len(panel_b_specs) - 0.35)
+    ax2.invert_yaxis()
+    ax2.set_xlim(0, xmax_b)
+    ax2.set_xlabel("Certified-wrong evaluations on power set (%, f64)")
+    ax2.set_title(
+        "B. Statistical Power Calculators: statsmodels 0.15.0",
+        loc="left",
+        pad=10,
+        color=C_DARK,
+    )
+    handles_b = [
+        plt.Rectangle((0, 0), 1, 1, facecolor=C_PURPLE, alpha=0.95, label="NaN (scipy#25470)"),
+        plt.Rectangle((0, 0), 1, 1, facecolor=C_ORANGE, alpha=0.92, label="0.0 collapse"),
+        plt.Rectangle((0, 0), 1, 1, facecolor=C_AMBER, alpha=0.92, label="1 - cdf cancellation"),
+    ]
+    ax2.legend(
+        handles=handles_b,
+        loc="upper center",
+        bbox_to_anchor=(0.48, -0.115),
+        ncol=3,
+        frameon=True,
+        facecolor="white",
+        edgecolor="#CBD2D9",
+        fontsize=8.0,
+    )
+
+    fig.suptitle(
+        "Battery 5: Noncentral Distributions & Statistical Power Calculators (binary64, CPU)",
+        fontsize=14.0,
+        fontweight="bold",
+        color=C_DARK,
+        y=0.975,
+    )
+    fig.text(
+        0.5,
+        0.012,
+        f"Source: statcensus table {summary['table']} (Arb 40-digit enclosures; "
+        "noncentral: 4,770 pts, power: 2,858 pts). "
+        "SciPy 1.18.1, statsmodels 0.15.0, TFP 0.25.0; Distributions.jl/Rmath pending.",
+        ha="center",
+        fontsize=8.4,
+        color=C_GREY,
+    )
+    fig.subplots_adjust(left=0.20, right=0.975, top=0.875, bottom=0.175)
+    out = OUT / "m3-noncentral-power.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
 def main() -> None:
     _style()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -948,7 +1254,8 @@ def main() -> None:
     p2 = make_gpu_vs_cpu_pytorch(summary, census, gpu_rows)
     p3 = make_log_tail_and_drift(census, wrong_rows, drift_rows)
     p4 = make_m3_logtails_precision_lre(summary, census, wrong_rows)
-    for p in (p1, p2, p3, p4):
+    p5 = make_m3_noncentral_power(summary, census, wrong_rows)
+    for p in (p1, p2, p3, p4, p5):
         print(f"wrote {p.relative_to(ROOT)} ({p.stat().st_size:,} bytes)")
 
 

@@ -90,6 +90,9 @@ def apis(function, a, ctx):
         )
     elif fam == "chi2":
         yield "Chi2.%s" % m, run(lambda: getattr(tfd.Chi2(T(a["df"])), m)(T(arg)))
+    elif fam == "ncx2":
+        d = lambda: tfd.NoncentralChi2(df=T(a["df"]), noncentrality=T(a["nc"]))  # noqa: E731
+        yield "NoncentralChi2.%s" % m, run(lambda: getattr(d(), m)(T(arg)))
     elif fam == "t":
         yield (
             "StudentT.%s" % m,

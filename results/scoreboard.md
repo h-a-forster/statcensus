@@ -49,9 +49,9 @@ The unit is an evaluation: one point through one API group, where APIs that retu
 | jax-0.12.0.1 | f64 | cpu | 33 | 11902 | 835 | 0 | 0 | 0 |
 | torch-2.15.0-cpu | f64 | cpu | 23 | 9473 | 1272 | 0 | 0 | 0 |
 | torch-2.15.0-cu132 | f64 | cuda | 23 | 9473 | 1148 | 0 | 0 | 0 |
-| scipy-1.18.1 | f64 | cpu | 63 | 36212 | 1918 | 0 | 0 | 0 |
-| statsmodels-0.15.0 | f64 | cpu | 4 | 3298 | 0 | 0 | 0 | 0 |
-| tfp-0.25.0 | f64 | cpu | 45 | 20466 | 1528 | 0 | 0 | 0 |
+| scipy-1.18.1 | f64 | cpu | 75 | 40858 | 2042 | 1 | 0 | 0 |
+| statsmodels-0.15.0 | f64 | cpu | 11 | 6156 | 489 | 0 | 0 | 0 |
+| tfp-0.25.0 | f64 | cpu | 48 | 21469 | 1827 | 0 | 0 | 0 |
 | jax-0.12.0.1 | f32 | cpu | 31 | 9219 | 661 | 0 | 0 | 0 |
 | torch-2.15.0-cpu | f32 | cpu | 21 | 7588 | 416 | 0 | 0 | 0 |
 | torch-2.15.0-cu132 | f32 | cuda | 21 | 7039 | 390 | 0 | 0 | 0 |
@@ -645,7 +645,32 @@ The `dists` set: log tails (`logcdf`, `logsf`) and log densities at battery 1's 
 
 ## Battery 5: noncentral distributions and power calculators
 
-Sets `noncentral`, `power`: no runs yet.
+| Env | Format | Device | Function | API | Wrong | Errors | Worst LRE |
+|---|---|---|---|---|---|---|---|
+| scipy-1.18.1 | f64 | cpu | ncf.cdf | `special.ncfdtr = stats.ncf.cdf` | 0/457 | 0 | 12.5 |
+| scipy-1.18.1 | f64 | cpu | ncf.isf | `stats.ncf.isf` | 23/173 | 1 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | ncf.ppf | `special.ncfdtri = stats.ncf.ppf` | 0/174 | 0 | 12.9 |
+| scipy-1.18.1 | f64 | cpu | ncf.sf | `stats.ncf.sf` | 47/461 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | nct.cdf | `special.nctdtr = stats.nct.cdf` | 15/571 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | nct.isf | `stats.nct.isf` | 13/248 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | nct.ppf | `special.nctdtrit = stats.nct.ppf` | 6/242 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | nct.sf | `stats.nct.sf` | 20/563 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | ncx2.cdf | `special.chndtr` | 0/417 | 0 | 14.3 |
+| scipy-1.18.1 | f64 | cpu | ncx2.cdf | `stats.ncx2.cdf` | 0/417 | 0 | 13.7 |
+| scipy-1.18.1 | f64 | cpu | ncx2.isf | `stats.ncx2.isf` | 0/169 | 0 | 12.9 |
+| scipy-1.18.1 | f64 | cpu | ncx2.ppf | `special.chndtrix` | 0/168 | 0 | 13.5 |
+| scipy-1.18.1 | f64 | cpu | ncx2.ppf | `stats.ncx2.ppf` | 0/168 | 0 | 13.5 |
+| scipy-1.18.1 | f64 | cpu | ncx2.sf | `stats.ncx2.sf` | 0/418 | 0 | 12.6 |
+| statsmodels-0.15.0 | f64 | cpu | anova.power | `stats.power.FTestAnovaPower.power` | 91/330 | 0 | 8.6 |
+| statsmodels-0.15.0 | f64 | cpu | ftest.power | `stats.power.FTestPower.power = stats.power.ftest_power` | 68/210 | 0 | 8.6 |
+| statsmodels-0.15.0 | f64 | cpu | gof.power | `stats.power.GofChisquarePower.power` | 0/480 | 0 | 14.8 |
+| statsmodels-0.15.0 | f64 | cpu | ttest1.power | `stats.power.TTestPower.power = stats.power.tt_solve_power` | 146/472 | 0 | 0.0 |
+| statsmodels-0.15.0 | f64 | cpu | ttest2.power | `stats.power.TTestIndPower.power = stats.power.tt_ind_solve_power` | 184/526 | 0 | 0.0 |
+| statsmodels-0.15.0 | f64 | cpu | ztest1.power | `stats.power.NormalIndPower.power(ratio=0) = stats.power.normal_power` | 0/300 | 0 | 13.2 |
+| statsmodels-0.15.0 | f64 | cpu | ztest2.power | `stats.power.NormalIndPower.power = stats.power.zt_ind_solve_power` | 0/540 | 0 | 12.7 |
+| tfp-0.25.0 | f64 | cpu | ncx2.cdf | `NoncentralChi2.cdf` | 85/417 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | ncx2.ppf | `NoncentralChi2.quantile` | 72/168 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | ncx2.sf | `NoncentralChi2.survival_function` | 142/418 | 0 | 0.0 |
 
 ## Battery 6: autodiff gradients
 

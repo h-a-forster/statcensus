@@ -123,6 +123,15 @@
    "sha256": "98d597b378e2970f9c5dc8e9f5699f6f3321df402aba30457165eac9c365e0c2",
    "not_enclosed": {}
   },
+  "noncentral-binary64.csv": {
+   "set": "noncentral",
+   "format": "binary64",
+   "points": 4770,
+   "points_sha256": "c2379c9a76f6d9e3290947a288bd6e25c03c1447c79fa7a5202f23d3f1d1e187",
+   "rows": 4770,
+   "sha256": "e86d7ca5a5f8ab3a18976ccce8724840fbe86dd3b34ca2cde026107df67c839c",
+   "not_enclosed": {}
+  },
   "objects-binary64.csv": {
    "set": "objects",
    "format": "binary64",
@@ -130,6 +139,15 @@
    "points_sha256": "6e399b3594231e4f6bdcb0b078198f75645fad73a2ee9be5de6d475f16396727",
    "rows": 600,
    "sha256": "cfa4bc6595a10284afca8266b2718ad575f302853cec2782d4748e7ca34f2cef",
+   "not_enclosed": {}
+  },
+  "power-binary64.csv": {
+   "set": "power",
+   "format": "binary64",
+   "points": 2858,
+   "points_sha256": "402ebb816f86e1481610b92e94385d264a5816dd289aafcfad66647c645820ec",
+   "rows": 2858,
+   "sha256": "268a1375112b1f9bb74ae9b350ecbdb9800219f178d19b7e016494c3b04d845f",
    "not_enclosed": {}
   },
   "random-bfloat16.csv": {

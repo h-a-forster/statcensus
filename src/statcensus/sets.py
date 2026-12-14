@@ -267,6 +267,291 @@ def dists_points() -> list[Point]:
     return list(out.values())
 
 
+# -------------------------------------------- noncentral distributions & power (battery 5)
+# Declared range: nc <= 1e4 (mu <= 5000 for ncx2/ncf/ncbeta; for nct mu = nc^2/2, grid nc
+# covers [-40, 100] plus selected nc = 1000). Includes named repro rows for scipy#25470,
+# scipy#26188, statsmodels 1 - nctdtr / 1 - ncfdtr small-power cancellation, and
+# es * sqrt(n) > 37.62.
+NONCENTRAL_SEED = "20261121:noncentral"
+POWER_SEED = "20261121:power"
+NC_DF = (1.0, 2.0, 5.0, 10.0, 30.0, 100.0, 1000.0)
+NC_VALS = (0.0, 0.5, 2.0, 10.0, 37.62, 40.0, 100.0, 1000.0, 10000.0)
+NCT_NC_VALS = (-40.0, -37.62, -10.0, -2.0, 0.0, 0.5, 2.0, 10.0, 37.62, 40.0, 100.0)
+NC_F_DF = (
+    (1.0, 7.0), (1.0, 10.0), (2.0, 20.0), (5.0, 50.0), (10.0, 100.0), (30.0, 300.0),
+    (100.0, 1000.0),
+)  # fmt: skip
+NC_BETA_AB = ((0.5, 0.5), (1.0, 3.0), (2.0, 5.0), (5.0, 10.0), (10.0, 10.0), (50.0, 50.0))
+NC_P = (1e-50, 1e-10, 0.001, 0.05, 0.5, 0.95, 0.999)
+POWER_ALPHA = (0.05, 0.01, 0.001, 5e-8)
+POWER_ALTS = ("two-sided", "larger", "smaller")
+
+
+def noncentral_points() -> list[Point]:
+    out: dict[str, Point] = {}
+
+    def add(fam: str, fn: str, *params: tuple[str, int | float | str]) -> None:
+        pt = Point(fam, fn, params)
+        out.setdefault(pt.id, pt)
+
+    # ncx2 grid
+    for df in NC_DF:
+        for nc in NC_VALS:
+            mean = df + nc
+            sd = math.sqrt(2.0 * (df + 2.0 * nc))
+            xs = sorted(
+                {float(f"{mean + z * sd:.6g}") for z in (-3, -1, 0, 1, 3, 10) if mean + z * sd > 0}
+                | ({1e-6} if nc <= 10.0 else set())
+            )
+            for x in xs:
+                for fn in ("cdf", "sf"):
+                    add("ncx2", fn, ("df", df), ("nc", nc), ("x", x))
+    for df in (1.0, 5.0, 30.0, 1000.0):
+        for nc in (0.0, 2.0, 37.62, 100.0, 1000.0):
+            for p in NC_P:
+                for fn in ("ppf", "isf"):
+                    add("ncx2", fn, ("df", df), ("nc", nc), ("p", p))
+
+    # ncf grid
+    for dfn, dfd in NC_F_DF:
+        for nc in NC_VALS:
+            mean = dfd * (dfn + nc) / (dfn * (dfd - 2.0))
+            if dfd > 4.0:
+                num = (dfn + nc) ** 2 + (dfn + 2.0 * nc) * (dfd - 2.0)
+                var = 2.0 * (dfd / dfn) ** 2 * num / ((dfd - 2.0) ** 2 * (dfd - 4.0))
+                sd = math.sqrt(var)
+            else:
+                sd = mean
+            xs = sorted(
+                {float(f"{mean + z * sd:.6g}") for z in (-1, 0, 1, 3, 10) if mean + z * sd > 0}
+                | {0.1, 10.0}
+            )
+            for x in xs:
+                for fn in ("cdf", "sf"):
+                    add("ncf", fn, ("dfn", dfn), ("dfd", dfd), ("nc", nc), ("x", x))
+    for dfn, dfd in ((1.0, 7.0), (2.0, 20.0), (10.0, 100.0), (100.0, 1000.0)):
+        for nc in (0.0, 2.0, 37.62, 100.0, 1000.0):
+            for p in NC_P:
+                for fn in ("ppf", "isf"):
+                    add("ncf", fn, ("dfn", dfn), ("dfd", dfd), ("nc", nc), ("p", p))
+
+    # nct grid
+    for df in NC_DF:
+        for nc in NCT_NC_VALS:
+            sd = max(1.0, math.sqrt(1.0 + nc * nc / (2.0 * max(df, 2.0))))
+            xs = sorted({float(f"{nc + z * sd:.6g}") for z in (-3, -1, 0, 1, 3, 10)} | {0.0})
+            for x in xs:
+                for fn in ("cdf", "sf"):
+                    add("nct", fn, ("df", df), ("nc", nc), ("x", x))
+    for df in (10.0, 100.0):
+        for x in (950.0, 1000.0, 1050.0):
+            for fn in ("cdf", "sf"):
+                add("nct", fn, ("df", df), ("nc", 1000.0), ("x", x))
+    for df in (1.0, 5.0, 30.0, 100.0):
+        for nc in (-37.62, -2.0, 0.0, 2.0, 37.62, 40.0, 100.0):
+            if df >= 100.0 and abs(nc) >= 100.0:
+                continue  # large-shape beta_lower quantile corner (same reason as BETA_SLOW)
+            for p in NC_P:
+                for fn in ("ppf", "isf"):
+                    add("nct", fn, ("df", df), ("nc", nc), ("p", p))
+    for nc in (-2.0, 0.0, 2.0):
+        for p in NC_P:
+            for fn in ("ppf", "isf"):
+                add("nct", fn, ("df", 1000.0), ("nc", nc), ("p", p))
+
+    # ncbeta grid
+    for a, b in NC_BETA_AB:
+        for nc in (0.0, 0.5, 2.0, 10.0, 100.0, 1000.0, 10000.0):
+            for x in (1e-4, 0.05, 0.25, 0.5, 0.75, 0.95, 0.999):
+                for fn in ("cdf", "sf"):
+                    add("ncbeta", fn, ("a", a), ("b", b), ("nc", nc), ("x", x))
+
+    # Named repro rows: scipy#25470 (nct.cdf returns NaN) and scipy#26188 (ncf.sf negative at nc=0)
+    for fn in ("cdf", "sf"):
+        add("nct", fn, ("df", 36927.726327192555), ("nc", 22.657510627430774),
+            ("x", -1.9600282275330887))  # fmt: skip
+        for df, nc in ((10000.0, 15.0), (20000.0, 20.0), (40000.0, 30.0)):
+            add("nct", fn, ("df", df), ("nc", nc), ("x", -1.96))
+        add("ncf", fn, ("dfn", 1.0), ("dfd", 7.0), ("nc", 0.0), ("x", 5.591447851220728))
+
+    # Seeded random draws across all four noncentral families
+    rng = random.Random(NONCENTRAL_SEED)
+    for _ in range(120):
+        df = _logu(rng, 0.5, 1e3)
+        nc = _logu(rng, 0.1, 1e4)
+        fn = rng.choice(("cdf", "sf", "ppf", "isf"))
+        if fn in ("cdf", "sf"):
+            mean = df + nc
+            sd = math.sqrt(2.0 * (df + 2.0 * nc))
+            x = max(1e-6, float(f"{mean + rng.uniform(-3.0, 8.0) * sd:.6g}"))
+            add("ncx2", fn, ("df", df), ("nc", nc), ("x", x))
+        else:
+            add("ncx2", fn, ("df", df), ("nc", nc), ("p", _logu(rng, 1e-30, 0.5)))
+    for _ in range(120):
+        dfn, dfd = _logu(rng, 0.5, 500.0), _logu(rng, 2.5, 1e3)
+        nc = _logu(rng, 0.1, 1e4)
+        fn = rng.choice(("cdf", "sf", "ppf", "isf"))
+        if fn in ("cdf", "sf"):
+            mean = dfd * (dfn + nc) / (dfn * (dfd - 2.0))
+            x = float(f"{mean * 10 ** rng.uniform(-1.5, 1.5):.6g}")
+            add("ncf", fn, ("dfn", dfn), ("dfd", dfd), ("nc", nc), ("x", x))
+        else:
+            add("ncf", fn, ("dfn", dfn), ("dfd", dfd), ("nc", nc), ("p", _logu(rng, 1e-30, 0.5)))
+    for _ in range(120):
+        df = _logu(rng, 1.0, 1e3)
+        nc = rng.choice((-1.0, 1.0)) * _logu(rng, 0.1, 100.0)
+        fn = rng.choice(("cdf", "sf", "ppf", "isf"))
+        if fn in ("cdf", "sf"):
+            sd = max(1.0, math.sqrt(1.0 + nc * nc / (2.0 * max(df, 2.0))))
+            x = float(f"{nc + rng.uniform(-4.0, 8.0) * sd:.6g}")
+            add("nct", fn, ("df", df), ("nc", nc), ("x", x))
+        else:
+            if df > 100.0 and abs(nc) > 20.0:
+                df = _logu(rng, 1.0, 100.0)
+            if abs(nc) > 40.0:
+                nc = math.copysign(_logu(rng, 0.1, 40.0), nc)
+            add("nct", fn, ("df", df), ("nc", nc), ("p", _logu(rng, 1e-30, 0.5)))
+    for _ in range(120):
+        a, b = _logu(rng, 0.5, 100.0), _logu(rng, 0.5, 100.0)
+        nc = _logu(rng, 0.1, 1e4)
+        fn = rng.choice(("cdf", "sf"))
+        x = float(f"{rng.uniform(1e-4, 0.9999):.6g}")
+        add("ncbeta", fn, ("a", a), ("b", b), ("nc", nc), ("x", x))
+    return list(out.values())
+
+
+def power_points() -> list[Point]:
+    out: dict[str, Point] = {}
+
+    def add(fam: str, *params: tuple[str, int | float | str]) -> None:
+        pt = Point(fam, "power", params)
+        out.setdefault(pt.id, pt)
+
+    # ttest1.power
+    for es in (0.0, 0.1, 0.2, 0.5, 0.8, 1.2, 2.0):
+        for n in (2, 10, 30, 100, 1000, 10000):
+            for alpha in (0.05, 0.005, 5e-8):
+                for alt in POWER_ALTS:
+                    add("ttest1", ("es", es), ("n", n), ("alpha", alpha), ("alternative", alt))
+    # Negative es one-sided rows (exposes statsmodels 1 - nctdtr small-power cancellation)
+    for es in (-0.5, -0.2):
+        for n in (10, 30, 100, 1000):
+            for alpha in (0.05, 0.001, 5e-8):
+                for alt in ("larger", "smaller"):
+                    add("ttest1", ("es", es), ("n", n), ("alpha", alpha), ("alternative", alt))
+    # Named repro rows: scipy#25470 propagation into TTestPower and es*sqrt(n) > 37.62
+    for es, n, alpha, alt in (
+        (0.15, 10000, 0.05, "two-sided"),
+        (0.12, 10000, 0.05, "two-sided"),
+        (0.15, 20000, 0.05, "two-sided"),
+        (0.1179039672626854, 36929, 0.05, "two-sided"),
+        (1.2, 1000, 0.05, "two-sided"),
+        (2.0, 500, 5e-8, "two-sided"),
+        (2.0, 500, 5e-8, "smaller"),
+        (2.0, 1000, 5e-8, "smaller"),
+    ):
+        add("ttest1", ("es", es), ("n", n), ("alpha", alpha), ("alternative", alt))
+
+    # ttest2.power
+    for es in (0.0, 0.2, 0.5, 1.2, 2.0):
+        for n in (3, 10, 100, 1000, 10000):
+            for ratio in (0.5, 1.0, 2.0):
+                for alpha in (0.05, 5e-8):
+                    for alt in POWER_ALTS:
+                        add("ttest2", ("es", es), ("n", n), ("ratio", ratio), ("alpha", alpha),
+                            ("alternative", alt))  # fmt: skip
+    for es in (-0.5,):
+        for n in (10, 100, 1000):
+            for ratio in (0.5, 1.0, 2.0):
+                for alpha in (0.05, 5e-8):
+                    for alt in ("larger", "smaller"):
+                        add("ttest2", ("es", es), ("n", n), ("ratio", ratio), ("alpha", alpha),
+                            ("alternative", alt))  # fmt: skip
+
+    # ztest1.power & ztest2.power
+    for es in (-0.5, 0.0, 0.2, 0.5, 1.2, 2.0):
+        for n in (2, 10, 100, 1000, 10000):
+            for alpha in (0.05, 0.005, 5e-8):
+                for alt in POWER_ALTS:
+                    add("ztest1", ("es", es), ("n", n), ("alpha", alpha), ("alternative", alt))
+    for es in (-0.5, 0.0, 0.2, 0.5, 1.2, 2.0):
+        for n in (5, 20, 100, 1000, 10000):
+            for ratio in (0.5, 1.0, 2.0):
+                for alpha in (0.05, 5e-8):
+                    for alt in POWER_ALTS:
+                        add("ztest2", ("es", es), ("n", n), ("ratio", ratio), ("alpha", alpha),
+                            ("alternative", alt))  # fmt: skip
+
+    # anova.power (n > k and es^2 * n <= 1e4)
+    for es in (0.0, 0.1, 0.25, 0.5, 1.0):
+        for n in (12, 30, 100, 500, 1000):
+            for k in (2, 3, 5, 10):
+                for alpha in (0.05, 0.001, 5e-8):
+                    add("anova", ("es", es), ("n", n), ("k", k), ("alpha", alpha))
+
+    # ftest.power
+    for es in (0.0, 0.1, 0.25, 0.5, 1.0):
+        for dfn, dfd in (
+            (1.0, 10.0), (2.0, 20.0), (2.0, 97.0), (5.0, 50.0), (10.0, 100.0), (20.0, 500.0),
+        ):  # fmt: skip
+            for ncc in (0, 1):
+                for alpha in (0.05, 0.001, 5e-8):
+                    add("ftest", ("es", es), ("dfn", dfn), ("dfd", dfd), ("ncc", ncc),
+                        ("alpha", alpha))  # fmt: skip
+
+    # gof.power
+    for es in (0.0, 0.1, 0.3, 0.5, 1.0):
+        for n in (10, 30, 100, 500, 1000):
+            for bins, ddof in ((2, 0), (3, 0), (5, 0), (5, 1), (10, 0), (10, 1)):
+                for alpha in (0.05, 0.001, 5e-8):
+                    add("gof", ("es", es), ("n", n), ("bins", bins), ("ddof", ddof),
+                        ("alpha", alpha))  # fmt: skip
+
+    # Seeded random draws reaching es*sqrt(n) > 37.62 and tiny powers (< 1e-6)
+    rng = random.Random(POWER_SEED)
+    for _ in range(40):
+        es = rng.choice((-1.0, 1.0)) * _logu(rng, 0.05, 2.0)
+        n = int(round(_logu(rng, 5.0, 1e4)))
+        alpha = _logu(rng, 1e-8, 0.1)
+        alt = rng.choice(POWER_ALTS)
+        add("ttest1", ("es", es), ("n", n), ("alpha", alpha), ("alternative", alt))
+    for _ in range(40):
+        es = rng.choice((-1.0, 1.0)) * _logu(rng, 0.05, 2.0)
+        n = int(round(_logu(rng, 5.0, 1e4)))
+        ratio = rng.choice((0.5, 1.0, 2.0))
+        alpha = _logu(rng, 1e-8, 0.1)
+        alt = rng.choice(POWER_ALTS)
+        add("ttest2", ("es", es), ("n", n), ("ratio", ratio), ("alpha", alpha),
+            ("alternative", alt))  # fmt: skip
+    for _ in range(30):
+        es = rng.choice((-1.0, 1.0)) * _logu(rng, 0.05, 2.0)
+        n = int(round(_logu(rng, 5.0, 1e4)))
+        alpha = _logu(rng, 1e-8, 0.1)
+        alt = rng.choice(POWER_ALTS)
+        add("ztest1", ("es", es), ("n", n), ("alpha", alpha), ("alternative", alt))
+    for _ in range(30):
+        es = _logu(rng, 0.05, 1.5)
+        k = rng.choice((2, 3, 4, 5, 8, 10))
+        n = max(k + 2, int(round(_logu(rng, k + 2, min(1e4, 1e4 / (es * es))))))
+        alpha = _logu(rng, 1e-8, 0.1)
+        add("anova", ("es", es), ("n", n), ("k", k), ("alpha", alpha))
+    for _ in range(30):
+        es = _logu(rng, 0.05, 1.5)
+        dfn = float(rng.randint(1, 20))
+        dfd = float(rng.randint(5, min(500, max(10, int(8000 / (es * es))))))
+        ncc = rng.choice((0, 1))
+        alpha = _logu(rng, 1e-8, 0.1)
+        add("ftest", ("es", es), ("dfn", dfn), ("dfd", dfd), ("ncc", ncc), ("alpha", alpha))
+    for _ in range(30):
+        es = _logu(rng, 0.05, 1.5)
+        bins = rng.randint(2, 10)
+        ddof = rng.randint(0, max(0, bins - 2))
+        n = int(round(_logu(rng, 5.0, min(1e4, 9000 / (es * es)))))
+        alpha = _logu(rng, 1e-8, 0.1)
+        add("gof", ("es", es), ("n", n), ("bins", bins), ("ddof", ddof), ("alpha", alpha))
+    return list(out.values())
+
+
 # ---------------------------------------------- lower formats (binary32, binary16, bfloat16)
 
 
@@ -378,6 +663,8 @@ TABLE_SETS: dict[str, dict[str, tuple[Maker, tuple[str, ...]]]] = {
         "beta": (beta_points, ("binary64",)),
         "objects": (objects_points, ("binary64",)),
         "dists": (dists_points, _ALL),
+        "noncentral": (noncentral_points, ("binary64",)),
+        "power": (power_points, ("binary64",)),
     },
 }
 SETS = TABLE_SETS[TABLE]

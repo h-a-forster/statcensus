@@ -1675,11 +1675,23 @@
    "rows": 6403,
    "set": "grid"
   },
+  "noncentral-binary64.csv": {
+   "format": "binary64",
+   "points": 4770,
+   "rows": 4770,
+   "set": "noncentral"
+  },
   "objects-binary64.csv": {
    "format": "binary64",
    "points": 600,
    "rows": 600,
    "set": "objects"
+  },
+  "power-binary64.csv": {
+   "format": "binary64",
+   "points": 2858,
+   "rows": 2858,
+   "set": "power"
   },
   "random-bfloat16.csv": {
    "format": "bfloat16",
@@ -1706,5 +1718,5 @@
    "set": "random"
   }
  },
- "wrong_total": 15084
+ "wrong_total": 15996
 }

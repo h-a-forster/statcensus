@@ -73,13 +73,35 @@
   "laplace.sf": {"value": "probability", "meaning": "P(X > x), Laplace(loc, scale)", "args": [["loc", "scale", "x"]]},
   "laplace.ppf": {"value": "quantile", "meaning": "x with P(X <= x) = p, Laplace(loc, scale)", "args": [["loc", "scale", "p"]]},
   "binom.logpmf": {"value": "logprobability", "meaning": "log P(X = k), X ~ Binomial(n, p)", "args": [["n", "p", "k"]]},
-  "poisson.logpmf": {"value": "logprobability", "meaning": "log P(X = k), X ~ Poisson(mu)", "args": [["mu", "k"]]}
+  "poisson.logpmf": {"value": "logprobability", "meaning": "log P(X = k), X ~ Poisson(mu)", "args": [["mu", "k"]]},
+  "ncx2.cdf": {"value": "probability", "meaning": "P(X <= x), noncentral chi-square with df degrees of freedom and noncentrality nc >= 0", "args": [["df", "nc", "x"]]},
+  "ncx2.sf": {"value": "probability", "meaning": "P(X > x), noncentral chi-square", "args": [["df", "nc", "x"]]},
+  "ncx2.ppf": {"value": "quantile", "meaning": "x with P(X <= x) = p, noncentral chi-square", "args": [["df", "nc", "p"]]},
+  "ncx2.isf": {"value": "quantile", "meaning": "x with P(X > x) = p, noncentral chi-square", "args": [["df", "nc", "p"]]},
+  "ncf.cdf": {"value": "probability", "meaning": "P(X <= x), noncentral F with dfn, dfd degrees of freedom and noncentrality nc >= 0", "args": [["dfn", "dfd", "nc", "x"]]},
+  "ncf.sf": {"value": "probability", "meaning": "P(X > x), noncentral F", "args": [["dfn", "dfd", "nc", "x"]]},
+  "ncf.ppf": {"value": "quantile", "meaning": "x with P(X <= x) = p, noncentral F", "args": [["dfn", "dfd", "nc", "p"]]},
+  "ncf.isf": {"value": "quantile", "meaning": "x with P(X > x) = p, noncentral F", "args": [["dfn", "dfd", "nc", "p"]]},
+  "nct.cdf": {"value": "probability", "meaning": "P(T <= x), noncentral Student t with df degrees of freedom and noncentrality nc", "args": [["df", "nc", "x"]]},
+  "nct.sf": {"value": "probability", "meaning": "P(T > x), noncentral Student t", "args": [["df", "nc", "x"]]},
+  "nct.ppf": {"value": "quantile", "meaning": "x with P(T <= x) = p, noncentral Student t", "args": [["df", "nc", "p"]]},
+  "nct.isf": {"value": "quantile", "meaning": "x with P(T > x) = p, noncentral Student t", "args": [["df", "nc", "p"]]},
+  "ncbeta.cdf": {"value": "probability", "meaning": "P(X <= x), noncentral Beta(a, b, nc) with nc >= 0", "args": [["a", "b", "nc", "x"]]},
+  "ncbeta.sf": {"value": "probability", "meaning": "P(X > x), noncentral Beta(a, b, nc)", "args": [["a", "b", "nc", "x"]]},
+  "ttest1.power": {"value": "power", "meaning": "power of one-sample t-test (df = n - 1, nc = es*sqrt(n); two-sided sums both tails)", "args": [["es", "n", "alpha", "alternative"]]},
+  "ttest2.power": {"value": "power", "meaning": "power of two-sample pooled t-test (n2 = n*ratio, df = n + n2 - 2, nc = es*sqrt(n*n2/(n+n2)); two-sided sums both tails)", "args": [["es", "n", "ratio", "alpha", "alternative"]]},
+  "ztest1.power": {"value": "power", "meaning": "power of one-sample z-test (nc = es*sqrt(n); two-sided sums both tails)", "args": [["es", "n", "alpha", "alternative"]]},
+  "ztest2.power": {"value": "power", "meaning": "power of two-sample z-test (n2 = n*ratio, nc = es*sqrt(n*n2/(n+n2)); two-sided sums both tails)", "args": [["es", "n", "ratio", "alpha", "alternative"]]},
+  "anova.power": {"value": "power", "meaning": "power of balanced one-way ANOVA F-test (dfn = k - 1, dfd = n - k, nc = es^2 * n)", "args": [["es", "n", "k", "alpha"]]},
+  "ftest.power": {"value": "power", "meaning": "power of F-test with numerator df = dfn, denominator df = dfd, nc = es^2 * (dfn + dfd + ncc) (note: statsmodels FTestPower reverses df_num/df_denom argument names, statsmodels#8651)", "args": [["es", "dfn", "dfd", "ncc", "alpha"]]},
+  "gof.power": {"value": "power", "meaning": "power of chi-square goodness-of-fit test (df = bins - 1 - ddof, nc = es^2 * n)", "args": [["es", "n", "bins", "ddof", "alpha"]]}
  },
  "arg_types": {
   "x": "float", "p": "float", "loc": "float", "scale": "float", "df": "float", "dfn": "float",
   "dfd": "float", "a": "float", "b": "float", "alpha": "float", "level": "float", "d": "float",
-  "shape": "float", "mu": "float",
-  "n": "int", "k": "int", "m": "int", "w": "int", "u": "int",
+  "shape": "float", "mu": "float", "nc": "float", "es": "float", "ratio": "float",
+  "n": "int", "k": "int", "m": "int", "w": "int", "u": "int", "ncc": "int", "bins": "int",
+  "ddof": "int",
   "table": "string", "alternative": "string"
  }
 }
