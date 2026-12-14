@@ -227,3 +227,26 @@ def test_scipy_and_statsmodels_adapters_route_battery_5_functions():
                 got[api] = score_row(rec, v, "binary64").status
             assert set(got) == want, (adapter_file, pid, got)
             assert set(got.values()) == {"correct"}, (adapter_file, pid, got)
+
+
+def test_scipy_and_statsmodels_skip_battery_6_derivatives():
+    """Neither SciPy nor statsmodels is an autodiff target: derivative rows must yield nothing."""
+    import pytest
+
+    pytest.importorskip("scipy")
+    from statcensus.targets.runner import decode_args, load_adapter
+
+    pids = [
+        "norm.dlogpdf(loc=0.0;scale=1.0;x=1.0;wrt=x)",
+        "norm.dlogcdf(x=-10.0;wrt=x)",
+        "gamma.dcdf(shape=2.5;scale=1.0;x=3.0;wrt=shape)",
+        "beta.dcdf(a=2.0;b=5.0;x=0.3;wrt=a)",
+    ]
+    for adapter_file in ("scipy_.py", "statsmodels_.py"):
+        if adapter_file == "statsmodels_.py":
+            pytest.importorskip("statsmodels")
+        ad = load_adapter(str(envs.ADAPTERS / adapter_file))
+        ctx = ad.setup("binary64", "cpu")
+        for pid in pids:
+            v = make_vector(parse_id(pid), "binary64", enclose_point(parse_id(pid)))
+            assert list(ad.apis(v.function, decode_args(v.args), ctx)) == [], (adapter_file, pid)

@@ -7,7 +7,7 @@ from fractions import Fraction
 
 from flint import arb
 
-from statcensus.enclose import continuous, exact, noncentral, objects
+from statcensus.enclose import autodiff, continuous, exact, noncentral, objects
 from statcensus.enclose.arbutil import (
     EnclosureError,
     RootOutOfRange,
@@ -114,6 +114,8 @@ def enclose_point(pt: Point, table: str = TABLE) -> Enclosure:
     spec = TABLES[table]
     p = pt.p
     fam, fn = pt.family, pt.function
+    if "wrt" in p:
+        return autodiff.derivative(fam, fn, p, spec.value_rel_width, spec.point_bits)
     if fam == "norm" and "scale" in p:
         return _norm_loc_scale(fn, p, spec)
     if fam == "gamma" and fn == "logpdf":

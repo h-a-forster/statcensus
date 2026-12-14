@@ -409,3 +409,144 @@ def test_anova_and_ftest_power_identity():
         fid = f"ftest.power(es={es!r};dfn={dfn!r};dfd={dfd!r};ncc=1;alpha={alpha!r})"
         f = enclose_point(parse_id(fid))
         assert _overlap(a, f), (es, n, k, alpha)
+
+
+# ------------------------------------------------------------------ battery 6 (M3.3)
+
+
+def test_autodiff_z_jets_overlap_pdf_balls():
+    """arb_series z-jets of P(s, z) and I_x(a, b) overlap the closed-form PDF derivative balls."""
+    from flint import arb_series
+
+    with precision(256):
+        for df, x in [(0.5, 0.25), (2.0, 3.0), (10.0, 12.0), (50.0, 50.0), (1000.0, 950.0)]:
+            e_cdf = enclose_point(parse_id(f"chi2.dcdf(df={df!r};x={x!r};wrt=x)"))
+            e_sf = enclose_point(parse_id(f"chi2.dsf(df={df!r};x={x!r};wrt=x)"))
+            z_jet = arb_series([arb(x) / 2, arb(1) / 2], 2)
+            dp = arb_series.gamma_lower(arb(df) / 2, z_jet, 1)[1]
+            assert _ball_of(e_cdf).overlaps(dp), (df, x)
+            assert _ball_of(e_sf).overlaps(-dp), (df, x)
+            assert (_ball_of(e_cdf) + _ball_of(e_sf)).contains(0)
+
+        for sh, sc, x in [(0.5, 0.25, 0.2), (2.5, 4.0, 10.0), (50.0, 1.0, 50.0)]:
+            e_g = enclose_point(parse_id(f"gamma.dcdf(shape={sh!r};scale={sc!r};x={x!r};wrt=x)"))
+            z_jet = arb_series([arb(x) / arb(sc), arb(1) / arb(sc)], 2)
+            dp = arb_series.gamma_lower(arb(sh), z_jet, 1)[1]
+            assert _ball_of(e_g).overlaps(dp), (sh, sc, x)
+
+        for a, b, x in [(0.5, 0.5, 0.2), (2.0, 5.0, 0.3), (10.0, 10.0, 0.5), (50.0, 200.0, 0.25)]:
+            e_b = enclose_point(parse_id(f"beta.dcdf(a={a!r};b={b!r};x={x!r};wrt=x)"))
+            x_jet = arb_series([arb(x), arb(1)], 2)
+            di = arb_series.beta_lower(arb(a), arb(b), x_jet, 1)[1]
+            assert _ball_of(e_b).overlaps(di), (a, b, x)
+
+
+def _cauchy_deriv(fn, center: float, radius: float) -> arb:
+    """Certified complex Cauchy-integral derivative:
+    f'(c) = (1 / (2 pi r)) int_0^{2 pi} f(c + r e^{i theta}) e^{-i theta} d(theta)."""
+    from flint import acb
+
+    r = arb(radius)
+    c = acb(center)
+    rc = acb(r)
+    i = acb(0, 1)
+
+    def integrand(theta: acb, analytic: bool) -> acb:
+        del analytic
+        e = (i * theta).exp()
+        return fn(c + rc * e) / e
+
+    val = acb.integral(integrand, acb(0), acb(2 * arb.pi()), rel_tol=2**-100)
+    return (val / (2 * arb.pi() * r)).real
+
+
+@pytest.mark.parametrize(
+    "pid,kind,args,radius",
+    [
+        ("chi2.dcdf(df=2.0;x=1.5;wrt=df)", "chi2_cdf", (2.0, 1.5), 0.25),
+        ("chi2.dsf(df=10.0;x=12.0;wrt=df)", "chi2_sf", (10.0, 12.0), 0.5),
+        ("gamma.dcdf(shape=2.5;scale=1.0;x=3.0;wrt=shape)", "gamma_cdf", (2.5, 3.0), 0.25),
+        ("gamma.dcdf(shape=10.0;scale=4.0;x=20.0;wrt=shape)", "gamma_cdf", (10.0, 5.0), 0.5),
+        ("beta.dcdf(a=2.0;b=5.0;x=0.3;wrt=a)", "beta_a", (2.0, 5.0, 0.3), 0.25),
+        ("beta.dcdf(a=2.0;b=5.0;x=0.3;wrt=b)", "beta_b", (2.0, 5.0, 0.3), 0.25),
+        ("beta.dcdf(a=2.0;b=5.0;x=0.8;wrt=a)", "beta_a", (2.0, 5.0, 0.8), 0.25),
+        ("beta.dcdf(a=5.0;b=2.0;x=0.9;wrt=b)", "beta_b", (5.0, 2.0, 0.9), 0.25),
+    ],
+)
+def test_autodiff_parameter_jets_overlap_cauchy_integral(pid, kind, args, radius):
+    """Parameter jets overlap the independent Cauchy-integral acb.integral derivative."""
+    from flint import acb
+
+    e = enclose_point(parse_id(pid))
+    assert e.hi - e.lo <= Fraction(1, 10**40) * max(abs(e.lo), abs(e.hi))
+    with precision(256):
+        if kind == "chi2_cdf":
+            df, x = args
+            c_val = _cauchy_deriv(
+                lambda d: acb(x / 2).gamma_lower(d / 2, regularized=1), df, radius
+            )
+        elif kind == "chi2_sf":
+            df, x = args
+            c_val = _cauchy_deriv(
+                lambda d: acb(x / 2).gamma_upper(d / 2, regularized=1), df, radius
+            )
+        elif kind == "gamma_cdf":
+            sh, z = args
+            c_val = _cauchy_deriv(lambda s: acb(z).gamma_lower(s, regularized=1), sh, radius)
+        elif kind == "beta_a":
+            a, b, x = args
+            c_val = _cauchy_deriv(
+                lambda aa: acb(x).beta_lower(aa, acb(b), regularized=1), a, radius
+            )
+        else:
+            a, b, x = args
+            c_val = _cauchy_deriv(
+                lambda bb: acb(x).beta_lower(acb(a), bb, regularized=1), b, radius
+            )
+        assert _ball_of(e).overlaps(c_val), (pid, e, c_val)
+        assert c_val.rad() < abs(c_val.mid()) * arb(10) ** -20
+
+
+def test_autodiff_identities_and_stress_rows():
+    """Exact zeros, scale/chain identities, Mills asymptotic overlap, and named stress rows."""
+    from statcensus.enclose import autodiff
+
+    # Exact 0 derivatives have [0, 0] enclosures
+    z1 = enclose_point(parse_id("norm.dlogpdf(loc=0.0;scale=1.0;x=0.0;wrt=x)"))
+    assert z1.lo == z1.hi == 0
+    z2 = enclose_point(parse_id("norm.dlogpdf(loc=-3.5;scale=0.25;x=-3.25;wrt=scale)"))
+    assert z2.lo == z2.hi == 0
+
+    # Gamma(shape=df/2, scale=2) == Chi2(df) => d/d(shape) = 2 * d/d(df)
+    for df, x in [(1.0, 0.5), (10.0, 12.0), (50.0, 50.0), (1e4, 1e4)]:
+        c_df = enclose_point(parse_id(f"chi2.dcdf(df={df!r};x={x!r};wrt=df)"))
+        s_df = enclose_point(parse_id(f"chi2.dsf(df={df!r};x={x!r};wrt=df)"))
+        g_sh = enclose_point(parse_id(f"gamma.dcdf(shape={df / 2!r};scale=2.0;x={x!r};wrt=shape)"))
+        with precision(256):
+            assert (_ball_of(c_df) + _ball_of(s_df)).contains(0)
+            assert _ball_of(g_sh).overlaps(2 * _ball_of(c_df))
+
+    # norm.dlogcdf asymptotic Mills ratio overlaps direct erfc at x = -1000 and encloses -2^30
+    with precision(256):
+        u = arb(10000.0)
+        m_asym = autodiff.norm_mills_inverse_asymptotic(u)
+        direct = (-u * u / 2).exp() / (2 * arb.pi()).sqrt() / continuous.norm_cdf(-u)
+        assert m_asym.overlaps(direct)
+    m30 = enclose_point(parse_id("norm.dlogcdf(x=-1073741824.0;wrt=x)"))
+    assert m30.hi - m30.lo <= Fraction(1, 10**40) * m30.lo
+    with precision(256):
+        u30 = arb(2**30)
+        assert abs(_ball_of(m30) - (u30 + 1 / u30)) < arb(2) ** -80
+
+    # t.dlogpdf at df = 1e8, x = 0 approaches 1 / (4 df^2) = 2.5e-17
+    t8 = enclose_point(parse_id("t.dlogpdf(df=100000000.0;loc=0.0;scale=1.0;x=0.0;wrt=df)"))
+    assert t8.hi - t8.lo <= Fraction(1, 10**40) * abs(t8.lo)
+    assert abs(float(t8.lo) - 2.5e-17) < 1e-24
+
+    # gamma.dsample identity: dx/ds * pdf(x; s) + dP(s, x)/ds == 0
+    for sh, x in [(0.5, 0.25), (2.5, 2.5), (50.0, 60.0)]:
+        ds = enclose_point(parse_id(f"gamma.dsample(shape={sh!r};x={x!r};wrt=shape)"))
+        dp_s = enclose_point(parse_id(f"gamma.dcdf(shape={sh!r};scale=1.0;x={x!r};wrt=shape)"))
+        dp_x = enclose_point(parse_id(f"gamma.dcdf(shape={sh!r};scale=1.0;x={x!r};wrt=x)"))
+        with precision(256):
+            assert (_ball_of(ds) * _ball_of(dp_x) + _ball_of(dp_s)).contains(0)

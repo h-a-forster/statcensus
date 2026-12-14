@@ -444,6 +444,32 @@
   },
   {
    "adapter": "torch",
+   "common": 2152,
+   "cpu_better_1": 17,
+   "cpu_env": "torch-2.15.0-cpu",
+   "cuda_version": "13.2",
+   "device_name": "NVIDIA GeForce RTX 4070 SUPER",
+   "error_both": 540,
+   "error_cpu_only": 0,
+   "error_gpu_only": 0,
+   "format": "binary32",
+   "gpu_better_1": 5,
+   "gpu_env": "torch-2.15.0-cu132",
+   "gpu_version": "2.15.0+cu132",
+   "lre_compared": 1140,
+   "max_lre_gap": 1.9408944469334841,
+   "platform": "Windows-11",
+   "same_value": 1345,
+   "set": "grad",
+   "tight_wrong_cpu_only": 18,
+   "tight_wrong_gpu_only": 16,
+   "version": "2.15.0",
+   "wrong_both": 82,
+   "wrong_cpu_only": 0,
+   "wrong_gpu_only": 0
+  },
+  {
+   "adapter": "torch",
    "common": 727,
    "cpu_better_1": 11,
    "cpu_env": "torch-2.15.0-cpu",
@@ -570,6 +596,32 @@
    "version": "2.15.0",
    "wrong_both": 23,
    "wrong_cpu_only": 34,
+   "wrong_gpu_only": 0
+  },
+  {
+   "adapter": "torch",
+   "common": 2152,
+   "cpu_better_1": 3,
+   "cpu_env": "torch-2.15.0-cpu",
+   "cuda_version": "13.2",
+   "device_name": "NVIDIA GeForce RTX 4070 SUPER",
+   "error_both": 540,
+   "error_cpu_only": 0,
+   "error_gpu_only": 0,
+   "format": "binary64",
+   "gpu_better_1": 1,
+   "gpu_env": "torch-2.15.0-cu132",
+   "gpu_version": "2.15.0+cu132",
+   "lre_compared": 1461,
+   "max_lre_gap": 1.2372023558877494,
+   "platform": "Windows-11",
+   "same_value": 1482,
+   "set": "grad",
+   "tight_wrong_cpu_only": 6,
+   "tight_wrong_gpu_only": 13,
+   "version": "2.15.0",
+   "wrong_both": 121,
+   "wrong_cpu_only": 0,
    "wrong_gpu_only": 0
   },
   {
@@ -1651,6 +1703,18 @@
    "rows": 2782,
    "set": "everyday"
   },
+  "grad-binary32.csv": {
+   "format": "binary32",
+   "points": 1368,
+   "rows": 1368,
+   "set": "grad"
+  },
+  "grad-binary64.csv": {
+   "format": "binary64",
+   "points": 1368,
+   "rows": 1368,
+   "set": "grad"
+  },
   "grid-bfloat16.csv": {
    "format": "bfloat16",
    "points": 4156,
@@ -1718,5 +1782,5 @@
    "set": "random"
   }
  },
- "wrong_total": 15996
+ "wrong_total": 17262
 }

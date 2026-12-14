@@ -56,7 +56,180 @@ def apis(function, a, ctx):
 
         return call
 
+    def rev(fn_of_t, val):
+        def call():
+            g = jax.grad(fn_of_t)(T(val))
+            return float(g), str(g.dtype)
+
+        return call
+
+    def fwd(fn_of_t, val):
+        def call():
+            _, g = jax.jvp(fn_of_t, (T(val),), (T(1.0),))
+            return float(g), str(g.dtype)
+
+        return call
+
+    def both(name, fn_of_t, val):
+        yield "grad:" + name, rev(fn_of_t, val)
+        yield "jvp:" + name, fwd(fn_of_t, val)
+
     fam, fn = function.split(".")
+    if "wrt" in a:
+        wrt = a["wrt"]
+        sp = jax.scipy.special
+        if fam == "norm" and fn == "dlogpdf":
+            if wrt == "x":
+                f = lambda t: stats.norm.logpdf(t, loc=T(a["loc"]), scale=T(a["scale"]))  # noqa: E731
+            elif wrt == "loc":
+                f = lambda t: stats.norm.logpdf(T(a["x"]), loc=t, scale=T(a["scale"]))  # noqa: E731
+            elif wrt == "scale":
+                f = lambda t: stats.norm.logpdf(T(a["x"]), loc=T(a["loc"]), scale=t)  # noqa: E731
+            else:
+                return
+            yield from both("scipy.stats.norm.logpdf", f, a[wrt])
+        elif fam == "norm" and fn == "dcdf" and wrt == "x":
+            yield from both("scipy.stats.norm.cdf", lambda t: stats.norm.cdf(t), a["x"])
+            yield from both("scipy.special.ndtr", lambda t: sp.ndtr(t), a["x"])
+        elif fam == "norm" and fn == "dsf" and wrt == "x":
+            yield from both("scipy.stats.norm.sf", lambda t: stats.norm.sf(t), a["x"])
+        elif fam == "norm" and fn == "dlogcdf" and wrt == "x":
+            yield from both("scipy.stats.norm.logcdf", lambda t: stats.norm.logcdf(t), a["x"])
+            yield from both("scipy.special.log_ndtr", lambda t: sp.log_ndtr(t), a["x"])
+        elif fam == "norm" and fn == "dppf" and wrt == "p":
+            yield from both("scipy.stats.norm.ppf", lambda t: stats.norm.ppf(t), a["p"])
+            yield from both("scipy.special.ndtri", lambda t: sp.ndtri(t), a["p"])
+        elif fam == "t" and fn == "dlogpdf":
+            if wrt == "df":
+                f = lambda t: stats.t.logpdf(T(a["x"]), t, loc=T(a["loc"]), scale=T(a["scale"]))  # noqa: E731
+            elif wrt == "x":
+                f = lambda t: stats.t.logpdf(t, T(a["df"]), loc=T(a["loc"]), scale=T(a["scale"]))  # noqa: E731
+            elif wrt == "scale":
+                f = lambda t: stats.t.logpdf(T(a["x"]), T(a["df"]), loc=T(a["loc"]), scale=t)  # noqa: E731
+            else:
+                return
+            yield from both("scipy.stats.t.logpdf", f, a[wrt])
+        elif fam == "gamma" and fn == "dlogpdf":
+            if wrt == "shape":
+                f = lambda t: stats.gamma.logpdf(T(a["x"]), t, scale=T(a["scale"]))  # noqa: E731
+            elif wrt == "x":
+                f = lambda t: stats.gamma.logpdf(t, T(a["shape"]), scale=T(a["scale"]))  # noqa: E731
+            elif wrt == "scale":
+                f = lambda t: stats.gamma.logpdf(T(a["x"]), T(a["shape"]), scale=t)  # noqa: E731
+            else:
+                return
+            yield from both("scipy.stats.gamma.logpdf", f, a[wrt])
+        elif fam == "chi2" and fn == "dcdf":
+            if wrt == "x":
+                if hasattr(stats.chi2, "cdf"):
+                    yield from both(
+                        "scipy.stats.chi2.cdf", lambda t: stats.chi2.cdf(t, T(a["df"])), a["x"]
+                    )
+                yield from both(
+                    "scipy.special.gammainc",
+                    lambda t: sp.gammainc(T(a["df"]) / T(2.0), t / T(2.0)),
+                    a["x"],
+                )
+            elif wrt == "df":
+                if hasattr(stats.chi2, "cdf"):
+                    yield from both(
+                        "scipy.stats.chi2.cdf", lambda t: stats.chi2.cdf(T(a["x"]), t), a["df"]
+                    )
+                yield from both(
+                    "scipy.special.gammainc",
+                    lambda t: sp.gammainc(t / T(2.0), T(a["x"]) / T(2.0)),
+                    a["df"],
+                )
+        elif fam == "chi2" and fn == "dsf":
+            if wrt == "x":
+                if hasattr(stats.chi2, "sf"):
+                    yield from both(
+                        "scipy.stats.chi2.sf", lambda t: stats.chi2.sf(t, T(a["df"])), a["x"]
+                    )
+                yield from both(
+                    "scipy.special.gammaincc",
+                    lambda t: sp.gammaincc(T(a["df"]) / T(2.0), t / T(2.0)),
+                    a["x"],
+                )
+            elif wrt == "df":
+                if hasattr(stats.chi2, "sf"):
+                    yield from both(
+                        "scipy.stats.chi2.sf", lambda t: stats.chi2.sf(T(a["x"]), t), a["df"]
+                    )
+                yield from both(
+                    "scipy.special.gammaincc",
+                    lambda t: sp.gammaincc(t / T(2.0), T(a["x"]) / T(2.0)),
+                    a["df"],
+                )
+        elif fam == "gamma" and fn == "dcdf":
+            if wrt == "x":
+                if hasattr(stats.gamma, "cdf"):
+                    yield from both(
+                        "scipy.stats.gamma.cdf",
+                        lambda t: stats.gamma.cdf(t, T(a["shape"]), scale=T(a["scale"])),
+                        a["x"],
+                    )
+                yield from both(
+                    "scipy.special.gammainc",
+                    lambda t: sp.gammainc(T(a["shape"]), t / T(a["scale"])),
+                    a["x"],
+                )
+            elif wrt == "shape":
+                if hasattr(stats.gamma, "cdf"):
+                    yield from both(
+                        "scipy.stats.gamma.cdf",
+                        lambda t: stats.gamma.cdf(T(a["x"]), t, scale=T(a["scale"])),
+                        a["shape"],
+                    )
+                yield from both(
+                    "scipy.special.gammainc",
+                    lambda t: sp.gammainc(t, T(a["x"]) / T(a["scale"])),
+                    a["shape"],
+                )
+        elif fam == "beta" and fn == "dcdf":
+            if wrt == "x":
+                if hasattr(stats.beta, "cdf"):
+                    yield from both(
+                        "scipy.stats.beta.cdf",
+                        lambda t: stats.beta.cdf(t, T(a["a"]), T(a["b"])),
+                        a["x"],
+                    )
+                yield from both(
+                    "scipy.special.betainc",
+                    lambda t: sp.betainc(T(a["a"]), T(a["b"]), t),
+                    a["x"],
+                )
+            elif wrt == "a":
+                if hasattr(stats.beta, "cdf"):
+                    yield from both(
+                        "scipy.stats.beta.cdf",
+                        lambda t: stats.beta.cdf(T(a["x"]), t, T(a["b"])),
+                        a["a"],
+                    )
+                yield from both(
+                    "scipy.special.betainc",
+                    lambda t: sp.betainc(t, T(a["b"]), T(a["x"])),
+                    a["a"],
+                )
+            elif wrt == "b":
+                if hasattr(stats.beta, "cdf"):
+                    yield from both(
+                        "scipy.stats.beta.cdf",
+                        lambda t: stats.beta.cdf(T(a["x"]), T(a["a"]), t),
+                        a["b"],
+                    )
+                yield from both(
+                    "scipy.special.betainc",
+                    lambda t: sp.betainc(T(a["a"]), t, T(a["x"])),
+                    a["b"],
+                )
+        elif fam == "gamma" and fn == "dsample" and wrt == "shape":
+            yield (
+                "grad:lax.random_gamma_grad",
+                run(lambda: jax.lax.random_gamma_grad(T(a["shape"]), T(a["x"]))),
+            )
+        return
+
     if fam not in FAMS:
         return
     if fam == "norm" and fn in ("logcdf", "logsf"):

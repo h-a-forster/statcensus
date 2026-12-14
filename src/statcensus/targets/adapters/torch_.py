@@ -80,7 +80,140 @@ def apis(function, a, ctx):
 
         return call
 
+    def rev(fn_of_t, val):
+        def call():
+            t = torch.tensor(val, dtype=dt, device=dev, requires_grad=True)
+            y = fn_of_t(t)
+            (g,) = torch.autograd.grad(y, t, allow_unused=False)
+            if str(g.device).split(":")[0] != dev:
+                raise RuntimeError("result on %s, not %s" % (g.device, dev))
+            return float(g.item()), str(g.dtype).replace("torch.", "")
+
+        return call
+
+    def fwd(fn_of_t, val):
+        def call():
+            t = torch.tensor(val, dtype=dt, device=dev)
+            one = torch.tensor(1.0, dtype=dt, device=dev)
+            _, g = torch.func.jvp(fn_of_t, (t,), (one,))
+            if str(g.device).split(":")[0] != dev:
+                raise RuntimeError("result on %s, not %s" % (g.device, dev))
+            return float(g.item()), str(g.dtype).replace("torch.", "")
+
+        return call
+
+    def both(name, fn_of_t, val):
+        yield "grad:" + name, rev(fn_of_t, val)
+        yield "jvp:" + name, fwd(fn_of_t, val)
+
     fam, fn = function.split(".")
+    if "wrt" in a:
+        wrt = a["wrt"]
+        if fam == "norm" and fn == "dlogpdf":
+            if wrt == "x":
+                f = lambda t: D.Normal(T(a["loc"]), T(a["scale"])).log_prob(t)  # noqa: E731
+            elif wrt == "loc":
+                f = lambda t: D.Normal(t, T(a["scale"])).log_prob(T(a["x"]))  # noqa: E731
+            elif wrt == "scale":
+                f = lambda t: D.Normal(T(a["loc"]), t).log_prob(T(a["x"]))  # noqa: E731
+            else:
+                return
+            yield from both("distributions.Normal.log_prob", f, a[wrt])
+        elif fam == "norm" and fn == "dcdf" and wrt == "x":
+            yield from both(
+                "distributions.Normal.cdf",
+                lambda t: D.Normal(T(0.0), T(1.0)).cdf(t),
+                a["x"],
+            )
+            yield from both("special.ndtr", lambda t: torch.special.ndtr(t), a["x"])
+        elif fam == "norm" and fn == "dsf" and wrt == "x":
+            yield from both("special.ndtr(-x)", lambda t: torch.special.ndtr(-t), a["x"])
+        elif fam == "norm" and fn == "dlogcdf" and wrt == "x":
+            yield from both("special.log_ndtr", lambda t: torch.special.log_ndtr(t), a["x"])
+        elif fam == "norm" and fn == "dppf" and wrt == "p":
+            yield from both(
+                "distributions.Normal.icdf",
+                lambda t: D.Normal(T(0.0), T(1.0)).icdf(t),
+                a["p"],
+            )
+            yield from both("special.ndtri", lambda t: torch.special.ndtri(t), a["p"])
+        elif fam == "t" and fn == "dlogpdf":
+            if wrt == "df":
+                f = lambda t: D.StudentT(t, T(a["loc"]), T(a["scale"])).log_prob(T(a["x"]))  # noqa: E731
+            elif wrt == "x":
+                f = lambda t: D.StudentT(T(a["df"]), T(a["loc"]), T(a["scale"])).log_prob(t)  # noqa: E731
+            elif wrt == "scale":
+                f = lambda t: D.StudentT(T(a["df"]), T(a["loc"]), t).log_prob(T(a["x"]))  # noqa: E731
+            else:
+                return
+            yield from both("distributions.StudentT.log_prob", f, a[wrt])
+        elif fam == "gamma" and fn == "dlogpdf":
+            if wrt == "shape":
+                f = lambda t: D.Gamma(t, T(1.0 / a["scale"])).log_prob(T(a["x"]))  # noqa: E731
+            elif wrt == "x":
+                f = lambda t: D.Gamma(T(a["shape"]), T(1.0 / a["scale"])).log_prob(t)  # noqa: E731
+            elif wrt == "scale":
+                f = lambda t: D.Gamma(T(a["shape"]), T(1.0) / t).log_prob(T(a["x"]))  # noqa: E731
+            else:
+                return
+            yield from both("distributions.Gamma.log_prob", f, a[wrt])
+        elif fam == "chi2" and fn == "dcdf":
+            if wrt == "x":
+                yield from both(
+                    "distributions.Chi2.cdf", lambda t: D.Chi2(T(a["df"])).cdf(t), a["x"]
+                )
+                yield from both(
+                    "special.gammainc",
+                    lambda t: torch.special.gammainc(T(a["df"]) / 2, t / 2),
+                    a["x"],
+                )
+            elif wrt == "df":
+                yield from both(
+                    "distributions.Chi2.cdf", lambda t: D.Chi2(t).cdf(T(a["x"])), a["df"]
+                )
+                yield from both(
+                    "special.gammainc",
+                    lambda t: torch.special.gammainc(t / 2, T(a["x"]) / 2),
+                    a["df"],
+                )
+        elif fam == "chi2" and fn == "dsf":
+            if wrt == "x":
+                yield from both(
+                    "special.gammaincc",
+                    lambda t: torch.special.gammaincc(T(a["df"]) / 2, t / 2),
+                    a["x"],
+                )
+            elif wrt == "df":
+                yield from both(
+                    "special.gammaincc",
+                    lambda t: torch.special.gammaincc(t / 2, T(a["x"]) / 2),
+                    a["df"],
+                )
+        elif fam == "gamma" and fn == "dcdf":
+            rate = T(1.0 / a["scale"])
+            if wrt == "x":
+                yield from both(
+                    "distributions.Gamma.cdf",
+                    lambda t: D.Gamma(T(a["shape"]), rate).cdf(t),
+                    a["x"],
+                )
+                yield from both(
+                    "special.gammainc",
+                    lambda t: torch.special.gammainc(T(a["shape"]), t * rate),
+                    a["x"],
+                )
+            elif wrt == "shape":
+                yield from both(
+                    "distributions.Gamma.cdf",
+                    lambda t: D.Gamma(t, rate).cdf(T(a["x"])),
+                    a["shape"],
+                )
+                yield from both(
+                    "special.gammainc",
+                    lambda t: torch.special.gammainc(t, T(a["x"]) * rate),
+                    a["shape"],
+                )
+        return
     if fam == "norm" and fn in ("logcdf", "logsf"):
         if fn == "logcdf":
             yield "special.log_ndtr", run(lambda: torch.special.log_ndtr(T(a["x"])))

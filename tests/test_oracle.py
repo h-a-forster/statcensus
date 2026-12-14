@@ -315,6 +315,115 @@ def _mp_power(fam: str, a: dict):
     raise KeyError(fam)
 
 
+def _mp_deriv(fam: str, fn: str, a: dict):
+    """Independent 60-digit mpmath.diff oracle for Battery 6 derivative functions."""
+    wrt = a["wrt"]
+    if fam == "norm" and fn == "dlogpdf":
+        loc, sc, x = mp.mpf(a["loc"]), mp.mpf(a["scale"]), mp.mpf(a["x"])
+
+        def g_norm(lo_, sc_, x_):
+            return -(((x_ - lo_) / sc_) ** 2) / 2 - mp.log(sc_) - mp.log(2 * mp.pi) / 2
+
+        if wrt == "x":
+            return mp.diff(lambda t: g_norm(loc, sc, t), x)
+        if wrt == "loc":
+            return mp.diff(lambda t: g_norm(t, sc, x), loc)
+        return mp.diff(lambda t: g_norm(loc, t, x), sc)
+    if fam == "norm" and fn in ("dcdf", "dsf"):
+        x = mp.mpf(a["x"])
+        f = (
+            (lambda t: mp.erfc(-t / mp.sqrt(2)) / 2)
+            if fn == "dcdf"
+            else (lambda t: mp.erfc(t / mp.sqrt(2)) / 2)
+        )
+        return mp.diff(f, x)
+    if fam == "norm" and fn == "dlogcdf":
+        x = mp.mpf(a["x"])
+        if x <= -1e4:
+            # Asymptotic Mills ratio for huge |x| where mp.erfc(-x/sqrt(2)) is tiny
+            return mp.diff(
+                lambda t: (
+                    -t * t / 2
+                    - mp.log(-t)
+                    - mp.log(2 * mp.pi) / 2
+                    + mp.log(1 - 1 / (t * t) + 3 / (t**4) - 15 / (t**6) + 105 / (t**8))
+                ),
+                x,
+            )
+        return mp.diff(lambda t: mp.log(mp.erfc(-t / mp.sqrt(2)) / 2), x)
+    if fam == "norm" and fn == "dppf":
+        p = mp.mpf(a["p"])
+        q = _mp_crit("norm", "ppf", p, {})
+        # Inverse function theorem: d(Phi^-1)/dp = 1 / d(Phi)/dq
+        return 1 / mp.diff(lambda t: mp.erfc(-t / mp.sqrt(2)) / 2, q)
+    if fam == "t" and fn == "dlogpdf":
+        df, loc, sc, x = mp.mpf(a["df"]), mp.mpf(a["loc"]), mp.mpf(a["scale"]), mp.mpf(a["x"])
+
+        def g(nu_, lo_, sc_, x_):
+            z = (x_ - lo_) / sc_
+            return (
+                mp.loggamma((nu_ + 1) / 2)
+                - mp.loggamma(nu_ / 2)
+                - mp.log(nu_ * mp.pi) / 2
+                - mp.log(sc_)
+                - (nu_ + 1) / 2 * mp.log1p(z * z / nu_)
+            )
+
+        if wrt == "df":
+            return mp.diff(lambda t: g(t, loc, sc, x), df)
+        if wrt == "x":
+            return mp.diff(lambda t: g(df, loc, sc, t), x)
+        return mp.diff(lambda t: g(df, loc, t, x), sc)
+    if fam == "gamma" and fn == "dlogpdf":
+        sh, sc, x = mp.mpf(a["shape"]), mp.mpf(a["scale"]), mp.mpf(a["x"])
+
+        def g(s_, sc_, x_):
+            return (s_ - 1) * mp.log(x_ / sc_) - x_ / sc_ - mp.loggamma(s_) - mp.log(sc_)
+
+        if wrt == "shape":
+            return mp.diff(lambda t: g(t, sc, x), sh)
+        if wrt == "x":
+            return mp.diff(lambda t: g(sh, sc, t), x)
+        return mp.diff(lambda t: g(sh, t, x), sc)
+    if fam == "chi2" and fn in ("dcdf", "dsf"):
+        df, x = mp.mpf(a["df"]), mp.mpf(a["x"])
+
+        def g_chi2(d_, x_):
+            if fn == "dcdf":
+                return mp.gammainc(d_ / 2, 0, x_ / 2, regularized=True)
+            return mp.gammainc(d_ / 2, x_ / 2, mp.inf, regularized=True)
+
+        if wrt == "x":
+            return mp.diff(lambda t: g_chi2(df, t), x)
+        return mp.diff(lambda t: g_chi2(t, x), df)
+    if fam == "gamma" and fn == "dcdf":
+        sh, sc, x = mp.mpf(a["shape"]), mp.mpf(a["scale"]), mp.mpf(a["x"])
+
+        def g_gam(s_, x_):
+            return mp.gammainc(s_, 0, x_ / sc, regularized=True)
+
+        if wrt == "x":
+            return mp.diff(lambda t: g_gam(sh, t), x)
+        return mp.diff(lambda t: g_gam(t, x), sh)
+    if fam == "beta" and fn == "dcdf":
+        aa, bb, x = mp.mpf(a["a"]), mp.mpf(a["b"]), mp.mpf(a["x"])
+
+        def g_beta(a_, b_, x_):
+            return mp.betainc(a_, b_, 0, x_, regularized=True)
+
+        if wrt == "x":
+            return mp.diff(lambda t: g_beta(aa, bb, t), x)
+        if wrt == "a":
+            return mp.diff(lambda t: g_beta(t, bb, x), aa)
+        return mp.diff(lambda t: g_beta(aa, t, x), bb)
+    if fam == "gamma" and fn == "dsample":
+        sh, x = mp.mpf(a["shape"]), mp.mpf(a["x"])
+        dp_ds = mp.diff(lambda s_: mp.gammainc(s_, 0, x, regularized=True), sh)
+        dp_dx = mp.diff(lambda t_: mp.gammainc(sh, 0, t_, regularized=True), x)
+        return -dp_ds / dp_dx
+    raise KeyError((fam, fn, wrt))
+
+
 def check_row(row: dict) -> bool | None:
     """True when mpmath's value (or the sign test for a quantile) agrees with the row,
     False when it contradicts it, None when the row is outside this check's scope."""
@@ -322,6 +431,18 @@ def check_row(row: dict) -> bool | None:
     a = decode_args(row["args"])
     lo, hi = row["lo"], row["hi"]
     big = any(isinstance(v, float) and abs(v) > 1e4 for k, v in a.items() if k not in "xp")
+    if "wrt" in a:
+        if fam in ("chi2", "gamma", "beta") and any(
+            isinstance(v, float) and abs(v) > 500.0 for k, v in a.items() if k != "x"
+        ):
+            return None
+        # For norm.dlogcdf at huge negative x, mp.diff at 60 dps uses the asymptotic expansion
+        with mp.workdps(max(DPS, 80)):
+            v = _mp_deriv(fam, fn, a)
+        slack = max(SLACK * abs(v), mp.mpf(10) ** -55 if (lo == "0" and hi == "0") else mp.mpf(0))
+        return (lo == "-inf" or v >= mp.mpf(lo) - slack) and (
+            hi == "inf" or v <= mp.mpf(hi) + slack
+        )
     if fn == "logpmf":
         k = a["k"]
         if fam == "binom":
@@ -593,3 +714,55 @@ def test_battery5_all_functions_match_60_digit_mpmath():
                 assert _inside(val, v.lo, v.hi), (pid, val, v.lo, v.hi)
             else:
                 assert check_row(row) is True, (pid, v.lo, v.hi)
+
+
+def test_battery6_all_functions_match_60_digit_mpmath():
+    """60-digit mpmath.diff oracle across every Battery 6 derivative function and wrt argument,
+    including named stress rows (norm.dlogcdf -2^30, t.dlogpdf df=1e8, chi2.dcdf df=1e4)."""
+    from statcensus.enclose import enclose_point
+    from statcensus.points import parse_id
+    from statcensus.vectors import make_vector
+
+    pids = [
+        "norm.dlogpdf(loc=-3.5;scale=0.25;x=-2.75;wrt=x)",
+        "norm.dlogpdf(loc=-3.5;scale=0.25;x=-2.75;wrt=loc)",
+        "norm.dlogpdf(loc=-3.5;scale=0.25;x=-2.75;wrt=scale)",
+        "norm.dlogpdf(loc=0.0;scale=1.0;x=0.0;wrt=x)",
+        "norm.dcdf(x=-2.0;wrt=x)",
+        "norm.dsf(x=2.0;wrt=x)",
+        "norm.dlogcdf(x=-10.0;wrt=x)",
+        "norm.dlogcdf(x=-1073741824.0;wrt=x)",  # -2^30 (pytorch#205654)
+        "norm.dppf(p=0.05;wrt=p)",
+        "norm.dppf(p=1e-20;wrt=p)",
+        "t.dlogpdf(df=5.0;loc=-2.5;scale=0.5;x=-1.0;wrt=df)",
+        "t.dlogpdf(df=5.0;loc=-2.5;scale=0.5;x=-1.0;wrt=x)",
+        "t.dlogpdf(df=5.0;loc=-2.5;scale=0.5;x=-1.0;wrt=scale)",
+        "t.dlogpdf(df=100000000.0;loc=0.0;scale=1.0;x=1.0;wrt=df)",
+        "gamma.dlogpdf(shape=2.5;scale=4.0;x=6.0;wrt=shape)",
+        "gamma.dlogpdf(shape=2.5;scale=4.0;x=6.0;wrt=x)",
+        "gamma.dlogpdf(shape=2.5;scale=4.0;x=6.0;wrt=scale)",
+        "chi2.dcdf(df=10.0;x=12.0;wrt=x)",
+        "chi2.dcdf(df=10.0;x=12.0;wrt=df)",
+        "chi2.dsf(df=10.0;x=12.0;wrt=x)",
+        "chi2.dsf(df=10.0;x=12.0;wrt=df)",
+        "gamma.dcdf(shape=2.5;scale=4.0;x=10.0;wrt=x)",
+        "gamma.dcdf(shape=2.5;scale=4.0;x=10.0;wrt=shape)",
+        "beta.dcdf(a=2.0;b=5.0;x=0.3;wrt=x)",
+        "beta.dcdf(a=2.0;b=5.0;x=0.3;wrt=a)",
+        "beta.dcdf(a=2.0;b=5.0;x=0.3;wrt=b)",
+        "beta.dcdf(a=5.0;b=2.0;x=0.9;wrt=a)",
+        "beta.dcdf(a=5.0;b=2.0;x=0.9;wrt=b)",
+        "gamma.dsample(shape=2.5;x=3.0;wrt=shape)",
+    ]
+    with mp.workdps(DPS):
+        for pid in pids:
+            pt = parse_id(pid)
+            v = make_vector(pt, "binary64", enclose_point(pt))
+            row = {"function": v.function, "args": v.args, "kind": v.kind, "lo": v.lo, "hi": v.hi}
+            assert check_row(row) is True, (pid, v.lo, v.hi)
+        # Also verify chi2.dcdf(df=1e4;x=1e4;wrt=df) directly via mpmath.diff
+        pt = parse_id("chi2.dcdf(df=10000.0;x=10000.0;wrt=df)")
+        v = make_vector(pt, "binary64", enclose_point(pt))
+        with mp.workdps(80):
+            val = _mp_deriv("chi2", "dcdf", decode_args(v.args))
+        assert _inside(val, v.lo, v.hi), (pt.id, val, v.lo, v.hi)

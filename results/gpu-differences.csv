@@ -233,6 +233,28 @@ torch,2.15.0,binary32,everyday,digits,chi2.sf(df=500.0;x=450.0),special.gammainc
 torch,2.15.0,binary32,everyday,gpu-only,norm.cdf(x=-4.0),distributions.Normal.cdf,3.167986869812012e-05,3.165006637573242e-05,3.6,3.2,-0.4
 torch,2.15.0,binary32,everyday,gpu-only,norm.cdf(x=-4.0),special.ndtr,3.167986869812012e-05,3.165006637573242e-05,3.6,3.2,-0.4
 torch,2.15.0,binary32,everyday,gpu-only,norm.sf(x=4.0),special.ndtr(-x),3.167986869812012e-05,3.165006637573242e-05,3.6,3.2,-0.4
+torch,2.15.0,binary32,grad,digits,chi2.dcdf(df=0.5;x=0.05000000074505806;wrt=x),grad:distributions.Chi2.cdf = grad:special.gammainc,2.139324188232422,2.1393239498138428,7.0,8.2,+1.2
+torch,2.15.0,binary32,grad,digits,chi2.dsf(df=0.5;x=0.05000000074505806;wrt=x),grad:special.gammaincc,-2.139324188232422,-2.1393239498138428,7.0,8.2,+1.2
+torch,2.15.0,binary32,grad,digits,gamma.dcdf(shape=10.0;scale=0.25;x=0.25;wrt=x),grad:distributions.Gamma.cdf = grad:special.gammainc,4.055108547618147e-06,4.05510490963934e-06,7.8,6.1,-1.7
+torch,2.15.0,binary32,grad,digits,gamma.dcdf(shape=10.0;scale=0.25;x=2.5;wrt=x),grad:distributions.Gamma.cdf = grad:special.gammainc,0.5004405379295349,0.5004401206970215,6.1,7.4,+1.3
+torch,2.15.0,binary32,grad,digits,gamma.dcdf(shape=10.0;scale=1.0;x=1.0;wrt=x),grad:distributions.Gamma.cdf = grad:special.gammainc,1.0137771369045367e-06,1.013776227409835e-06,7.8,6.1,-1.7
+torch,2.15.0,binary32,grad,digits,gamma.dcdf(shape=10.0;scale=1.0;x=10.0;wrt=x),grad:distributions.Gamma.cdf = grad:special.gammainc,0.12511013448238373,0.12511003017425537,6.1,7.4,+1.3
+torch,2.15.0,binary32,grad,digits,gamma.dcdf(shape=10.0;scale=4.0;x=4.0;wrt=x),grad:distributions.Gamma.cdf = grad:special.gammainc,2.534442842261342e-07,2.5344405685245874e-07,7.8,6.1,-1.7
+torch,2.15.0,binary32,grad,digits,gamma.dcdf(shape=10.0;scale=4.0;x=40.0;wrt=x),grad:distributions.Gamma.cdf = grad:special.gammainc,0.03127753362059593,0.03127750754356384,6.1,7.4,+1.3
+torch,2.15.0,binary32,grad,digits,gamma.dlogpdf(shape=2.5;scale=0.25;x=6.25;wrt=shape),grad:distributions.Gamma.log_prob,2.515719175338745,2.515718936920166,8.5,7.0,-1.4
+torch,2.15.0,binary32,grad,digits,gamma.dlogpdf(shape=2.5;scale=0.25;x=6.25;wrt=shape),jvp:distributions.Gamma.log_prob,2.515719175338745,2.515718936920166,8.5,7.0,-1.4
+torch,2.15.0,binary32,grad,digits,gamma.dlogpdf(shape=2.5;scale=1.0;x=25.0;wrt=shape),grad:distributions.Gamma.log_prob,2.515719175338745,2.515718936920166,8.5,7.0,-1.4
+torch,2.15.0,binary32,grad,digits,gamma.dlogpdf(shape=2.5;scale=1.0;x=25.0;wrt=shape),jvp:distributions.Gamma.log_prob,2.515719175338745,2.515718936920166,8.5,7.0,-1.4
+torch,2.15.0,binary32,grad,digits,gamma.dlogpdf(shape=2.5;scale=4.0;x=100.0;wrt=shape),grad:distributions.Gamma.log_prob,2.515719175338745,2.515718936920166,8.5,7.0,-1.4
+torch,2.15.0,binary32,grad,digits,gamma.dlogpdf(shape=2.5;scale=4.0;x=100.0;wrt=shape),jvp:distributions.Gamma.log_prob,2.515719175338745,2.515718936920166,8.5,7.0,-1.4
+torch,2.15.0,binary32,grad,digits,gamma.dlogpdf(shape=7.297639846801758;scale=0.25;x=3.239574909210205;wrt=shape),grad:distributions.Gamma.log_prob,0.6442626714706421,0.6442627906799316,8.1,6.7,-1.4
+torch,2.15.0,binary32,grad,digits,norm.dcdf(x=0.07007739692926407;wrt=x),grad:distributions.Normal.cdf,0.39796391129493713,0.3979639410972595,9.0,7.1,-1.9
+torch,2.15.0,binary32,grad,digits,norm.dcdf(x=0.07007739692926407;wrt=x),grad:special.ndtr = jvp:special.ndtr,0.39796391129493713,0.3979639410972595,9.0,7.1,-1.9
+torch,2.15.0,binary32,grad,digits,norm.dcdf(x=0.08828260004520416;wrt=x),grad:distributions.Normal.cdf,0.3973906636238098,0.3973906934261322,9.1,7.1,-1.9
+torch,2.15.0,binary32,grad,digits,norm.dcdf(x=0.08828260004520416;wrt=x),grad:special.ndtr = jvp:special.ndtr,0.3973906636238098,0.3973906934261322,9.1,7.1,-1.9
+torch,2.15.0,binary32,grad,digits,norm.dppf(p=0.29746800661087036;wrt=p),grad:distributions.Normal.icdf = jvp:distributions.Normal.icdf,2.8872060775756836,2.8872063159942627,8.2,7.1,-1.2
+torch,2.15.0,binary32,grad,digits,norm.dsf(x=0.07007739692926407;wrt=x),grad:special.ndtr(-x) = jvp:special.ndtr(-x),-0.39796391129493713,-0.3979639410972595,9.0,7.1,-1.9
+torch,2.15.0,binary32,grad,digits,norm.dsf(x=0.08828260004520416;wrt=x),grad:special.ndtr(-x) = jvp:special.ndtr(-x),-0.3973906636238098,-0.3973906934261322,9.1,7.1,-1.9
 torch,2.15.0,binary32,grid,digits,chi2.cdf(df=0.10000000149011612;x=0.009999999776482582),distributions.Chi2.cdf = special.gammainc,0.787965714931488,0.7879657745361328,7.1,8.4,+1.3
 torch,2.15.0,binary32,grid,digits,chi2.cdf(df=0.5;x=2.5),distributions.Chi2.cdf = special.gammainc,0.9527533650398254,0.9527533054351807,7.2,8.2,+1.0
 torch,2.15.0,binary32,grid,digits,chi2.cdf(df=1.0;x=1.5),distributions.Chi2.cdf = special.gammainc,0.7793286442756653,0.7793285250663757,8.1,6.8,-1.3
@@ -411,6 +433,10 @@ torch,2.15.0,binary64,everyday,digits,chi2.sf(df=50.0;x=62.5),special.gammaincc,
 torch,2.15.0,binary64,everyday,digits,chi2.sf(df=500.0;x=1500.0),special.gammaincc,1.7082138295394291e-100,1.7082138295396233e-100,14.6,12.9,-1.6
 torch,2.15.0,binary64,everyday,digits,chi2.sf(df=500.0;x=400.0),special.gammaincc,0.9996379295420897,0.9996379295417098,12.4,15.0,+2.6
 torch,2.15.0,binary64,everyday,digits,chi2.sf(df=500.0;x=625.0),special.gammaincc,0.00011429308112917774,0.00011429308099490808,8.9,11.9,+3.0
+torch,2.15.0,binary64,grad,digits,norm.dlogcdf(x=-20.0;wrt=x),grad:special.log_ndtr = jvp:special.log_ndtr,20.049753068528464,20.04975306852789,13.5,14.7,+1.2
+torch,2.15.0,binary64,grad,digits,t.dlogpdf(df=5.0;loc=-2.5;scale=0.5;x=-2.5;wrt=df),grad:distributions.StudentT.log_prob,0.009813847226611966,0.0098138472266118,15.0,13.7,-1.2
+torch,2.15.0,binary64,grad,digits,t.dlogpdf(df=5.0;loc=0.0;scale=1.0;x=0.0;wrt=df),grad:distributions.StudentT.log_prob,0.009813847226611966,0.0098138472266118,15.0,13.7,-1.2
+torch,2.15.0,binary64,grad,digits,t.dlogpdf(df=5.0;loc=100.0;scale=4.0;x=100.0;wrt=df),grad:distributions.StudentT.log_prob,0.009813847226611966,0.0098138472266118,15.0,13.7,-1.2
 torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=100.0;x=100.0),distributions.Chi2.cdf = special.gammainc,0.5188083152103488,0.5188083154723121,9.3,12.3,+3.0
 torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=100.0;x=110.00000000000001),distributions.Chi2.cdf = special.gammainc,0.7677952192970723,0.7677952194993515,9.6,12.6,+3.0
 torch,2.15.0,binary64,grid,cpu-only,chi2.cdf(df=100.0;x=90.0),distributions.Chi2.cdf = special.gammainc,0.24680203419473098,0.2468020344003812,9.1,12.1,+3.0

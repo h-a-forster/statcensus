@@ -46,7 +46,170 @@ def apis(function, a, ctx):
 
         return call
 
+    def rev(fn_of_t, val):
+        def call():
+            t = T(val)
+            with tf.GradientTape() as tape:
+                tape.watch(t)
+                y = fn_of_t(t)
+            g = tape.gradient(y, t)
+            if g is None:
+                raise RuntimeError("GradientTape returned None (no gradient registered)")
+            return float(g.numpy()), g.dtype.name
+
+        return call
+
+    def fwd(fn_of_t, val):
+        def call():
+            t = T(val)
+            with tf.autodiff.ForwardAccumulator(primals=t, tangents=T(1.0)) as acc:
+                y = fn_of_t(t)
+            g = acc.jvp(y)
+            if g is None:
+                raise RuntimeError("ForwardAccumulator returned None (no JVP registered)")
+            return float(g.numpy()), g.dtype.name
+
+        return call
+
+    def both(name, fn_of_t, val):
+        yield "grad:" + name, rev(fn_of_t, val)
+        yield "jvp:" + name, fwd(fn_of_t, val)
+
     fam, fn = function.split(".")
+    if "wrt" in a:
+        wrt = a["wrt"]
+        if fam == "norm" and fn == "dlogpdf":
+            if wrt == "x":
+                f = lambda t: tfd.Normal(T(a["loc"]), T(a["scale"])).log_prob(t)  # noqa: E731
+            elif wrt == "loc":
+                f = lambda t: tfd.Normal(t, T(a["scale"])).log_prob(T(a["x"]))  # noqa: E731
+            elif wrt == "scale":
+                f = lambda t: tfd.Normal(T(a["loc"]), t).log_prob(T(a["x"]))  # noqa: E731
+            else:
+                return
+            yield from both("Normal.log_prob", f, a[wrt])
+        elif fam == "norm" and fn == "dcdf" and wrt == "x":
+            yield from both("Normal.cdf", lambda t: tfd.Normal(T(0.0), T(1.0)).cdf(t), a["x"])
+        elif fam == "norm" and fn == "dsf" and wrt == "x":
+            yield from both(
+                "Normal.survival_function",
+                lambda t: tfd.Normal(T(0.0), T(1.0)).survival_function(t),
+                a["x"],
+            )
+        elif fam == "norm" and fn == "dlogcdf" and wrt == "x":
+            yield from both(
+                "Normal.log_cdf", lambda t: tfd.Normal(T(0.0), T(1.0)).log_cdf(t), a["x"]
+            )
+        elif fam == "norm" and fn == "dppf" and wrt == "p":
+            yield from both(
+                "Normal.quantile", lambda t: tfd.Normal(T(0.0), T(1.0)).quantile(t), a["p"]
+            )
+        elif fam == "t" and fn == "dlogpdf":
+            if wrt == "df":
+                f = lambda t: tfd.StudentT(t, T(a["loc"]), T(a["scale"])).log_prob(T(a["x"]))  # noqa: E731
+            elif wrt == "x":
+                f = lambda t: tfd.StudentT(T(a["df"]), T(a["loc"]), T(a["scale"])).log_prob(t)  # noqa: E731
+            elif wrt == "scale":
+                f = lambda t: tfd.StudentT(T(a["df"]), T(a["loc"]), t).log_prob(T(a["x"]))  # noqa: E731
+            else:
+                return
+            yield from both("StudentT.log_prob", f, a[wrt])
+        elif fam == "gamma" and fn == "dlogpdf":
+            if wrt == "shape":
+                f = lambda t: tfd.Gamma(concentration=t, rate=T(1.0 / a["scale"])).log_prob(  # noqa: E731
+                    T(a["x"])
+                )
+            elif wrt == "x":
+                f = lambda t: tfd.Gamma(  # noqa: E731
+                    concentration=T(a["shape"]), rate=T(1.0 / a["scale"])
+                ).log_prob(t)
+            elif wrt == "scale":
+                f = lambda t: tfd.Gamma(concentration=T(a["shape"]), rate=T(1.0) / t).log_prob(  # noqa: E731
+                    T(a["x"])
+                )
+            else:
+                return
+            yield from both("Gamma.log_prob", f, a[wrt])
+        elif fam == "chi2" and fn == "dcdf":
+            if wrt == "x":
+                yield from both("Chi2.cdf", lambda t: tfd.Chi2(T(a["df"])).cdf(t), a["x"])
+                yield from both(
+                    "tf.math.igamma",
+                    lambda t: tf.math.igamma(T(a["df"]) / T(2.0), t / T(2.0)),
+                    a["x"],
+                )
+            elif wrt == "df":
+                yield from both("Chi2.cdf", lambda t: tfd.Chi2(t).cdf(T(a["x"])), a["df"])
+                yield from both(
+                    "tf.math.igamma",
+                    lambda t: tf.math.igamma(t / T(2.0), T(a["x"]) / T(2.0)),
+                    a["df"],
+                )
+        elif fam == "chi2" and fn == "dsf":
+            if wrt == "x":
+                yield from both(
+                    "Chi2.survival_function",
+                    lambda t: tfd.Chi2(T(a["df"])).survival_function(t),
+                    a["x"],
+                )
+                yield from both(
+                    "tf.math.igammac",
+                    lambda t: tf.math.igammac(T(a["df"]) / T(2.0), t / T(2.0)),
+                    a["x"],
+                )
+            elif wrt == "df":
+                yield from both(
+                    "Chi2.survival_function",
+                    lambda t: tfd.Chi2(t).survival_function(T(a["x"])),
+                    a["df"],
+                )
+                yield from both(
+                    "tf.math.igammac",
+                    lambda t: tf.math.igammac(t / T(2.0), T(a["x"]) / T(2.0)),
+                    a["df"],
+                )
+        elif fam == "gamma" and fn == "dcdf":
+            rate = T(1.0 / a["scale"])
+            if wrt == "x":
+                yield from both(
+                    "Gamma.cdf",
+                    lambda t: tfd.Gamma(concentration=T(a["shape"]), rate=rate).cdf(t),
+                    a["x"],
+                )
+                yield from both(
+                    "tf.math.igamma",
+                    lambda t: tf.math.igamma(T(a["shape"]), t * rate),
+                    a["x"],
+                )
+            elif wrt == "shape":
+                yield from both(
+                    "Gamma.cdf",
+                    lambda t: tfd.Gamma(concentration=t, rate=rate).cdf(T(a["x"])),
+                    a["shape"],
+                )
+                yield from both(
+                    "tf.math.igamma",
+                    lambda t: tf.math.igamma(t, T(a["x"]) * rate),
+                    a["shape"],
+                )
+        elif fam == "beta" and fn == "dcdf":
+            if wrt == "x":
+                yield from both("Beta.cdf", lambda t: tfd.Beta(T(a["a"]), T(a["b"])).cdf(t), a["x"])
+                yield from both(
+                    "tf.math.betainc", lambda t: tf.math.betainc(T(a["a"]), T(a["b"]), t), a["x"]
+                )
+            elif wrt == "a":
+                yield from both("Beta.cdf", lambda t: tfd.Beta(t, T(a["b"])).cdf(T(a["x"])), a["a"])
+                yield from both(
+                    "tf.math.betainc", lambda t: tf.math.betainc(t, T(a["b"]), T(a["x"])), a["a"]
+                )
+            elif wrt == "b":
+                yield from both("Beta.cdf", lambda t: tfd.Beta(T(a["a"]), t).cdf(T(a["x"])), a["b"])
+                yield from both(
+                    "tf.math.betainc", lambda t: tf.math.betainc(T(a["a"]), t, T(a["x"])), a["b"]
+                )
+        return
+
     if fam == "cp":
         if fn != "lower" or a["k"] == 0:
             return

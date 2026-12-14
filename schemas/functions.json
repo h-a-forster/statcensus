@@ -94,7 +94,19 @@
   "ztest2.power": {"value": "power", "meaning": "power of two-sample z-test (n2 = n*ratio, nc = es*sqrt(n*n2/(n+n2)); two-sided sums both tails)", "args": [["es", "n", "ratio", "alpha", "alternative"]]},
   "anova.power": {"value": "power", "meaning": "power of balanced one-way ANOVA F-test (dfn = k - 1, dfd = n - k, nc = es^2 * n)", "args": [["es", "n", "k", "alpha"]]},
   "ftest.power": {"value": "power", "meaning": "power of F-test with numerator df = dfn, denominator df = dfd, nc = es^2 * (dfn + dfd + ncc) (note: statsmodels FTestPower reverses df_num/df_denom argument names, statsmodels#8651)", "args": [["es", "dfn", "dfd", "ncc", "alpha"]]},
-  "gof.power": {"value": "power", "meaning": "power of chi-square goodness-of-fit test (df = bins - 1 - ddof, nc = es^2 * n)", "args": [["es", "n", "bins", "ddof", "alpha"]]}
+  "gof.power": {"value": "power", "meaning": "power of chi-square goodness-of-fit test (df = bins - 1 - ddof, nc = es^2 * n)", "args": [["es", "n", "bins", "ddof", "alpha"]]},
+  "norm.dlogpdf": {"value": "derivative", "meaning": "partial derivative of log density of Normal(loc, scale) at x with respect to wrt (x, loc, or scale)", "args": [["loc", "scale", "x", "wrt"]]},
+  "norm.dcdf": {"value": "derivative", "meaning": "derivative of P(X <= x) for Normal(0, 1) with respect to wrt (x)", "args": [["x", "wrt"]]},
+  "norm.dsf": {"value": "derivative", "meaning": "derivative of P(X > x) for Normal(0, 1) with respect to wrt (x)", "args": [["x", "wrt"]]},
+  "norm.dlogcdf": {"value": "derivative", "meaning": "derivative of log P(X <= x) for Normal(0, 1) with respect to wrt (x)", "args": [["x", "wrt"]]},
+  "norm.dppf": {"value": "derivative", "meaning": "derivative of Normal(0, 1) quantile Phi^-1(p) with respect to wrt (p)", "args": [["p", "wrt"]]},
+  "t.dlogpdf": {"value": "derivative", "meaning": "partial derivative of log density of Student t(df, loc, scale) at x with respect to wrt (df, x, or scale)", "args": [["df", "loc", "scale", "x", "wrt"]]},
+  "gamma.dlogpdf": {"value": "derivative", "meaning": "partial derivative of log density of Gamma(shape, scale) at x with respect to wrt (shape, x, or scale)", "args": [["shape", "scale", "x", "wrt"]]},
+  "chi2.dcdf": {"value": "derivative", "meaning": "partial derivative of chi-square CDF P(df/2, x/2) with respect to wrt (x or df)", "args": [["df", "x", "wrt"]]},
+  "chi2.dsf": {"value": "derivative", "meaning": "partial derivative of chi-square SF Q(df/2, x/2) with respect to wrt (x or df)", "args": [["df", "x", "wrt"]]},
+  "gamma.dcdf": {"value": "derivative", "meaning": "partial derivative of Gamma(shape, scale) CDF P(shape, x/scale) with respect to wrt (x or shape)", "args": [["shape", "scale", "x", "wrt"]]},
+  "beta.dcdf": {"value": "derivative", "meaning": "partial derivative of Beta(a, b) CDF I_x(a, b) with respect to wrt (x, a, or b)", "args": [["a", "b", "x", "wrt"]]},
+  "gamma.dsample": {"value": "derivative", "meaning": "implicit reparameterisation derivative dx/d(shape) = -dP(shape, x)/d(shape) / p(x; shape) for unit-scale Gamma(shape, 1)", "args": [["shape", "x", "wrt"]]}
  },
  "arg_types": {
   "x": "float", "p": "float", "loc": "float", "scale": "float", "df": "float", "dfn": "float",
@@ -102,6 +114,6 @@
   "shape": "float", "mu": "float", "nc": "float", "es": "float", "ratio": "float",
   "n": "int", "k": "int", "m": "int", "w": "int", "u": "int", "ncc": "int", "bins": "int",
   "ddof": "int",
-  "table": "string", "alternative": "string"
+  "table": "string", "alternative": "string", "wrt": "string"
  }
 }

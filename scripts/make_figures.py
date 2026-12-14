@@ -241,8 +241,9 @@ def make_gpu_vs_cpu_pytorch(summary: dict, census: list[dict], gpu_rows: list[di
     fmts_order = ["binary64", "binary32", "binary16", "bfloat16"]
     fmt_labels = ["f64", "f32", "f16", "bf16"]
     errors_by_fmt = {"cpu": defaultdict(int), "cuda": defaultdict(int)}
+    b14_sets = {"grid", "random", "everyday", "beta", "objects", "dists"}
     for r in census:
-        if r["env"] in ("torch-2.15.0-cpu", "torch-2.15.0-cu132"):
+        if r["env"] in ("torch-2.15.0-cpu", "torch-2.15.0-cu132") and r["set"] in b14_sets:
             errors_by_fmt[r["device"]][r["format"]] += int(r["error"])
 
     cpu_spot = next(
@@ -1241,6 +1242,348 @@ def make_m3_noncentral_power(summary: dict, census: list[dict], wrong_rows: list
     return out
 
 
+def make_m3_autodiff_gradients(summary: dict, census: list[dict]) -> Path:
+    """Figure 6: Battery 6 autodiff gradient census (binary64 worst LRE & missing kernels across
+    reverse/forward modes + deep-tail norm.dlogcdf accuracy trajectory)."""
+    import gzip
+
+    from matplotlib.colors import LinearSegmentedColormap
+
+    from statcensus.score import score_row
+    from statcensus.vectors import read_vectors
+
+    gpu_name = _cuda_device_label(summary)
+
+    # Panel A: 12 functions x 6 (target, mode) columns in binary64
+    funcs_a = [
+        "norm.dlogpdf",
+        "norm.dcdf",
+        "norm.dsf",
+        "norm.dlogcdf",
+        "norm.dppf",
+        "t.dlogpdf",
+        "gamma.dlogpdf",
+        "chi2.dcdf",
+        "chi2.dsf",
+        "gamma.dcdf",
+        "beta.dcdf",
+        "gamma.dsample",
+    ]
+    cols_a = [
+        ("torch-2.15.0-cpu", "grad:", "PyTorch\ngrad"),
+        ("torch-2.15.0-cpu", "jvp:", "PyTorch\njvp"),
+        ("jax-0.12.0.1", "grad:", "JAX\ngrad"),
+        ("jax-0.12.0.1", "jvp:", "JAX\njvp"),
+        ("tfp-0.25.0", "grad:", "TFP\ngrad"),
+        ("tfp-0.25.0", "jvp:", "TFP\njvp"),
+    ]
+
+    # Collect per (env, mode_prefix, function) worst LRE, scored, and error counts from census.csv.
+    # Because alias groups can combine grad: and jvp: (e.g. "grad:X = jvp:X"), check every member.
+    cell_lre: dict[tuple[str, str, str], float] = {}
+    cell_scored: dict[tuple[str, str, str], int] = defaultdict(int)
+    cell_err: dict[tuple[str, str, str], int] = defaultdict(int)
+    for r in census:
+        if r["set"] != "grad" or r["format"] != "binary64":
+            continue
+        env, fn = r["env"], r["function"]
+        members = [m.strip() for m in r["api"].split("=")]
+        modes = {m.split(":", 1)[0] + ":" for m in members if ":" in m}
+        sc, er = int(r["scored"]), int(r["error"])
+        lre = float(r["lre_min"]) if r["lre_min"] not in ("", "-") else math.nan
+        for mp in modes:
+            k = (env, mp, fn)
+            cell_scored[k] += sc
+            cell_err[k] += er
+            if math.isfinite(lre) and (k not in cell_lre or lre < cell_lre[k]):
+                cell_lre[k] = lre
+
+    mat = np.full((len(funcs_a), len(cols_a)), np.nan)
+    cell_state: list[list[str]] = []
+    for i, fn in enumerate(funcs_a):
+        row_s = []
+        for j, (env, mp, _) in enumerate(cols_a):
+            k = (env, mp, fn)
+            sc, er = cell_scored[k], cell_err[k]
+            if sc > 0:
+                mat[i, j] = cell_lre[k]
+                row_s.append("partial" if er > 0 else "ok")
+            elif er > 0:
+                row_s.append("err")
+            else:
+                row_s.append("none")
+        cell_state.append(row_s)
+
+    # Panel B: norm.dlogcdf(x) LRE trajectory for negative x (from -0.5 down to -2^35) in binary64
+    vecs64 = {
+        v.id: v for v in read_vectors(ROOT / "vectors" / summary["table"] / "grad-binary64.csv")
+    }
+
+    def _dlogcdf_curve(env: str, dev: str, target_api: str) -> tuple[list[float], list[float]]:
+        pts = []
+        p = RESULTS / "raw" / env / f"grad-binary64-{dev}.jsonl.gz"
+        with gzip.open(p, "rt", encoding="utf-8") as fh:
+            for ln in fh:
+                d = json.loads(ln)
+                if d.get("api") != target_api or not d.get("id", "").startswith("norm.dlogcdf("):
+                    continue
+                x = float(d["id"].split("x=")[1].split(";")[0])
+                if x >= 0.0:
+                    continue
+                s = score_row(d, vecs64[d["id"]], "binary64")
+                lre = 0.0 if (not math.isfinite(s.lre_lo)) else s.lre_lo
+                pts.append((-x, lre))
+        pts.sort()
+        return [u for u, _ in pts], [y for _, y in pts]
+
+    tx_pt, ty_pt = _dlogcdf_curve("torch-2.15.0-cpu", "cpu", "grad:special.log_ndtr")
+    tx_jx, ty_jx = _dlogcdf_curve("jax-0.12.0.1", "cpu", "grad:scipy.special.log_ndtr")
+    tx_tf, ty_tf = _dlogcdf_curve("tfp-0.25.0", "cpu", "grad:Normal.log_cdf")
+
+    fig, (ax1, ax2) = plt.subplots(
+        1,
+        2,
+        figsize=(15.0, 7.2),
+        gridspec_kw={"width_ratios": [1.04, 1.16], "wspace": 0.28},
+    )
+
+    # --- Panel A: Heatmap ---
+    cmap = LinearSegmentedColormap.from_list(
+        "okabe_lre", ["#D55E00", "#E69F00", "#F0E442", "#56B4E9", "#0072B2"]
+    )
+    cmap.set_bad(color="#F1F5F9")
+    im = ax1.imshow(mat, aspect="auto", cmap=cmap, vmin=0.0, vmax=15.0)
+
+    ax1.set_xticks(np.arange(len(cols_a)))
+    ax1.set_xticklabels([lbl for _, _, lbl in cols_a], fontsize=8.7)
+    ax1.set_yticks(np.arange(len(funcs_a)))
+    ax1.set_yticklabels(funcs_a, fontsize=8.8)
+    ax1.set_xticks(np.arange(-0.5, len(cols_a), 1), minor=True)
+    ax1.set_yticks(np.arange(-0.5, len(funcs_a), 1), minor=True)
+    ax1.grid(which="minor", color="white", linestyle="-", linewidth=1.4)
+    ax1.tick_params(which="minor", bottom=False, left=False)
+    for spine in ax1.spines.values():
+        spine.set_visible(False)
+
+    # Vertical dividers separating libraries (PyTorch | JAX | TFP)
+    ax1.axvline(1.5, color=C_DARK, linewidth=1.5)
+    ax1.axvline(3.5, color=C_DARK, linewidth=1.5)
+    # Horizontal divider separating closed-form derivatives (top 7) from parameter jets (bottom 5)
+    ax1.axhline(6.5, color=C_DARK, linewidth=1.5)
+
+    for i in range(len(funcs_a)):
+        for j in range(len(cols_a)):
+            st = cell_state[i][j]
+            v = mat[i, j]
+            if st == "err":
+                ax1.add_patch(
+                    plt.Rectangle(
+                        (j - 0.5, i - 0.5),
+                        1.0,
+                        1.0,
+                        facecolor="#E2E8F0",
+                        edgecolor="#94A3B8",
+                        hatch="///",
+                        linewidth=0.6,
+                        zorder=2,
+                    )
+                )
+                ax1.text(
+                    j,
+                    i,
+                    "ERR",
+                    ha="center",
+                    va="center",
+                    fontsize=7.9,
+                    fontweight="bold",
+                    color="#475569",
+                    zorder=3,
+                )
+            elif st == "none":
+                ax1.text(j, i, "—", ha="center", va="center", fontsize=8.8, color="#94A3B8")
+            else:
+                txt_col = "white" if (v <= 2.3 or v >= 12.2) else C_DARK
+                suffix = "*" if st == "partial" else ""
+                ax1.text(
+                    j,
+                    i,
+                    f"{v:.1f}{suffix}",
+                    ha="center",
+                    va="center",
+                    fontsize=8.3,
+                    fontweight="bold" if (v < 12.0 or st == "partial") else "normal",
+                    color=txt_col,
+                    zorder=3,
+                )
+
+    cbar = fig.colorbar(im, ax=ax1, fraction=0.044, pad=0.03)
+    cbar.set_label("Worst LRE (digits kept; f64 tol = 12)", fontsize=8.6)
+    cbar.ax.tick_params(labelsize=8.2)
+    ax1.set_title(
+        "A. Worst LRE & Kernel Gaps by Mode (f64 grad set)",
+        loc="left",
+        pad=10,
+        color=C_DARK,
+    )
+    ax1.text(
+        0.0,
+        -0.115,
+        "* Partial error: x-deriv works; shape/param raises\n"
+        "  (PyTorch igamma, JAX betainc, TFP betainc). ERR = 100%.",
+        transform=ax1.transAxes,
+        fontsize=7.6,
+        color=C_GREY,
+        ha="left",
+        va="top",
+        linespacing=1.25,
+    )
+
+    # --- Panel B: Deep-tail norm.dlogcdf(x) LRE trajectory ---
+    _clean_ax(ax2, "y")
+
+    def _dlogcdf_counts(env: str) -> tuple[int, int]:
+        for r in census:
+            if (
+                r["set"] == "grad"
+                and r["format"] == "binary64"
+                and r["env"] == env
+                and r["function"] == "norm.dlogcdf"
+                and "grad:" in r["api"]
+            ):
+                return int(r["wrong"]), int(r["scored"])
+        return 0, 0
+
+    tf_w, tf_s = _dlogcdf_counts("tfp-0.25.0")
+    jx_w, jx_s = _dlogcdf_counts("jax-0.12.0.1")
+    pt_w, pt_s = _dlogcdf_counts("torch-2.15.0-cpu")
+
+    ax2.axhline(
+        12.0,
+        color=C_GREY,
+        linestyle=":",
+        linewidth=1.2,
+        label="binary64 tolerance (12 digits)",
+        zorder=2,
+    )
+    ax2.plot(
+        tx_tf,
+        ty_tf,
+        marker="o",
+        markersize=5.2,
+        linewidth=2.3,
+        color=C_TEAL,
+        label=f"TFP 0.25.0 Normal.log_cdf ({tf_w}/{tf_s} wrong)",
+        zorder=4,
+    )
+    ax2.plot(
+        tx_jx,
+        ty_jx,
+        marker="^",
+        markersize=5.5,
+        linewidth=2.1,
+        linestyle="--",
+        color=C_AMBER,
+        label=f"JAX 0.12.0.1 log_ndtr / norm.logcdf ({jx_w}/{jx_s} wrong)",
+        zorder=4,
+    )
+    ax2.plot(
+        tx_pt,
+        ty_pt,
+        marker="s",
+        markersize=5.0,
+        linewidth=2.2,
+        color=C_ORANGE,
+        label=f"PyTorch 2.15.0 special.log_ndtr CPU & CUDA ({pt_w}/{pt_s} wrong)",
+        zorder=5,
+    )
+
+    ax2.set_xscale("log")
+    ax2.set_xlim(0.4, 8e10)
+    ax2.set_ylim(-0.7, 16.3)
+    ax2.set_xlabel("Deep lower-tail magnitude  $-x$  (log scale; $x < 0$)")
+    ax2.set_ylabel("Correct significant digits (LRE) of  $d/dx\\,\\log\\Phi(x)$")
+    ax2.set_title(
+        "B. Deep-Tail Gradient Collapse in norm.dlogcdf(x) (f64)",
+        loc="left",
+        pad=10,
+        color=C_DARK,
+    )
+
+    # Clean non-overlapping callouts in open white space
+    ax2.annotate(
+        "TFP at $-2^{30}$ & $-2^{35}$:\nexact to 15.0 digits\n(dip at $-20$: 10.1 digits)",
+        xy=(2**30, 15.0),
+        xytext=(5e4, 12.6),
+        fontsize=7.9,
+        color=C_DARK,
+        arrowprops={"arrowstyle": "->", "color": C_TEAL, "lw": 1.2, "shrinkB": 5},
+        bbox={"boxstyle": "round,pad=0.35", "facecolor": "#F0FDF4", "edgecolor": "#86EFAC"},
+    )
+    ax2.annotate(
+        "At $x = -2^{30}$ (pytorch#205654):\n"
+        "• PyTorch → $1.55\\times 10^{55}$ (inf at $-2^{35}$)\n"
+        "• JAX → $1.0$ (off by $10^9\\times$)",
+        xy=(2**30, 0.0),
+        xytext=(2.5e6, 6.8),
+        fontsize=7.9,
+        color=C_DARK,
+        arrowprops={"arrowstyle": "->", "color": C_ORANGE, "lw": 1.2, "shrinkB": 5},
+        bbox={"boxstyle": "round,pad=0.38", "facecolor": "#FFF7ED", "edgecolor": "#FDBA74"},
+    )
+
+    # Compact summary callout in lower-left empty space
+    note_b = (
+        f"Desktop parity & key findings ({gpu_name}):\n"
+        "• PyTorch CPU vs CUDA: 0 verdict flips (f64 & f32)\n"
+        "• PyTorch f32 jvp silently promotes to f64 (340 calls)\n"
+        "• TFP Gamma.log_prob(shape=1): drops log(x) (0.0 LRE)\n"
+        "• TFP f64 Beta.cdf: grad ~0–3 digits, jvp silent 0.0"
+    )
+    ax2.text(
+        0.025,
+        0.04,
+        note_b,
+        transform=ax2.transAxes,
+        ha="left",
+        va="bottom",
+        fontsize=7.5,
+        color=C_DARK,
+        bbox={"boxstyle": "round,pad=0.40", "facecolor": "#F8FAFC", "edgecolor": "#CBD2D9"},
+    )
+
+    ax2.legend(
+        loc="upper center",
+        bbox_to_anchor=(0.48, -0.135),
+        ncol=2,
+        frameon=True,
+        facecolor="white",
+        edgecolor="#CBD2D9",
+        fontsize=7.8,
+    )
+
+    fig.suptitle(
+        f"Battery 6: Autodiff Gradient Census Across PyTorch (CPU & {gpu_name} CUDA), JAX, and TFP",
+        fontsize=13.8,
+        fontweight="bold",
+        color=C_DARK,
+        y=0.975,
+    )
+    fig.text(
+        0.5,
+        0.012,
+        f"Source: statcensus table {summary['table']} (grad set: 1,368 pts/format, Arb 40-digit "
+        "closed forms & arb_series parameter jets). PyTorch CPU & CUDA share worst LREs.",
+        ha="center",
+        fontsize=8.3,
+        color=C_GREY,
+    )
+    fig.subplots_adjust(left=0.105, right=0.975, top=0.875, bottom=0.195)
+    out = OUT / "m3-autodiff-gradients.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
 def main() -> None:
     _style()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -1255,7 +1598,8 @@ def main() -> None:
     p3 = make_log_tail_and_drift(census, wrong_rows, drift_rows)
     p4 = make_m3_logtails_precision_lre(summary, census, wrong_rows)
     p5 = make_m3_noncentral_power(summary, census, wrong_rows)
-    for p in (p1, p2, p3, p4, p5):
+    p6 = make_m3_autodiff_gradients(summary, census)
+    for p in (p1, p2, p3, p4, p5, p6):
         print(f"wrote {p.relative_to(ROOT)} ({p.stat().st_size:,} bytes)")
 
 

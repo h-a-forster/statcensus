@@ -552,6 +552,166 @@ def power_points() -> list[Point]:
     return list(out.values())
 
 
+# ------------------------------------------------------- autodiff gradients (battery 6)
+# Targeted derivative set (~1,200 rows per format, binary64 and binary32): covers closed-form
+# derivatives and parameter jets across Normal, Student-t, Gamma, Chi2, and Beta, plus named
+# stress rows (norm.dlogcdf at x=-2^30/-2^35 for pytorch#205654, t.dlogpdf at df=1e8/1e10,
+# chi2.dcdf at df=1e4, x=1e4, and gammainc/betainc parameter gradients).
+GRAD_SEED = "20261121:grad"
+
+
+def grad_points() -> list[Point]:
+    out: dict[str, Point] = {}
+
+    def add(fam: str, fn: str, *params: tuple[str, int | float | str]) -> None:
+        pt = Point(fam, fn, params)
+        out.setdefault(pt.id, pt)
+
+    # 1. norm.dlogpdf (x, loc, scale) — includes exact-zero rows (x = loc; |x - loc| = scale)
+    for loc, sc in ((0.0, 1.0), (-3.5, 0.25), (1000.0, 4.0)):
+        for z in (-30.0, -3.0, -1.0, 0.0, 1.0, 3.0, 30.0):
+            x = float(f"{loc + sc * z:.6g}")
+            for wrt in ("x", "loc", "scale"):
+                add("norm", "dlogpdf", ("loc", loc), ("scale", sc), ("x", x), ("wrt", wrt))
+
+    # 2. norm.dcdf and norm.dsf (wrt=x)
+    for x in (
+        -45.0, -38.0, -20.0, -10.0, -5.0, -3.0, -2.0, -1.0, -0.5, -1e-4, 0.0,
+        1e-4, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 20.0, 38.0, 45.0,
+    ):  # fmt: skip
+        for fn in ("dcdf", "dsf"):
+            add("norm", fn, ("x", x), ("wrt", "x"))
+
+    # 3. norm.dlogcdf (wrt=x) — includes named pytorch#205654 stress rows (-2^30, -2^35)
+    for x in (
+        -(2.0**35), -(2.0**30), -1e8, -1e6, -1e4, -1e3, -100.0, -40.0, -30.0, -20.0,
+        -10.0, -5.0, -2.0, -1.0, -0.5, 0.0, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 30.0, 40.0,
+    ):  # fmt: skip
+        add("norm", "dlogcdf", ("x", x), ("wrt", "x"))
+
+    # 4. norm.dppf (wrt=p)
+    for p in (
+        1e-30, 1e-20, 1e-10, 1e-7, 1e-5, 1e-3, 0.01, 0.05, 0.1, 0.25, 0.5,
+        0.75, 0.9, 0.95, 0.99, 0.999, 0.99999,
+    ):  # fmt: skip
+        add("norm", "dppf", ("p", p), ("wrt", "p"))
+
+    # 5. t.dlogpdf (df, loc, scale, x; wrt in df, x, scale) — includes df=1e6, 1e8, 1e10
+    for df in (0.5, 1.0, 2.0, 5.0, 30.0, 100.0, 1e4, 1e6, 1e8, 1e10):
+        for x in (0.0, 1.0, 3.0, 30.0):
+            add("t", "dlogpdf", ("df", df), ("loc", 0.0), ("scale", 1.0), ("x", x), ("wrt", "df"))
+        for x in (-10.0, -1.0, 0.0, 2.0):
+            for wrt in ("x", "scale"):
+                add(
+                    "t", "dlogpdf", ("df", df), ("loc", 0.0), ("scale", 1.0), ("x", x), ("wrt", wrt)
+                )
+    for loc, sc in ((-2.5, 0.5), (100.0, 4.0)):
+        for df in (1.0, 5.0, 100.0, 1e6):
+            for z in (-3.0, 0.0, 2.0):
+                x = float(f"{loc + sc * z:.6g}")
+                for wrt in ("df", "x", "scale"):
+                    add("t", "dlogpdf", ("df", df), ("loc", loc), ("scale", sc), ("x", x),
+                        ("wrt", wrt))  # fmt: skip
+
+    # 6. gamma.dlogpdf (shape, scale, x; wrt in shape, x, scale) — power-of-two scales
+    for sh in (0.1, 0.5, 1.0, 2.5, 10.0, 100.0, 1e4):
+        for sc in (0.25, 1.0, 4.0):
+            for rel in (0.01, 1.0, 10.0):
+                x = float(f"{sh * rel:.6g}") * sc
+                for wrt in ("shape", "x", "scale"):
+                    add("gamma", "dlogpdf", ("shape", sh), ("scale", sc), ("x", x), ("wrt", wrt))
+
+    # 7. chi2.dcdf & chi2.dsf (df, x; wrt in x, df) — includes df=50, x=50 and df=1e4, x=1e4
+    for df in (0.5, 1.0, 2.0, 5.0, 10.0, 50.0, 100.0, 1000.0, 1e4):
+        for rel in (0.1, 0.5, 1.0, 2.0):
+            x = float(f"{df * rel:.6g}")
+            for fn in ("dcdf", "dsf"):
+                for wrt in ("x", "df"):
+                    add("chi2", fn, ("df", df), ("x", x), ("wrt", wrt))
+
+    # 8. gamma.dcdf (shape, scale, x; wrt in x, shape)
+    for sh in (0.5, 1.0, 2.5, 10.0, 50.0, 500.0, 5000.0):
+        for sc in (0.25, 1.0, 4.0):
+            for rel in (0.1, 1.0, 2.0):
+                x = float(f"{sh * rel:.6g}") * sc
+                for wrt in ("x", "shape"):
+                    add("gamma", "dcdf", ("shape", sh), ("scale", sc), ("x", x), ("wrt", wrt))
+
+    # 9. beta.dcdf (a, b, x; wrt in x, a, b)
+    for a, b in (
+        (0.5, 0.5), (1.0, 1.0), (1.0, 3.0), (2.0, 5.0), (5.0, 2.0),
+        (10.0, 10.0), (50.0, 200.0), (100.0, 100.0),
+    ):  # fmt: skip
+        for x in (0.01, 0.1, 0.3, 0.5, 0.7, 0.9, 0.99):
+            for wrt in ("x", "a", "b"):
+                add("beta", "dcdf", ("a", a), ("b", b), ("x", x), ("wrt", wrt))
+
+    # 10. gamma.dsample (shape, x; wrt=shape) — implicit reparameterisation dx/d(shape)
+    for sh in (0.1, 0.5, 1.0, 2.5, 10.0, 50.0, 500.0):
+        for rel in (0.05, 0.25, 0.5, 1.0, 1.5, 2.5):
+            x = float(f"{sh * rel:.6g}")
+            add("gamma", "dsample", ("shape", sh), ("x", x), ("wrt", "shape"))
+
+    # Seeded random draws across all gradient families
+    rng = random.Random(GRAD_SEED)
+    for _ in range(15):
+        loc = rng.choice((-1.0, 1.0)) * _logu(rng, 1e-2, 1e3)
+        sc = _logu(rng, 1e-2, 1e2)
+        z = rng.choice((-1.0, 1.0)) * _logu(rng, 1e-2, 20.0)
+        x = float(f"{loc + sc * z:.6g}")
+        for wrt in ("x", "loc", "scale"):
+            add("norm", "dlogpdf", ("loc", loc), ("scale", sc), ("x", x), ("wrt", wrt))
+    for _ in range(15):
+        x = rng.choice((-1.0, 1.0)) * _logu(rng, 1e-3, 35.0)
+        add("norm", "dcdf", ("x", x), ("wrt", "x"))
+        add("norm", "dsf", ("x", x), ("wrt", "x"))
+    for _ in range(20):
+        x = -_logu(rng, 1e-2, 1e6) if rng.random() < 0.7 else _logu(rng, 1e-2, 35.0)
+        add("norm", "dlogcdf", ("x", x), ("wrt", "x"))
+    for _ in range(15):
+        p = _logu(rng, 1e-25, 0.5)
+        if rng.random() < 0.3:
+            p = float(f"{1.0 - max(p, 1e-5):.6g}")
+        add("norm", "dppf", ("p", p), ("wrt", "p"))
+    for _ in range(20):
+        df = _logu(rng, 0.5, 1e8)
+        loc = rng.choice((0.0, -2.0, 5.0))
+        sc = rng.choice((0.5, 1.0, 2.0))
+        z = rng.choice((-1.0, 1.0)) * _logu(rng, 1e-2, 50.0)
+        x = float(f"{loc + sc * z:.6g}")
+        for wrt in ("df", "x", "scale"):
+            add("t", "dlogpdf", ("df", df), ("loc", loc), ("scale", sc), ("x", x), ("wrt", wrt))
+    for _ in range(15):
+        sh = _logu(rng, 0.2, 500.0)
+        sc = rng.choice((0.25, 0.5, 1.0, 2.0, 4.0))
+        x = float(f"{sh * 10 ** rng.uniform(-1.5, 0.8):.6g}") * sc
+        for wrt in ("shape", "x", "scale"):
+            add("gamma", "dlogpdf", ("shape", sh), ("scale", sc), ("x", x), ("wrt", wrt))
+    for _ in range(15):
+        df = _logu(rng, 0.5, 2000.0)
+        x = float(f"{df * 10 ** rng.uniform(-1.0, 0.5):.6g}")
+        for fn in ("dcdf", "dsf"):
+            for wrt in ("x", "df"):
+                add("chi2", fn, ("df", df), ("x", x), ("wrt", wrt))
+    for _ in range(15):
+        sh = _logu(rng, 0.5, 500.0)
+        sc = rng.choice((0.25, 1.0, 4.0))
+        x = float(f"{sh * 10 ** rng.uniform(-1.0, 0.4):.6g}") * sc
+        for wrt in ("x", "shape"):
+            add("gamma", "dcdf", ("shape", sh), ("scale", sc), ("x", x), ("wrt", wrt))
+    for _ in range(15):
+        a, b = _logu(rng, 0.5, 100.0), _logu(rng, 0.5, 100.0)
+        x = float(f"{rng.uniform(0.01, 0.99):.6g}")
+        for wrt in ("x", "a", "b"):
+            add("beta", "dcdf", ("a", a), ("b", b), ("x", x), ("wrt", wrt))
+    for _ in range(15):
+        sh = _logu(rng, 0.2, 200.0)
+        x = float(f"{sh * 10 ** rng.uniform(-1.0, 0.3):.6g}")
+        add("gamma", "dsample", ("shape", sh), ("x", x), ("wrt", "shape"))
+
+    return list(out.values())
+
+
 # ---------------------------------------------- lower formats (binary32, binary16, bfloat16)
 
 
@@ -665,6 +825,7 @@ TABLE_SETS: dict[str, dict[str, tuple[Maker, tuple[str, ...]]]] = {
         "dists": (dists_points, _ALL),
         "noncentral": (noncentral_points, ("binary64",)),
         "power": (power_points, ("binary64",)),
+        "grad": (grad_points, _LOW),
     },
 }
 SETS = TABLE_SETS[TABLE]

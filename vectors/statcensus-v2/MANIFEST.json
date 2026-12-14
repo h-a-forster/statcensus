@@ -87,6 +87,24 @@
    "sha256": "245a7ac0654eb531424f8ac12cc4a85aac9d6d3a0e72dbeda278d6d362f132f6",
    "not_enclosed": {}
   },
+  "grad-binary32.csv": {
+   "set": "grad",
+   "format": "binary32",
+   "points": 1368,
+   "points_sha256": "d2622fedf816e0e16c67bedd8889a1fa8976237143db34e373b6723ce961b591",
+   "rows": 1368,
+   "sha256": "a8e963f6c4f64bd8e984fe9bb84903a2b6ab0519e1a428c388e655df4beb4ebc",
+   "not_enclosed": {}
+  },
+  "grad-binary64.csv": {
+   "set": "grad",
+   "format": "binary64",
+   "points": 1368,
+   "points_sha256": "e37960f344037a9dd83a2755f910eab3f99849dbb7dbe402ffc68c35149cb7f6",
+   "rows": 1368,
+   "sha256": "f99ec32ec79131b9cf09451f67159da42ab6cda41dff1a38e59e7ee02ce1c296",
+   "not_enclosed": {}
+  },
   "grid-bfloat16.csv": {
    "set": "grid",
    "format": "bfloat16",

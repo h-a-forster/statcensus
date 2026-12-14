@@ -180,6 +180,8 @@ def _battery5(stats, special, fam, fn, a):
 
 
 def apis(function, a, ctx):
+    if "wrt" in a:
+        return
     stats = ctx["stats"]
     fam, fn = function.split(".")
     if fam in NC_CONT and fn in ("cdf", "sf", "ppf", "isf"):
