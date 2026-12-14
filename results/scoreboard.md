@@ -34,10 +34,11 @@ The unit is an evaluation: one point through one API group, where APIs that retu
 - SciPy, grid and everyday sets: 1.16.3 -> 1.17.1 fixed 488; 1.17.1 -> 1.18.1 fixed 103 evaluations; `stats.f.isf` is still wrong at 551 of 991 evaluations (scipy#26692).
 - PyTorch's `Normal.icdf` computes `erfinv(2p - 1)` (the defect listed on 2026-11-09 in docs/origin.md, and in a 2020 PyTorch forum thread): in binary32 on the CPU it is wrong at 52 of 62 random points (48 of them -inf), `special.ndtri` at 0 of 62.
 - TFP's `survival_function` falls back to `1 - cdf` (tfp#2040): wrong at 33 of 555 everyday binary64 evaluations, against 1 of 555 for its `cdf`.
-- CPU and CUDA verdicts differ at 5 binary32 evaluations of PyTorch, each within 0.5 digits of LRE (for example `norm.cdf(x=-3.9916698932647705)`: 3.6 digits on the CPU, 3.2 on CUDA). The binary32 tolerance (0.00054 relative, about 3.3 digits) falls between them: a threshold effect, not a CUDA-only defect.
+- CPU and CUDA verdicts differ at 5 binary32 evaluations of PyTorch in battery 1, each within 0.5 digits of LRE (for example `norm.cdf(x=-3.9916698932647705)`: 3.6 digits on the CPU, 3.2 on CUDA). The binary32 tolerance (0.00054 relative, about 3.3 digits) falls between them: a threshold effect, not a CUDA-only defect.
 - Quantiles whose true value lies below 2^-1100 or beyond 2^1100 (table v1 left them out) are now scored in binary64; beyond 2^1100 only an infinity of the right sign is right, below 2^-1100 anything within DBL_MIN of zero. Wrong, by what was returned: Distributions.jl 100 of 341 (below 2^-1100: 100 finite); SciPy 166 of 341 (beyond 2^1100: 99 finite; below 2^-1100: 67 finite); TFP 0 of 154.
 - Log tails (`logcdf`, `logsf`, binary64, `dists` set): wrong at Distributions.jl 338 of 4999 (165 of them 0 or -inf); JAX 577 of 2635 (419 of them 0 or -inf); PyTorch 0 of 426 (0 of them 0 or -inf); SciPy 996 of 10113 (742 of them 0 or -inf); TFP 802 of 4135 (552 of them 0 or -inf). At every such point the true log is finite and nonzero; 0 and -inf are what the log of a probability rounded to 1 or 0 returns.
 - `t.logpdf` at df 1e8 and 1e10, where `lgamma((df+1)/2) - lgamma(df/2)` cancels if computed as written, worst digits in binary64: Distributions.jl 5.0 (`logpdf(TDist)`); JAX 5.0 (`scipy.stats.t.logpdf`); PyTorch 5.1 (`distributions.StudentT.log_prob`); SciPy 14.8 (`stats.make_distribution(t).logpdf = stats.t.logpdf`); TFP 14.7 (`StudentT.log_prob`).
+- On the `dists` set in binary64, PyTorch's `gamma.cdf` and `gamma.sf` are wrong at 40 of 770 evaluations on the CPU against 0 of 770 on CUDA (the same CPU-only `gammainc` defect, pytorch#204127).
 - Distributions.jl 0.25.134 (Julia 1.13.3) (all sets, binary64): most wrong values in `quantile(TDist)` 298 of 1181, `cquantile(TDist)` 283 of 1169, `cquantile(FDist)` 223 of 990.
 
 ## Runs: every set and function (not comparable across libraries)
@@ -47,21 +48,21 @@ The unit is an evaluation: one point through one API group, where APIs that retu
 | distributionsjl-0.25.134 | f64 | cpu | 61 | 30487 | 1700 | 107 | 0 | 0 |
 | jax-0.12.0.1 | f64 | cpu | 33 | 11902 | 835 | 0 | 0 | 0 |
 | torch-2.15.0-cpu | f64 | cpu | 23 | 9473 | 1272 | 0 | 0 | 0 |
-| torch-2.15.0-cu132 | f64 | cuda | 6 | 5155 | 850 | 0 | 0 | 0 |
+| torch-2.15.0-cu132 | f64 | cuda | 23 | 9473 | 1148 | 0 | 0 | 0 |
 | scipy-1.18.1 | f64 | cpu | 63 | 36212 | 1918 | 0 | 0 | 0 |
 | statsmodels-0.15.0 | f64 | cpu | 4 | 3298 | 0 | 0 | 0 | 0 |
 | tfp-0.25.0 | f64 | cpu | 45 | 20466 | 1528 | 0 | 0 | 0 |
 | jax-0.12.0.1 | f32 | cpu | 31 | 9219 | 661 | 0 | 0 | 0 |
 | torch-2.15.0-cpu | f32 | cpu | 21 | 7588 | 416 | 0 | 0 | 0 |
-| torch-2.15.0-cu132 | f32 | cuda | 5 | 3164 | 129 | 0 | 0 | 0 |
+| torch-2.15.0-cu132 | f32 | cuda | 21 | 7039 | 390 | 0 | 0 | 0 |
 | tfp-0.25.0 | f32 | cpu | 40 | 14863 | 1021 | 0 | 0 | 0 |
 | jax-0.12.0.1 | f16 | cpu | 25 | 5917 | 670 | 1832 | 0 | 0 |
 | torch-2.15.0-cpu | f16 | cpu | 19 | 5430 | 383 | 445 | 0 | 0 |
-| torch-2.15.0-cu132 | f16 | cuda | 3 | 1143 | 26 | 1539 | 0 | 0 |
+| torch-2.15.0-cu132 | f16 | cuda | 15 | 3271 | 374 | 2604 | 0 | 0 |
 | tfp-0.25.0 | f16 | cpu | 20 | 2458 | 236 | 9686 | 0 | 0 |
 | jax-0.12.0.1 | bf16 | cpu | 25 | 7056 | 884 | 2076 | 0 | 0 |
 | torch-2.15.0-cpu | bf16 | cpu | 19 | 6438 | 742 | 512 | 0 | 0 |
-| torch-2.15.0-cu132 | bf16 | cuda | 3 | 1151 | 164 | 1946 | 0 | 0 |
+| torch-2.15.0-cu132 | bf16 | cuda | 15 | 3817 | 736 | 3133 | 0 | 0 |
 | tfp-0.25.0 | bf16 | cpu | 16 | 1284 | 170 | 13383 | 0 | 0 |
 
 Errors are calls that raised (for example no binary16 kernel); they are findings about coverage and are not in any denominator.
@@ -165,16 +166,20 @@ One evaluation per point in each cell, so the random interval is Clopper-Pearson
 | Distributions.jl | 0.25.134 (Julia 1.13.3) | f64 | cpu | 338/4999 | 0.0 | 85/2477 | 5.0 | 21/2361 | 0.0 | 85 |
 | JAX | 0.12.0.1 | f64 | cpu | 577/2635 | 0.0 | 111/2155 | 5.0 | 26/1457 | 7.6 | 0 |
 | PyTorch | 2.15.0 | f64 | cpu | 0/426 | 13.1 | 95/2477 | 5.1 | 250/1415 | 0.0 | 0 |
+| PyTorch | 2.15.0+cu132 | f64 | cuda | 0/426 | 13.1 | 88/2477 | 5.1 | 210/1415 | 0.0 | 0 |
 | SciPy | 1.18.1 | f64 | cpu | 996/10113 | 0.0 | 43/2477 | 7.1 | 0/2366 | 12.9 | 0 |
 | TFP | 0.25.0 (TF 2.21.0) | f64 | cpu | 802/4135 | 0.0 | 22/2155 | 7.7 | 104/1946 | 0.0 | 0 |
 | JAX | 0.12.0.1 | f32 | cpu | 560/2635 | 0.0 | 66/1734 | 0.0 | 26/1441 | 0.0 | 0 |
 | PyTorch | 2.15.0 | f32 | cpu | 0/426 | 5.3 | 76/2056 | 0.0 | 183/1393 | 0.0 | 0 |
+| PyTorch | 2.15.0+cu132 | f32 | cuda | 0/426 | 5.3 | 78/2056 | 0.0 | 183/1393 | 0.0 | 0 |
 | TFP | 0.25.0 (TF 2.21.0) | f32 | cpu | 797/4135 | 0.0 | 8/1734 | 1.7 | 70/1854 | 0.0 | 0 |
 | JAX | 0.12.0.1 | f16 | cpu | 419/1863 | 0.0 | 240/1455 | 0.0 | 10/860 | 0.0 | 654 |
 | PyTorch | 2.15.0 | f16 | cpu | - | - | 337/1719 | 0.0 | 20/1063 | 0.0 | 411 |
+| PyTorch | 2.15.0+cu132 | f16 | cuda | - | - | 329/1719 | 0.0 | 19/409 | 0.0 | 1065 |
 | TFP | 0.25.0 (TF 2.21.0) | f16 | cpu | 83/379 | 0.0 | 121/1455 | 0.0 | 21/255 | 0.0 | 4198 |
 | JAX | 0.12.0.1 | bf16 | cpu | 645/2209 | 0.0 | 220/1734 | 0.0 | 15/1028 | 0.0 | 819 |
 | PyTorch | 2.15.0 | bf16 | cpu | - | - | 339/2056 | 0.0 | 239/1380 | 0.0 | 417 |
+| PyTorch | 2.15.0+cu132 | bf16 | cuda | - | - | 333/2056 | 0.0 | 239/610 | 0.0 | 1187 |
 | TFP | 0.25.0 (TF 2.21.0) | bf16 | cpu | 94/409 | 0.0 | 13/198 | 0.0 | 41/317 | 0.0 | 6740 |
 
 The `dists` set: log tails (`logcdf`, `logsf`) and log densities at battery 1's parameters, deep tails included, where the reference is the log of the Arb ball itself (a real number with relative digits even where the probability underflows every format); gamma, exponential, Cauchy and Laplace objects; binomial and Poisson log pmfs. Libraries cover different functions, so a row is not a ranking. Per function and API: the battery 4 table of `results/scoreboard.md` and `results/census.csv` (set `dists`).
@@ -563,9 +568,80 @@ The `dists` set: log tails (`logcdf`, `logsf`) and log densities at battery 1's 
 | torch-2.15.0-cpu | f64 | cpu | norm.ppf | `distributions.Normal.icdf` | 282/372 | 0 | 0.0 |
 | torch-2.15.0-cpu | f64 | cpu | poisson.logpmf | `distributions.Poisson.log_prob` | 13/53 | 0 | 7.6 |
 | torch-2.15.0-cpu | f64 | cpu | t.logpdf | `distributions.StudentT.log_prob` | 60/604 | 0 | 5.1 |
-| torch-2.15.0-cu132 | f64 | cuda | norm.cdf | `distributions.Normal.cdf` | 26/216 | 0 | 0.0 |
-| torch-2.15.0-cu132 | f64 | cuda | norm.logpdf | `distributions.Normal.log_prob` | 0/198 | 0 | 14.5 |
-| torch-2.15.0-cu132 | f64 | cuda | norm.ppf | `distributions.Normal.icdf` | 141/186 | 0 | 0.0 |
+| torch-2.15.0-cu132 | bf16 | cuda | beta.logpdf | `distributions.Beta.log_prob` | 34/182 | 0 | 0.0 |
+| torch-2.15.0-cu132 | bf16 | cuda | cauchy.cdf | `distributions.Cauchy.cdf` | 9/32 | 0 | 0.0 |
+| torch-2.15.0-cu132 | bf16 | cuda | cauchy.ppf | `distributions.Cauchy.icdf` | 13/27 | 0 | 0.0 |
+| torch-2.15.0-cu132 | bf16 | cuda | chi2.logpdf | `distributions.Chi2.log_prob` | 53/365 | 0 | 0.0 |
+| torch-2.15.0-cu132 | bf16 | cuda | expon.cdf | `distributions.Exponential.cdf` | 15/45 | 0 | 0.0 |
+| torch-2.15.0-cu132 | bf16 | cuda | expon.ppf | `distributions.Exponential.icdf` | 0/45 | 0 | 2.6 |
+| torch-2.15.0-cu132 | bf16 | cuda | f.logpdf | `distributions.FisherSnedecor.log_prob` | 102/322 | 0 | 0.0 |
+| torch-2.15.0-cu132 | bf16 | cuda | gamma.cdf | `distributions.Gamma.cdf` | - | 385 | - |
+| torch-2.15.0-cu132 | bf16 | cuda | gamma.logpdf | `distributions.Gamma.log_prob` | 48/385 | 0 | 0.0 |
+| torch-2.15.0-cu132 | bf16 | cuda | gamma.sf | `special.gammaincc(x*rate)` | - | 385 | - |
+| torch-2.15.0-cu132 | bf16 | cuda | laplace.cdf | `distributions.Laplace.cdf` | 3/32 | 0 | 0.0 |
+| torch-2.15.0-cu132 | bf16 | cuda | laplace.ppf | `distributions.Laplace.icdf` | 10/27 | 0 | 0.0 |
+| torch-2.15.0-cu132 | bf16 | cuda | norm.cdf | `distributions.Normal.cdf = special.ndtr` | 18/216 | 0 | 0.0 |
+| torch-2.15.0-cu132 | bf16 | cuda | norm.logcdf | `special.log_ndtr` | - | 193 | - |
+| torch-2.15.0-cu132 | bf16 | cuda | norm.logpdf | `distributions.Normal.log_prob` | 1/198 | 0 | 1.1 |
+| torch-2.15.0-cu132 | bf16 | cuda | norm.logsf | `special.log_ndtr(-x)` | - | 224 | - |
+| torch-2.15.0-cu132 | bf16 | cuda | norm.ppf | `distributions.Normal.icdf` | 171/186 | 0 | 0.0 |
+| torch-2.15.0-cu132 | bf16 | cuda | t.logpdf | `distributions.StudentT.log_prob` | 95/604 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f16 | cuda | beta.logpdf | `distributions.Beta.log_prob` | 24/173 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f16 | cuda | cauchy.cdf | `distributions.Cauchy.cdf` | 6/28 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f16 | cuda | cauchy.ppf | `distributions.Cauchy.icdf` | 7/21 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f16 | cuda | chi2.logpdf | `distributions.Chi2.log_prob` | 27/300 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f16 | cuda | expon.cdf | `distributions.Exponential.cdf` | 0/33 | 0 | 1.6 |
+| torch-2.15.0-cu132 | f16 | cuda | expon.ppf | `distributions.Exponential.icdf` | 0/35 | 0 | 3.3 |
+| torch-2.15.0-cu132 | f16 | cuda | f.logpdf | `distributions.FisherSnedecor.log_prob` | 100/264 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f16 | cuda | gamma.cdf | `distributions.Gamma.cdf` | - | 327 | - |
+| torch-2.15.0-cu132 | f16 | cuda | gamma.logpdf | `distributions.Gamma.log_prob` | 58/327 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f16 | cuda | gamma.sf | `special.gammaincc(x*rate)` | - | 327 | - |
+| torch-2.15.0-cu132 | f16 | cuda | laplace.cdf | `distributions.Laplace.cdf` | 0/28 | 0 | 3.2 |
+| torch-2.15.0-cu132 | f16 | cuda | laplace.ppf | `distributions.Laplace.icdf` | 0/21 | 0 | 2.4 |
+| torch-2.15.0-cu132 | f16 | cuda | norm.cdf | `distributions.Normal.cdf = special.ndtr` | 1/216 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f16 | cuda | norm.logcdf | `special.log_ndtr` | - | 190 | - |
+| torch-2.15.0-cu132 | f16 | cuda | norm.logpdf | `distributions.Normal.log_prob` | 19/198 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f16 | cuda | norm.logsf | `special.log_ndtr(-x)` | - | 221 | - |
+| torch-2.15.0-cu132 | f16 | cuda | norm.ppf | `distributions.Normal.icdf` | 5/27 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f16 | cuda | t.logpdf | `distributions.StudentT.log_prob` | 101/457 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f32 | cuda | beta.logpdf | `distributions.Beta.log_prob` | 0/182 | 0 | 3.7 |
+| torch-2.15.0-cu132 | f32 | cuda | cauchy.cdf | `distributions.Cauchy.cdf` | 3/33 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f32 | cuda | cauchy.ppf | `distributions.Cauchy.icdf` | 6/30 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f32 | cuda | chi2.logpdf | `distributions.Chi2.log_prob` | 3/365 | 0 | 1.7 |
+| torch-2.15.0-cu132 | f32 | cuda | expon.cdf | `distributions.Exponential.cdf` | 10/45 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f32 | cuda | expon.ppf | `distributions.Exponential.icdf` | 0/50 | 0 | 7.7 |
+| torch-2.15.0-cu132 | f32 | cuda | f.logpdf | `distributions.FisherSnedecor.log_prob` | 14/322 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f32 | cuda | gamma.cdf | `distributions.Gamma.cdf` | 0/385 | 0 | 4.6 |
+| torch-2.15.0-cu132 | f32 | cuda | gamma.logpdf | `distributions.Gamma.log_prob` | 3/385 | 0 | 2.9 |
+| torch-2.15.0-cu132 | f32 | cuda | gamma.sf | `special.gammaincc(x*rate)` | 0/385 | 0 | 4.5 |
+| torch-2.15.0-cu132 | f32 | cuda | laplace.cdf | `distributions.Laplace.cdf` | 3/33 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f32 | cuda | laplace.ppf | `distributions.Laplace.icdf` | 6/30 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f32 | cuda | norm.cdf | `distributions.Normal.cdf = special.ndtr` | 13/216 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f32 | cuda | norm.logcdf | `special.log_ndtr` | 0/197 | 0 | 5.5 |
+| torch-2.15.0-cu132 | f32 | cuda | norm.logpdf | `distributions.Normal.log_prob` | 0/198 | 0 | 5.5 |
+| torch-2.15.0-cu132 | f32 | cuda | norm.logsf | `special.log_ndtr(-x)` | 0/229 | 0 | 5.3 |
+| torch-2.15.0-cu132 | f32 | cuda | norm.ppf | `distributions.Normal.icdf` | 142/186 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f32 | cuda | t.logpdf | `distributions.StudentT.log_prob` | 58/604 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f64 | cuda | beta.logpdf | `distributions.Beta.log_prob` | 0/182 | 0 | 12.6 |
+| torch-2.15.0-cu132 | f64 | cuda | binom.logpmf | `distributions.Binomial.log_prob` | 0/368 | 0 | 12.2 |
+| torch-2.15.0-cu132 | f64 | cuda | cauchy.cdf | `distributions.Cauchy.cdf` | 3/33 | 0 | 8.0 |
+| torch-2.15.0-cu132 | f64 | cuda | cauchy.ppf | `distributions.Cauchy.icdf` | 15/36 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f64 | cuda | chi2.logpdf | `distributions.Chi2.log_prob` | 1/365 | 0 | 10.5 |
+| torch-2.15.0-cu132 | f64 | cuda | expon.cdf | `distributions.Exponential.cdf` | 10/45 | 0 | 4.7 |
+| torch-2.15.0-cu132 | f64 | cuda | expon.ppf | `distributions.Exponential.icdf` | 0/60 | 0 | 15.0 |
+| torch-2.15.0-cu132 | f64 | cuda | f.logpdf | `distributions.FisherSnedecor.log_prob` | 9/322 | 0 | 9.7 |
+| torch-2.15.0-cu132 | f64 | cuda | gamma.cdf | `distributions.Gamma.cdf` | 0/385 | 0 | 12.1 |
+| torch-2.15.0-cu132 | f64 | cuda | gamma.logpdf | `distributions.Gamma.log_prob` | 4/385 | 0 | 11.6 |
+| torch-2.15.0-cu132 | f64 | cuda | gamma.sf | `special.gammaincc(x*rate)` | 0/385 | 0 | 12.1 |
+| torch-2.15.0-cu132 | f64 | cuda | laplace.cdf | `distributions.Laplace.cdf` | 3/33 | 0 | 3.8 |
+| torch-2.15.0-cu132 | f64 | cuda | laplace.ppf | `distributions.Laplace.icdf` | 12/36 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f64 | cuda | norm.cdf | `distributions.Normal.cdf` | 52/432 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f64 | cuda | norm.logcdf | `special.log_ndtr` | 0/197 | 0 | 13.1 |
+| torch-2.15.0-cu132 | f64 | cuda | norm.logpdf | `distributions.Normal.log_prob` | 0/396 | 0 | 14.5 |
+| torch-2.15.0-cu132 | f64 | cuda | norm.logsf | `special.log_ndtr(-x)` | 0/229 | 0 | 13.1 |
+| torch-2.15.0-cu132 | f64 | cuda | norm.ppf | `distributions.Normal.icdf` | 282/372 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f64 | cuda | poisson.logpmf | `distributions.Poisson.log_prob` | 12/53 | 0 | 7.3 |
+| torch-2.15.0-cu132 | f64 | cuda | t.logpdf | `distributions.StudentT.log_prob` | 62/604 | 0 | 5.1 |
 
 ## Battery 5: noncentral distributions and power calculators
 
@@ -594,18 +670,24 @@ A fix is certified wrong before and certified correct after; a regression the re
 
 ## GPU versus CPU (same release, same inputs)
 
+GPU runs: PyTorch 2.15.0+cu132 on NVIDIA GeForce RTX 4070 SUPER, CUDA 13.2 (Windows-11).
+
 | Library | Version | Format | Set | Evaluations | Bit-identical | Wrong on both | Wrong on GPU only | Wrong on CPU only | Tight: GPU only | Tight: CPU only | GPU a digit better | CPU a digit better | Largest LRE gap |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| torch | 2.15.0 | bf16 | everyday | 370 | 110 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 |
-| torch | 2.15.0 | bf16 | grid | 700 | 88 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 |
-| torch | 2.15.0 | bf16 | random | 2027 | 1048 | 130 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 |
-| torch | 2.15.0 | f16 | everyday | 372 | 112 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 |
-| torch | 2.15.0 | f16 | grid | 556 | 74 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 |
-| torch | 2.15.0 | f16 | random | 1754 | 991 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 |
+| torch | 2.15.0 | bf16 | dists | 3853 | 2482 | 563 | 9 | 15 | 8 | 22 | 30 | 15 | 2.8 |
+| torch | 2.15.0 | bf16 | everyday | 370 | 96 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 |
+| torch | 2.15.0 | bf16 | grid | 700 | 69 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 |
+| torch | 2.15.0 | bf16 | random | 2027 | 986 | 130 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 |
+| torch | 2.15.0 | f16 | dists | 3193 | 1990 | 345 | 3 | 12 | 9 | 19 | 15 | 7 | 2.4 |
+| torch | 2.15.0 | f16 | everyday | 372 | 97 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 |
+| torch | 2.15.0 | f16 | grid | 556 | 60 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 |
+| torch | 2.15.0 | f16 | random | 1754 | 986 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 |
+| torch | 2.15.0 | f32 | dists | 3875 | 2932 | 254 | 7 | 5 | 103 | 55 | 31 | 93 | 2.9 |
 | torch | 2.15.0 | f32 | everyday | 413 | 280 | 9 | 3 | 0 | 8 | 10 | 6 | 7 | 2.2 |
 | torch | 2.15.0 | f32 | grid | 727 | 587 | 11 | 0 | 0 | 9 | 9 | 8 | 11 | 2.2 |
 | torch | 2.15.0 | f32 | random | 2573 | 2346 | 137 | 2 | 0 | 10 | 28 | 13 | 8 | 2.0 |
 | torch | 2.15.0 | f64 | beta | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 |
+| torch | 2.15.0 | f64 | dists | 4318 | 3185 | 294 | 4 | 51 | 178 | 72 | 63 | 16 | 3.0 |
 | torch | 2.15.0 | f64 | everyday | 413 | 266 | 23 | 0 | 34 | 6 | 14 | 48 | 2 | 3.0 |
 | torch | 2.15.0 | f64 | grid | 735 | 574 | 24 | 0 | 28 | 11 | 22 | 31 | 0 | 3.0 |
 | torch | 2.15.0 | f64 | objects | 600 | 562 | 167 | 0 | 0 | 0 | 1 | 0 | 0 | 0.2 |

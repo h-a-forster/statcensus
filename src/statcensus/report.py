@@ -526,7 +526,7 @@ def _highlights(runs, steps, gpu, files, vecs) -> list[str]:
     f32_flips = [
         row
         for g in gpu
-        if g["format"] == "binary32"
+        if g["format"] == "binary32" and BATTERIES[g["set"]] == 1
         for row in g["rows"]
         if row[0] in ("gpu-only", "cpu-only")
     ]
@@ -534,12 +534,13 @@ def _highlights(runs, steps, gpu, files, vecs) -> list[str]:
         gap = max(abs(row[5]) for row in f32_flips)
         kind, rid, api, c, gs, _ = min(f32_flips, key=lambda row: (row[1], row[2]))
         tol = TOL["binary32"][0]
+        note = ": a threshold effect, not a CUDA-only defect." if gap < 1.0 else "."
         out.append(
             f"- CPU and CUDA verdicts differ at {len(f32_flips)} binary32 evaluations of "
-            f"PyTorch, each within {gap:.1f} digits of LRE (for example `{rid}`: "
+            f"PyTorch in battery 1, each within {gap:.1f} digits of LRE (for example `{rid}`: "
             f"{_lre(c.lre_lo)} digits on the CPU, {_lre(gs.lre_lo)} on CUDA). The binary32 "
             f"tolerance ({tol:.2g} relative, about {-math.log10(tol):.1f} digits) falls between "
-            "them: a threshold effect, not a CUDA-only defect."
+            f"them{note}"
         )
     edge_n: dict[str, int] = defaultdict(int)
     edge_wrong: dict[tuple[str, str, str], int] = defaultdict(int)
@@ -630,6 +631,28 @@ def _battery4_highlights(runs: dict[tuple, Run]) -> list[str]:
             "- `t.logpdf` at df 1e8 and 1e10, where `lgamma((df+1)/2) - lgamma(df/2)` cancels "
             "if computed as written, worst digits in binary64: " + "; ".join(named) + "."
         )
+    t_cpu = _find(runs, "torch", "binary64", "cpu")
+    t_gpu = _find(runs, "torch", "binary64", "cuda")
+    if t_cpu and t_gpu:
+        c_gam = [
+            s
+            for s in t_cpu.rows("dists")
+            if s.function in ("gamma.cdf", "gamma.sf") and s.status in SCORED
+        ]
+        g_gam = [
+            s
+            for s in t_gpu.rows("dists")
+            if s.function in ("gamma.cdf", "gamma.sf") and s.status in SCORED
+        ]
+        if c_gam and g_gam:
+            cw = sum(s.status == "wrong" for s in c_gam)
+            gw = sum(s.status == "wrong" for s in g_gam)
+            if cw != gw:
+                out.append(
+                    "- On the `dists` set in binary64, PyTorch's `gamma.cdf` and `gamma.sf` "
+                    f"are wrong at {cw} of {len(c_gam)} evaluations on the CPU against {gw} of "
+                    f"{len(g_gam)} on CUDA (the same CPU-only `gammainc` defect, pytorch#204127)."
+                )
     return out
 
 
@@ -831,6 +854,23 @@ def scoreboard(
     ]
 
     L += ["## GPU versus CPU (same release, same inputs)", ""]
+    seen_hw: set[tuple[str, str, str, str]] = set()
+    hw_lines: list[str] = []
+    for g in gpu:
+        hw_key = (g["adapter"], g["gpu_version"], g["device_name"], g["platform"])
+        if hw_key in seen_hw or not g["device_name"]:
+            continue
+        seen_hw.add(hw_key)
+        cuda_vers = sorted(
+            {x["cuda_version"] for x in gpu if x["gpu_env"] == g["gpu_env"] and x["cuda_version"]}
+        )
+        cuda_tag = f", CUDA {cuda_vers[-1]}" if cuda_vers else ""
+        hw_lines.append(
+            f"GPU runs: {LABEL[g['adapter']]} {g['gpu_version']} on {g['device_name']}"
+            f"{cuda_tag} ({g['platform']})."
+        )
+    if hw_lines:
+        L += hw_lines + [""]
     keys = ("common", "same_value", "wrong_both", "wrong_gpu_only", "wrong_cpu_only",
             "tight_wrong_gpu_only", "tight_wrong_cpu_only", "gpu_better_1",
             "cpu_better_1")  # fmt: skip

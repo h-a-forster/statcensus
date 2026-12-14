@@ -109,7 +109,7 @@ def strd_summary(root: Path) -> dict:
             refs[f"{r['dataset']}/{r['quantity']}"] = r
     scores = []
     agg: dict[tuple, dict] = defaultdict(
-        lambda: {"n": 0, "fail": 0, "short3": 0, "lre_min": 99.0, "worst": "", "short_max": 0.0}
+        lambda: {"n": 0, "fail": 0, "short3": 0, "lre_min": math.inf, "worst": "", "short_max": 0.0}
     )
     for path in raw_files(root):
         meta, rows, complete = read_results(path)
@@ -159,7 +159,7 @@ def strd_summary(root: Path) -> dict:
                 "failures": a["fail"],
                 "below_ceiling_by_3": a["short3"],
                 "max_shortfall": round(a["short_max"], 2),
-                "worst_lre": round(a["lre_min"], 2),
+                "worst_lre": None if not math.isfinite(a["lre_min"]) else round(a["lre_min"], 2),
                 "worst": a["worst"],
             }
         )
@@ -178,6 +178,7 @@ def strd_summary(root: Path) -> dict:
             f"| {r['env']} | {'f64' if r['format'] == 'binary64' else 'f32'} | {r['device']} "
             f"| {r['suite']} | `{r['api']}` | {r['quantities']} | {r['failures']} | "
             f"{r['below_ceiling_by_3']} | {r['max_shortfall']:.1f} | "
-            f"{r['worst_lre']:.1f} ({r['worst']}) |"
+            + (f"{r['worst_lre']:.1f} ({r['worst']})" if r["worst_lre"] is not None else "-")
+            + " |"
         )
     return {"rows": rows, "markdown": md}
