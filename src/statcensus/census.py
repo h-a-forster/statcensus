@@ -366,6 +366,10 @@ def gpu_pairs(files: list[FileScore]) -> list[dict]:
         rec = {
             "adapter": ad,
             "version": ver,
+            "gpu_version": lib_version(f.meta),
+            "device_name": f.meta.get("device_name", ""),
+            "cuda_version": (f.meta.get("versions") or {}).get("cuda") or "",
+            "platform": f.meta.get("platform", ""),
             "format": fmt,
             "set": vset,
             "common": 0,
@@ -373,6 +377,9 @@ def gpu_pairs(files: list[FileScore]) -> list[dict]:
             "wrong_both": 0,
             "wrong_gpu_only": 0,
             "wrong_cpu_only": 0,
+            "error_both": 0,
+            "error_gpu_only": 0,
+            "error_cpu_only": 0,
             "tight_wrong_gpu_only": 0,
             "tight_wrong_cpu_only": 0,
             "lre_compared": 0,
@@ -388,7 +395,11 @@ def gpu_pairs(files: list[FileScore]) -> list[dict]:
             if c is None:
                 continue
             rec["common"] += 1
-            rec["same_value"] += gs.value == c.value
+            ge, ce = gs.status == "error", c.status == "error"
+            rec["error_both"] += ge and ce
+            rec["error_gpu_only"] += ge and not ce
+            rec["error_cpu_only"] += ce and not ge
+            rec["same_value"] += not ge and not ce and bool(gs.value) and gs.value == c.value
             gw, cw = gs.status == "wrong", c.status == "wrong"
             rec["wrong_both"] += gw and cw
             rec["wrong_gpu_only"] += gw and not cw

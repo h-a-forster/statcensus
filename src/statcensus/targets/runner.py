@@ -132,11 +132,13 @@ def main(argv=None):
         )
     fh = open(a.out, "a", encoding="utf-8", newline="\n")
     if os.path.getsize(a.out) == 0:
+        vers = versions(adapter.PACKAGES)
+        vers.update(ctx.get("versions", {}))
         meta = {
             "contract": CONTRACT,
             "target": a.target or adapter.NAME,
             "adapter": adapter.NAME,
-            "versions": versions(adapter.PACKAGES),
+            "versions": vers,
             "python": platform.python_version(),
             "platform": platform.platform(terse=True),
             "machine": platform.machine(),

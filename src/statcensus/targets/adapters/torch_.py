@@ -30,12 +30,19 @@ def setup(fmt, device):
     import torch
 
     torch.set_num_threads(1)
+    torch.manual_seed(0)
+    extra_versions = {}
     if device == "cuda":
         if not torch.cuda.is_available():
             raise SystemExit(
                 "torch adapter: device cuda requested but torch.cuda.is_available() is False"
             )
+        torch.cuda.manual_seed_all(0)
         name = torch.cuda.get_device_name(0)
+        if torch.version.cuda:
+            extra_versions["cuda"] = str(torch.version.cuda)
+        major, minor = torch.cuda.get_device_capability(0)
+        extra_versions["cuda_capability"] = "%d.%d" % (major, minor)
     elif device == "cpu":
         name = "cpu"
     else:
@@ -47,7 +54,14 @@ def setup(fmt, device):
         "bfloat16": torch.bfloat16,
     }[fmt]
     want = str(dt)
-    return {"torch": torch, "dt": dt, "dev": device, "device_name": name, "want": want}
+    return {
+        "torch": torch,
+        "dt": dt,
+        "dev": device,
+        "device_name": name,
+        "versions": extra_versions,
+        "want": want,
+    }
 
 
 def apis(function, a, ctx):

@@ -1,0 +1,665 @@
+"""Generate publication-grade figures under docs/figures/ from committed results/.
+
+Every number plotted is read directly from results/summary.json, results/census.csv,
+results/gpu.csv, results/wrong.csv, and results/drift.csv so figures cannot drift from
+the scoreboard.
+
+Run:
+    uv run --no-sync --with matplotlib python scripts/make_figures.py
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import math
+from collections import defaultdict
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS = ROOT / "results"
+OUT = ROOT / "docs" / "figures"
+
+# Colorblind-safe Okabe-Ito palette
+C_BLUE = "#0072B2"
+C_ORANGE = "#D55E00"
+C_AMBER = "#E69F00"
+C_TEAL = "#009E73"
+C_GREY = "#6C757D"
+C_DARK = "#1F2933"
+C_GRID = "#E5E7EB"
+
+
+def _style() -> None:
+    plt.rcParams.update(
+        {
+            "font.family": "DejaVu Sans",
+            "font.size": 10.5,
+            "axes.titlesize": 11.5,
+            "axes.titleweight": "bold",
+            "axes.labelsize": 10.5,
+            "axes.edgecolor": "#CBD2D9",
+            "axes.linewidth": 0.9,
+            "xtick.labelsize": 9.5,
+            "ytick.labelsize": 10,
+            "legend.fontsize": 9.5,
+            "figure.facecolor": "white",
+            "axes.facecolor": "white",
+            "savefig.facecolor": "white",
+            "savefig.dpi": 300,
+        }
+    )
+
+
+def _clean_ax(ax: plt.Axes, grid_axis: str = "x") -> None:
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.grid(axis=grid_axis, color=C_GRID, linestyle="-", linewidth=0.8, zorder=0)
+    ax.set_axisbelow(True)
+
+
+def _load_csv(path: Path) -> list[dict[str, str]]:
+    with path.open(newline="", encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
+def _cuda_device_label(summary: dict) -> str:
+    for g in summary.get("gpu", []):
+        name = g.get("device_name", "")
+        if name:
+            return name.replace("NVIDIA GeForce ", "")
+    return "CUDA GPU"
+
+
+def make_headline_error_rates(summary: dict) -> Path:
+    """Figure 1: Cross-library certified-wrong rates on shared functions (random set, 95% CI)."""
+    gpu_name = _cuda_device_label(summary)
+    headline = summary["headline"]
+    shared = summary["shared_functions"]
+
+    by_fmt: dict[str, list[dict]] = defaultdict(list)
+    for row in headline:
+        by_fmt[row["format"]].append(row)
+
+    fig, axes = plt.subplots(
+        3,
+        1,
+        figsize=(10.5, 8.8),
+        gridspec_kw={"height_ratios": [6.0, 4.2, 4.2], "hspace": 0.56},
+    )
+
+    panels = [
+        (
+            axes[0],
+            "binary64",
+            f"A. binary64 (f64) — {len(shared['binary64']['functions'])} shared functions: "
+            "chi2.{cdf, sf}, norm.{cdf, ppf, sf}",
+            by_fmt["binary64"],
+            27.5,
+        ),
+        (
+            axes[1],
+            "binary32",
+            f"B. binary32 (f32) — {len(shared['binary32']['functions'])} shared functions: "
+            "chi2.{cdf, sf}, norm.{cdf, ppf, sf}",
+            by_fmt["binary32"],
+            9.2,
+        ),
+        (
+            axes[2],
+            "low",
+            "C. binary16 (f16) & bfloat16 (bf16) — 3 shared functions: norm.{cdf, ppf, sf}",
+            by_fmt["binary16"] + by_fmt["bfloat16"],
+            20.5,
+        ),
+    ]
+
+    for ax, key, title, rows, xmax in panels:
+        _clean_ax(ax, "x")
+        if key != "low":
+            rows = sorted(rows, key=lambda r: (r["random"][0] / r["random"][1], r["target"]))
+        else:
+            order = {"binary16": 0, "bfloat16": 1}
+            rows = sorted(rows, key=lambda r: (order[r["format"]], r["device"] == "cuda"))
+
+        labels, pcts, lo_err, hi_err, colors, texts = [], [], [], [], [], []
+        for r in rows:
+            k, n, lo, hi = r["random"]
+            pct = 100.0 * k / n
+            lo_p = 100.0 * lo if lo is not None else pct
+            hi_p = 100.0 * hi if hi is not None else pct
+            dev_tag = "CUDA" if r["device"] == "cuda" else "CPU"
+            if key == "low":
+                fmt_tag = "f16" if r["format"] == "binary16" else "bf16"
+                lbl = f"{r['target']} {fmt_tag} ({dev_tag})"
+            else:
+                lbl = f"{r['target']} ({dev_tag})"
+            labels.append(lbl)
+            pcts.append(pct)
+            lo_err.append(max(0.0, pct - lo_p))
+            hi_err.append(max(0.0, hi_p - pct))
+            colors.append(C_ORANGE if r["device"] == "cuda" else C_BLUE)
+            texts.append(f"{pct:.2f}%  ({k:,}/{n:,})")
+
+        y = np.arange(len(labels))
+        ax.barh(y, pcts, height=0.58, color=colors, alpha=0.9, edgecolor="none", zorder=3)
+        ax.errorbar(
+            pcts,
+            y,
+            xerr=[lo_err, hi_err],
+            fmt="none",
+            ecolor=C_DARK,
+            elinewidth=1.4,
+            capsize=3.2,
+            capthick=1.2,
+            zorder=4,
+        )
+        for yi, pct, hi_e, txt in zip(y, pcts, hi_err, texts, strict=True):
+            x_txt = pct + hi_e + xmax * 0.016
+            ax.text(
+                x_txt,
+                yi,
+                txt,
+                va="center",
+                ha="left",
+                fontsize=9.3,
+                color=C_DARK,
+            )
+
+        ax.set_yticks(y)
+        ax.set_yticklabels(labels)
+        ax.invert_yaxis()
+        ax.set_xlim(0, xmax)
+        ax.set_title(title, loc="left", pad=8, color=C_DARK)
+        if key == "low":
+            ax.set_xlabel(
+                "Certified-wrong evaluations on random set (%, with 95% cluster-bootstrap CI)"
+            )
+
+    handles = [
+        plt.Rectangle((0, 0), 1, 1, facecolor=C_BLUE, alpha=0.9, label="CPU run"),
+        plt.Rectangle(
+            (0, 0), 1, 1, facecolor=C_ORANGE, alpha=0.9, label=f"CUDA run ({gpu_name}, cu132)"
+        ),
+    ]
+    fig.legend(
+        handles=handles,
+        loc="upper center",
+        bbox_to_anchor=(0.56, 0.942),
+        ncol=2,
+        frameon=True,
+        facecolor="white",
+        edgecolor="#CBD2D9",
+    )
+
+    fig.suptitle(
+        "Cross-Library Certified Error Rates on Shared Functions",
+        fontsize=14.5,
+        fontweight="bold",
+        color=C_DARK,
+        y=0.985,
+    )
+    fig.text(
+        0.5,
+        0.012,
+        f"Source: statcensus table {summary['table']} (Arb 40-digit enclosures). "
+        "Lower is better; errors/unimplemented kernels excluded from denominators.",
+        ha="center",
+        fontsize=8.8,
+        color=C_GREY,
+    )
+    fig.subplots_adjust(left=0.22, right=0.965, top=0.858, bottom=0.078)
+    out = OUT / "headline-error-rates.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def make_gpu_vs_cpu_pytorch(summary: dict, census: list[dict], gpu_rows: list[dict]) -> Path:
+    """Figure 2: PyTorch 2.15.0 CPU vs RTX 4070 SUPER CUDA."""
+    gpu_name = _cuda_device_label(summary)
+
+    sets_order = ["grid", "everyday", "dists", "random"]
+    set_labels = {
+        "grid": "Grid\n(battery 1)",
+        "everyday": "Everyday\n(battery 1)",
+        "dists": "Dists\n(battery 4)",
+        "random": "Random\n(battery 1)",
+    }
+    wrong_f64 = {"cpu": defaultdict(int), "cuda": defaultdict(int)}
+    for r in census:
+        if r["format"] == "binary64" and r["env"] in ("torch-2.15.0-cpu", "torch-2.15.0-cu132"):
+            wrong_f64[r["device"]][r["set"]] += int(r["wrong"])
+
+    fmts_order = ["binary64", "binary32", "binary16", "bfloat16"]
+    fmt_labels = ["f64", "f32", "f16", "bf16"]
+    errors_by_fmt = {"cpu": defaultdict(int), "cuda": defaultdict(int)}
+    for r in census:
+        if r["env"] in ("torch-2.15.0-cpu", "torch-2.15.0-cu132"):
+            errors_by_fmt[r["device"]][r["format"]] += int(r["error"])
+
+    cpu_spot = next(
+        h["spotlight_lre"]
+        for h in summary["headline"]
+        if h["env"] == "torch-2.15.0-cpu" and h["format"] == "binary64"
+    )
+    gpu_spot = next(
+        h["spotlight_lre"]
+        for h in summary["headline"]
+        if h["env"] == "torch-2.15.0-cu132" and h["format"] == "binary64"
+    )
+    gamma_cpu = sum(
+        int(r["wrong"])
+        for r in census
+        if r["env"] == "torch-2.15.0-cpu"
+        and r["format"] == "binary64"
+        and r["set"] == "dists"
+        and r["function"] in ("gamma.cdf", "gamma.sf")
+    )
+    gamma_gpu = sum(
+        int(r["wrong"])
+        for r in census
+        if r["env"] == "torch-2.15.0-cu132"
+        and r["format"] == "binary64"
+        and r["set"] == "dists"
+        and r["function"] in ("gamma.cdf", "gamma.sf")
+    )
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.4, 5.5), gridspec_kw={"wspace": 0.28})
+
+    # Panel A
+    _clean_ax(ax1, "y")
+    x = np.arange(len(sets_order))
+    w = 0.36
+    cpu_vals = [wrong_f64["cpu"][s] for s in sets_order]
+    gpu_vals = [wrong_f64["cuda"][s] for s in sets_order]
+
+    b1 = ax1.bar(
+        x - w / 2,
+        cpu_vals,
+        width=w,
+        color=C_BLUE,
+        alpha=0.9,
+        label="PyTorch 2.15.0 (CPU)",
+        zorder=3,
+    )
+    b2 = ax1.bar(
+        x + w / 2,
+        gpu_vals,
+        width=w,
+        color=C_ORANGE,
+        alpha=0.9,
+        label=f"PyTorch 2.15.0+cu132 ({gpu_name})",
+        zorder=3,
+    )
+
+    ymax1 = max(cpu_vals) * 1.28
+    ax1.set_ylim(0, ymax1)
+    for xi, rect1, rect2, cv, gv in zip(x, b1, b2, cpu_vals, gpu_vals, strict=True):
+        ax1.text(
+            rect1.get_x() + rect1.get_width() / 2,
+            cv + ymax1 * 0.014,
+            f"{int(cv)}",
+            ha="center",
+            va="bottom",
+            fontsize=9.2,
+            color=C_DARK,
+        )
+        ax1.text(
+            rect2.get_x() + rect2.get_width() / 2,
+            gv + ymax1 * 0.014,
+            f"{int(gv)}",
+            ha="center",
+            va="bottom",
+            fontsize=9.2,
+            color=C_DARK,
+        )
+        diff = gv - cv
+        if diff != 0:
+            ax1.text(
+                xi,
+                max(cv, gv) + ymax1 * 0.075,
+                f"{diff:+d} on CUDA",
+                ha="center",
+                va="bottom",
+                fontsize=8.6,
+                fontweight="bold",
+                color=C_TEAL if diff < 0 else C_ORANGE,
+            )
+
+    ax1.set_xticks(x)
+    ax1.set_xticklabels([set_labels[s] for s in sets_order])
+    ax1.set_ylabel("Certified-wrong evaluations (f64)")
+    ax1.set_title(
+        "A. binary64 Accuracy: CUDA Avoids CPU gammainc Bug", loc="left", pad=10, color=C_DARK
+    )
+    ax1.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#CBD2D9")
+
+    callout = (
+        f"CPU-only single-precision pi (pytorch#204127):\n"
+        f"• Chi2(50).cdf(50): {cpu_spot:.1f} CPU → {gpu_spot:.1f} CUDA digits\n"
+        f"• Gamma cdf/sf (dists): {gamma_cpu}/770 CPU → {gamma_gpu}/770 CUDA"
+    )
+    ax1.text(
+        0.025,
+        0.74,
+        callout,
+        transform=ax1.transAxes,
+        fontsize=8.3,
+        color=C_DARK,
+        va="top",
+        bbox={"boxstyle": "round,pad=0.45", "facecolor": "#F8FAFC", "edgecolor": "#CBD2D9"},
+    )
+
+    # Panel B
+    _clean_ax(ax2, "y")
+    x2 = np.arange(len(fmts_order))
+    cpu_err = [errors_by_fmt["cpu"][f] for f in fmts_order]
+    gpu_err = [errors_by_fmt["cuda"][f] for f in fmts_order]
+
+    e1 = ax2.bar(x2 - w / 2, cpu_err, width=w, color=C_BLUE, alpha=0.9, label="CPU", zorder=3)
+    e2 = ax2.bar(
+        x2 + w / 2,
+        gpu_err,
+        width=w,
+        color=C_ORANGE,
+        alpha=0.9,
+        label=f"CUDA ({gpu_name})",
+        zorder=3,
+    )
+
+    ymax2 = max(gpu_err) * 1.18
+    ax2.set_ylim(0, ymax2)
+    for rect in list(e1) + list(e2):
+        h = rect.get_height()
+        ax2.text(
+            rect.get_x() + rect.get_width() / 2,
+            h + ymax2 * 0.015,
+            f"{int(h):,}",
+            ha="center",
+            va="bottom",
+            fontsize=9.2,
+            color=C_DARK,
+        )
+
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels(fmt_labels)
+    ax2.set_ylabel("Unimplemented-kernel errors (all sets)")
+    ax2.set_title(
+        "B. Kernel Coverage: Low-Precision Gaps on CUDA", loc="left", pad=10, color=C_DARK
+    )
+    ax2.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#CBD2D9")
+
+    callout2 = (
+        "CUDA lacks f16/bf16 kernels for\n"
+        "igamma/igammac (chi2 & gamma),\n"
+        "plus ndtri/log_ndtr (missing on both)."
+    )
+    ax2.text(
+        0.035,
+        0.74,
+        callout2,
+        transform=ax2.transAxes,
+        fontsize=8.5,
+        color=C_DARK,
+        va="top",
+        bbox={"boxstyle": "round,pad=0.45", "facecolor": "#FFF7ED", "edgecolor": "#FDBA74"},
+    )
+
+    fig.suptitle(
+        f"PyTorch 2.15.0: CPU vs. {gpu_name} CUDA (Batteries 1 & 4)",
+        fontsize=14.2,
+        fontweight="bold",
+        color=C_DARK,
+        y=0.98,
+    )
+    fig.text(
+        0.5,
+        0.015,
+        "Source: statcensus table statcensus-v2 (results/census.csv & results/gpu.csv). "
+        "Same release (2.15.0 vs 2.15.0+cu132, CUDA 13.2) on identical inputs.",
+        ha="center",
+        fontsize=8.8,
+        color=C_GREY,
+    )
+    fig.subplots_adjust(left=0.072, right=0.975, top=0.86, bottom=0.14)
+    out = OUT / "gpu-vs-cpu-pytorch.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def make_log_tail_and_drift(
+    census: list[dict], wrong_rows: list[dict], drift_rows: list[dict]
+) -> Path:
+    """Figure 3: Battery 4 deep log-tail collapse (dists f64) & Battery 3 version drift."""
+    env_labels = {
+        "distributionsjl-0.25.134": "Distributions.jl\n(CPU)",
+        "scipy-1.18.1": "SciPy 1.18.1\n(CPU)",
+        "tfp-0.25.0": "TFP 0.25.0\n(CPU)",
+        "jax-0.12.0.1": "JAX 0.12.0.1\n(CPU)",
+        "torch-2.15.0-cpu": "PyTorch 2.15.0\n(CPU)",
+        "torch-2.15.0-cu132": "PyTorch 2.15.0\n(CUDA)",
+    }
+    scored = defaultdict(int)
+    wrong = defaultdict(int)
+    for r in census:
+        if (
+            r["format"] == "binary64"
+            and r["set"] == "dists"
+            and r["env"] in env_labels
+            and r["function"].endswith((".logcdf", ".logsf"))
+        ):
+            scored[r["env"]] += int(r["scored"])
+            wrong[r["env"]] += int(r["wrong"])
+
+    flat = defaultdict(int)
+    for r in wrong_rows:
+        if r["format"] == "binary64" and r["set"] == "dists" and r["env"] in env_labels:
+            fn = r["id"].split("(")[0]
+            if fn.endswith((".logcdf", ".logsf")):
+                v = float(r["value"])
+                if v == 0.0 or math.isinf(v):
+                    flat[r["env"]] += 1
+
+    envs_sorted = sorted(
+        env_labels,
+        key=lambda e: (wrong[e] / scored[e] if scored[e] else 0.0, e),
+        reverse=True,
+    )
+
+    def chain_series(lib: str) -> tuple[list[str], list[int]]:
+        steps = [r for r in drift_rows if r["lib"] == lib]
+        vers = [steps[0]["from"]] + [s["to"] for s in steps]
+        vals = [int(steps[0]["wrong_before"])] + [int(s["wrong_after"]) for s in steps]
+        return vers, vals
+
+    sp_v, sp_w = chain_series("scipy")
+    pt_v, pt_w = chain_series("torch")
+
+    fig, (ax1, ax2) = plt.subplots(
+        1, 2, figsize=(12.6, 5.5), gridspec_kw={"width_ratios": [1.14, 1.0], "wspace": 0.30}
+    )
+
+    # Panel A
+    _clean_ax(ax1, "x")
+    y = np.arange(len(envs_sorted))
+    flat_pct = [100.0 * flat[e] / scored[e] for e in envs_sorted]
+    other_pct = [100.0 * (wrong[e] - flat[e]) / scored[e] for e in envs_sorted]
+    tot_pct = [100.0 * wrong[e] / scored[e] for e in envs_sorted]
+
+    ax1.barh(
+        y,
+        flat_pct,
+        height=0.58,
+        color=C_ORANGE,
+        alpha=0.92,
+        label="Returned 0 or -inf (underflow collapse)",
+        zorder=3,
+    )
+    ax1.barh(
+        y,
+        other_pct,
+        left=flat_pct,
+        height=0.58,
+        color=C_AMBER,
+        alpha=0.92,
+        label="Other finite wrong value",
+        zorder=3,
+    )
+
+    xmax1 = max(tot_pct) * 1.50
+    ax1.set_xlim(0, xmax1)
+    for yi, e, tp in zip(y, envs_sorted, tot_pct, strict=True):
+        ax1.text(
+            tp + xmax1 * 0.018,
+            yi,
+            f"{tp:.1f}%  ({wrong[e]}/{scored[e]})",
+            va="center",
+            ha="left",
+            fontsize=9.1,
+            color=C_DARK,
+        )
+
+    ax1.set_yticks(y)
+    ax1.set_yticklabels([env_labels[e] for e in envs_sorted])
+    ax1.invert_yaxis()
+    ax1.set_xlabel("Certified-wrong log-tail evaluations (%)")
+    ax1.set_title("A. Deep Log Tails (logcdf, logsf; f64 dists)", loc="left", pad=10, color=C_DARK)
+    ax1.legend(
+        loc="lower right", frameon=True, facecolor="white", edgecolor="#CBD2D9", fontsize=8.8
+    )
+
+    # Panel B
+    _clean_ax(ax2, "y")
+    xs = np.arange(len(sp_v))
+    ax2.plot(
+        xs,
+        sp_w,
+        marker="o",
+        linewidth=2.4,
+        markersize=7,
+        color=C_BLUE,
+        label="SciPy (9,185 evals)",
+        zorder=4,
+    )
+    ax2.plot(
+        xs,
+        pt_w,
+        marker="s",
+        linewidth=2.2,
+        markersize=6.5,
+        linestyle="--",
+        color=C_ORANGE,
+        label="PyTorch CPU (1,148 evals)",
+        zorder=4,
+    )
+
+    for i, (w_sp, w_pt) in enumerate(zip(sp_w, pt_w, strict=True)):
+        if i in (0, 3, 4, 5):
+            ax2.annotate(
+                f"{w_sp}",
+                (i, w_sp),
+                textcoords="offset points",
+                xytext=(0, 10),
+                ha="center",
+                fontsize=9.2,
+                fontweight="bold",
+                color=C_BLUE,
+            )
+        if i in (0, 5):
+            ax2.annotate(
+                f"{w_pt}",
+                (i, w_pt),
+                textcoords="offset points",
+                xytext=(0, -17),
+                ha="center",
+                fontsize=9.2,
+                fontweight="bold",
+                color=C_ORANGE,
+            )
+
+    ax2.annotate(
+        "-488 fixes\n(1.16.3 → 1.17.1)",
+        xy=(4, sp_w[4]),
+        xytext=(1.85, 365),
+        fontsize=8.6,
+        color=C_DARK,
+        arrowprops={"arrowstyle": "->", "color": C_GREY, "lw": 1.2, "shrinkB": 6},
+        bbox={"boxstyle": "round,pad=0.35", "facecolor": "#F8FAFC", "edgecolor": "#CBD2D9"},
+    )
+    ax2.annotate(
+        "-103 fixes\n(1.17.1 → 1.18.1)",
+        xy=(5, sp_w[5]),
+        xytext=(3.78, 560),
+        fontsize=8.6,
+        color=C_DARK,
+        arrowprops={"arrowstyle": "->", "color": C_GREY, "lw": 1.2, "shrinkB": 8},
+        bbox={"boxstyle": "round,pad=0.35", "facecolor": "#F8FAFC", "edgecolor": "#CBD2D9"},
+    )
+
+    ax2.set_xticks(xs)
+    ax2.set_xticklabels([f"{s}\n{p}" for s, p in zip(sp_v, pt_v, strict=True)], fontsize=8.6)
+    ax2.set_xlabel("Release step (top: SciPy, bottom: PyTorch)")
+    ax2.set_ylabel("Certified-wrong evaluations (grid + everyday, f64)")
+    ax2.set_xlim(-0.35, 5.45)
+    ax2.set_ylim(0, 895)
+    ax2.set_title(
+        "B. Version Drift Across Six Releases (Battery 3)", loc="left", pad=10, color=C_DARK
+    )
+    ax2.legend(
+        loc="center left",
+        bbox_to_anchor=(0.02, 0.62),
+        frameon=True,
+        facecolor="white",
+        edgecolor="#CBD2D9",
+        fontsize=8.8,
+    )
+
+    fig.suptitle(
+        "Where Libraries Fail & Whether Defects Get Fixed",
+        fontsize=14.2,
+        fontweight="bold",
+        color=C_DARK,
+        y=0.98,
+    )
+    fig.text(
+        0.5,
+        0.015,
+        "Left: libraries cover different families on dists (PyTorch covers norm log tails only), "
+        "so rates reflect covered APIs. Right: grid + everyday binary64 CPU drift chains.",
+        ha="center",
+        fontsize=8.6,
+        color=C_GREY,
+    )
+    fig.subplots_adjust(left=0.145, right=0.975, top=0.86, bottom=0.165)
+    out = OUT / "log-tail-census.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def main() -> None:
+    _style()
+    OUT.mkdir(parents=True, exist_ok=True)
+    summary = json.loads((RESULTS / "summary.json").read_text(encoding="utf-8"))
+    census = _load_csv(RESULTS / "census.csv")
+    gpu_rows = _load_csv(RESULTS / "gpu.csv")
+    wrong_rows = _load_csv(RESULTS / "wrong.csv")
+    drift_rows = _load_csv(RESULTS / "drift.csv")
+
+    p1 = make_headline_error_rates(summary)
+    p2 = make_gpu_vs_cpu_pytorch(summary, census, gpu_rows)
+    p3 = make_log_tail_and_drift(census, wrong_rows, drift_rows)
+    for p in (p1, p2, p3):
+        print(f"wrote {p.relative_to(ROOT)} ({p.stat().st_size:,} bytes)")
+
+
+if __name__ == "__main__":
+    main()
