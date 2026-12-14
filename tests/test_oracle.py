@@ -305,3 +305,30 @@ def test_ks_durbin_and_birnbaum_tingey_agree(n, d):
     if math.floor(n * df) * 2 + 1 > exact.DURBIN_MAX_DIM:
         pytest.skip("Durbin matrix too large")
     assert exact._durbin(n, df) == 1 - 2 * exact._smirnov_sf(n, df)
+
+
+def test_named_dists_stress_rows_match_mpmath():
+    """Every named battery 4 stress row is committed in dists-binary64.csv and contains
+    mpmath's 60-digit evaluation."""
+    path = ROOT / "vectors" / "statcensus-v2" / "dists-binary64.csv"
+    with open(path, newline="", encoding="utf-8") as fh:
+        rows = {r["id"]: r for r in csv.DictReader(fh)}
+    with mp.workdps(DPS):
+        for df in (1e6, 1e8, 1e10):
+            r = rows[f"t.logpdf(df={df!r};x=0.0)"]
+            n = mp.mpf(df)
+            v = mp.loggamma((n + 1) / 2) - mp.loggamma(n / 2) - mp.log(n * mp.pi) / 2
+            assert _inside(v, r["lo"], r["hi"]), r["id"]
+        for pid in (
+            "norm.logcdf(x=-40.0)",
+            "expon.cdf(scale=1.0;x=1e-08)",
+            "expon.cdf(scale=1.0;x=1e-12)",
+            "cauchy.cdf(loc=0.0;scale=1.0;x=-100000000.0)",
+        ):
+            assert check_row(rows[pid]) is True, pid
+        for mu in (1e4, 1e8):
+            k = int(mu)
+            r = rows[f"poisson.logpmf(mu={mu!r};k={k})"]
+            m = mp.mpf(mu)
+            v = k * mp.log(m) - m - mp.loggamma(k + 1)
+            assert _inside(v, r["lo"], r["hi"]), r["id"]

@@ -191,3 +191,36 @@ def test_asymptotic_normal_tail_overlaps_erfc(x, monkeypatch):
         a = objects.norm_upper_tail_asymptotic(arb(x))
         b = continuous.norm_sf(arb(x))
         assert a.overlaps(b) and a.rad() < abs(a.mid()) * arb(10) ** -15
+
+
+def test_named_dists_stress_rows_enclose_tightly():
+    """All named battery 4 stress rows enclose tightly (40 digits) and satisfy independent
+    identities or asymptotic bounds."""
+    # t.logpdf at large df approaches -log(2 pi)/2 - 1/(4 df) at x = 0
+    for df in (1e6, 1e8, 1e10):
+        e = enclose_point(parse_id(f"t.logpdf(df={df!r};x=0.0)"))
+        assert e.hi - e.lo <= Fraction(1, 10**40) * abs(e.lo)
+        with precision(256):
+            approx = -(2 * arb.pi()).log() / 2 - arb(1) / (4 * arb(df))
+            assert abs(_ball_of(e) - approx) < arb(1) / (arb(df) * arb(df))
+    # norm.logcdf at x = -40 (deep tail where P ~ 10^-350 underflows binary64)
+    nc = enclose_point(parse_id("norm.logcdf(x=-40.0)"))
+    assert nc.hi - nc.lo <= Fraction(1, 10**40) * abs(nc.lo)
+    assert -805.0 < float(nc.lo) < -804.0
+    # poisson.logpmf at mu = k in {1e4, 1e8}: by Stirling, -log(2 pi k)/2 - 1/(12 k) + O(k^-3)
+    for mu in (1e4, 1e8):
+        k = int(mu)
+        e = enclose_point(parse_id(f"poisson.logpmf(mu={mu!r};k={k})"))
+        assert e.hi - e.lo <= Fraction(1, 10**40) * abs(e.lo)
+        with precision(256):
+            stirling = -(2 * arb.pi() * arb(k)).log() / 2 - arb(1) / (12 * arb(k))
+            assert abs(_ball_of(e) - stirling) < arb(1) / (arb(k) ** 2)
+    # expon.cdf at tiny x*rate in {1e-8, 1e-12} avoids 1 - exp(-z) cancellation
+    for z in (1e-8, 1e-12):
+        e = enclose_point(parse_id(f"expon.cdf(scale=1.0;x={z!r})"))
+        g = enclose_point(parse_id(f"gamma.cdf(shape=1.0;scale=1.0;x={z!r})"))
+        assert _overlap(e, g) and e.hi - e.lo <= Fraction(1, 10**40) * e.lo
+    # cauchy.cdf at x = -1e8 avoids 1/2 + atan(x)/pi cancellation
+    c = enclose_point(parse_id("cauchy.cdf(loc=0.0;scale=1.0;x=-100000000.0)"))
+    t1 = enclose_point(parse_id("t.cdf(df=1.0;x=-100000000.0)"))
+    assert _overlap(c, t1) and c.hi - c.lo <= Fraction(1, 10**40) * c.lo

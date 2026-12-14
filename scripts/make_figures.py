@@ -645,6 +645,296 @@ def make_log_tail_and_drift(
     return out
 
 
+def make_m3_logtails_precision_lre(
+    summary: dict, census: list[dict], wrong_rows: list[dict]
+) -> Path:
+    """Figure 4: Multi-precision log-tail certified-wrong rates and worst LRE heatmap (dists)."""
+    gpu_name = _cuda_device_label(summary)
+
+    # Panel A: log-tail certified-wrong rates across all 4 precisions (f64, f32, f16, bf16)
+    panel_a_specs = [
+        ("f64", "binary64", "jax-0.12.0.1", "JAX 0.12 (CPU)"),
+        ("f64", "binary64", "tfp-0.25.0", "TFP 0.25 (CPU)"),
+        ("f64", "binary64", "scipy-1.18.1", "SciPy 1.18 (CPU)"),
+        ("f64", "binary64", "distributionsjl-0.25.134", "Distributions.jl (CPU)"),
+        ("f64", "binary64", "torch-2.15.0-cpu", "PyTorch 2.15 (CPU)"),
+        ("f64", "binary64", "torch-2.15.0-cu132", "PyTorch 2.15 (CUDA)"),
+        ("f32", "binary32", "jax-0.12.0.1", "JAX 0.12 (CPU)"),
+        ("f32", "binary32", "tfp-0.25.0", "TFP 0.25 (CPU)"),
+        ("f32", "binary32", "torch-2.15.0-cpu", "PyTorch 2.15 (CPU)"),
+        ("f32", "binary32", "torch-2.15.0-cu132", "PyTorch 2.15 (CUDA)"),
+        ("f16", "binary16", "jax-0.12.0.1", "JAX 0.12 (CPU)"),
+        ("f16", "binary16", "tfp-0.25.0", "TFP 0.25 (CPU)"),
+        ("f16", "binary16", "torch-2.15.0-cpu", "PyTorch (CPU & CUDA)"),
+        ("bf16", "bfloat16", "jax-0.12.0.1", "JAX 0.12 (CPU)"),
+        ("bf16", "bfloat16", "tfp-0.25.0", "TFP 0.25 (CPU)"),
+        ("bf16", "bfloat16", "torch-2.15.0-cpu", "PyTorch (CPU & CUDA)"),
+    ]
+
+    lt_scored: dict[tuple[str, str], int] = defaultdict(int)
+    lt_wrong: dict[tuple[str, str], int] = defaultdict(int)
+    lt_error: dict[tuple[str, str], int] = defaultdict(int)
+    lt_lre: dict[tuple[str, str], float] = {}
+    for r in census:
+        if r["set"] == "dists" and r["function"].endswith((".logcdf", ".logsf")):
+            k = (r["format"], r["env"])
+            lt_scored[k] += int(r["scored"])
+            lt_wrong[k] += int(r["wrong"])
+            lt_error[k] += int(r["error"])
+            if r["lre_min"] not in ("", "-"):
+                v = float(r["lre_min"])
+                if k not in lt_lre or v < lt_lre[k]:
+                    lt_lre[k] = v
+
+    lt_flat: dict[tuple[str, str], int] = defaultdict(int)
+    for r in wrong_rows:
+        if r["set"] == "dists" and r["id"].split("(")[0].endswith((".logcdf", ".logsf")):
+            v = float(r["value"])
+            if v == 0.0 or math.isinf(v):
+                lt_flat[(r["format"], r["env"])] += 1
+
+    # Build y positions with visual group gaps between precisions
+    y_pos: list[float] = []
+    y_labels: list[str] = []
+    group_spans: list[tuple[str, float, float]] = []
+    cur_y = 0.0
+    prev_grp = None
+    grp_start = 0.0
+    for idx, (grp, _fmt, _env, lbl) in enumerate(panel_a_specs):
+        if prev_grp is not None and grp != prev_grp:
+            group_spans.append((prev_grp, grp_start, y_pos[-1]))
+            cur_y += 0.65
+            grp_start = cur_y
+        elif prev_grp is None:
+            grp_start = cur_y
+        y_pos.append(cur_y)
+        y_labels.append(lbl)
+        cur_y += 1.0
+        prev_grp = grp
+        if idx == len(panel_a_specs) - 1:
+            group_spans.append((grp, grp_start, y_pos[-1]))
+
+    # Panel B: Worst LRE (f64 dists) heatmap across libraries and key Battery 4 functions
+    envs_b = [
+        ("scipy-1.18.1", "SciPy\n1.18"),
+        ("distributionsjl-0.25.134", "Dist.jl\n0.25"),
+        ("tfp-0.25.0", "TFP\n0.25"),
+        ("jax-0.12.0.1", "JAX\n0.12"),
+        ("torch-2.15.0-cpu", "PyTorch\nCPU"),
+        ("torch-2.15.0-cu132", "PyTorch\nCUDA"),
+    ]
+    funcs_b = [
+        "norm.logcdf",
+        "norm.logsf",
+        "t.logcdf",
+        "t.logsf",
+        "chi2.logcdf",
+        "chi2.logsf",
+        "f.logcdf",
+        "f.logsf",
+        "beta.logcdf",
+        "beta.logsf",
+        "gamma.logcdf",
+        "gamma.logsf",
+        "expon.logcdf",
+        "t.logpdf",
+        "poisson.logpmf",
+        "expon.cdf",
+        "cauchy.cdf",
+        "gamma.cdf",
+    ]
+    fn_lre: dict[tuple[str, str], float] = {}
+    for r in census:
+        if r["set"] == "dists" and r["format"] == "binary64" and r["lre_min"] not in ("", "-"):
+            k = (r["env"], r["function"])
+            v = float(r["lre_min"])
+            if k not in fn_lre or v < fn_lre[k]:
+                fn_lre[k] = v
+
+    mat = np.full((len(funcs_b), len(envs_b)), np.nan)
+    for i, fn in enumerate(funcs_b):
+        for j, (env, _) in enumerate(envs_b):
+            if (env, fn) in fn_lre:
+                mat[i, j] = fn_lre[(env, fn)]
+
+    fig, (ax1, ax2) = plt.subplots(
+        1,
+        2,
+        figsize=(14.6, 7.6),
+        gridspec_kw={"width_ratios": [1.18, 1.0], "wspace": 0.34},
+    )
+
+    # --- Draw Panel A ---
+    _clean_ax(ax1, "x")
+    xmax_a = 53.0
+    for yi, (_grp, fmt, env, _lbl) in zip(y_pos, panel_a_specs, strict=True):
+        k = (fmt, env)
+        sc = lt_scored[k]
+        wr = lt_wrong[k]
+        fl = lt_flat[k]
+        er = lt_error[k]
+        if sc > 0:
+            fp = 100.0 * fl / sc
+            op = 100.0 * (wr - fl) / sc
+            tp = 100.0 * wr / sc
+            ax1.barh(yi, fp, height=0.68, color=C_ORANGE, alpha=0.92, zorder=3)
+            ax1.barh(yi, op, left=fp, height=0.68, color=C_AMBER, alpha=0.92, zorder=3)
+            lre_s = f"{lt_lre[k]:.1f}" if k in lt_lre else "-"
+            txt = f"{tp:4.1f}%  ({wr}/{sc}; min LRE {lre_s})"
+            ax1.text(tp + 0.9, yi, txt, va="center", ha="left", fontsize=8.3, color=C_DARK)
+        else:
+            ax1.barh(
+                yi,
+                1.2,
+                height=0.68,
+                color="#E2E8F0",
+                edgecolor="#94A3B8",
+                hatch="///",
+                linewidth=0.7,
+                zorder=3,
+            )
+            ax1.text(
+                2.0,
+                yi,
+                f"unimplemented ({er} kernel errors)",
+                va="center",
+                ha="left",
+                fontsize=8.2,
+                style="italic",
+                color=C_GREY,
+            )
+
+    # Precision group separators and left-margin tags
+    for g_idx, (grp, y0, y1) in enumerate(group_spans):
+        if g_idx > 0:
+            sep_y = (group_spans[g_idx - 1][2] + y0) / 2.0
+            ax1.axhline(sep_y, color="#CBD2D9", linewidth=0.9, linestyle="--", zorder=2)
+        ymid = (y0 + y1) / 2.0
+        ax1.text(
+            -0.31,
+            ymid,
+            grp,
+            transform=ax1.get_yaxis_transform(),
+            ha="right",
+            va="center",
+            fontsize=9.2,
+            fontweight="bold",
+            color=C_BLUE,
+        )
+
+    ax1.set_yticks(y_pos)
+    ax1.set_yticklabels(y_labels, fontsize=8.8)
+    ax1.set_ylim(-0.7, y_pos[-1] + 0.8)
+    ax1.invert_yaxis()
+    ax1.set_xlim(0, xmax_a)
+    ax1.set_xlabel("Certified-wrong log-tail evaluations (%)")
+    ax1.set_title(
+        "A. Log-Tail Failures Across Precisions (logcdf, logsf; dists)",
+        loc="left",
+        pad=10,
+        color=C_DARK,
+    )
+    handles_a = [
+        plt.Rectangle((0, 0), 1, 1, facecolor=C_ORANGE, alpha=0.92, label="Returned 0 or -inf"),
+        plt.Rectangle((0, 0), 1, 1, facecolor=C_AMBER, alpha=0.92, label="Other finite wrong"),
+        plt.Rectangle(
+            (0, 0),
+            1,
+            1,
+            facecolor="#E2E8F0",
+            edgecolor="#94A3B8",
+            hatch="///",
+            label="Unimplemented kernel",
+        ),
+    ]
+    ax1.legend(
+        handles=handles_a,
+        loc="upper center",
+        bbox_to_anchor=(0.48, -0.095),
+        ncol=3,
+        frameon=True,
+        facecolor="white",
+        edgecolor="#CBD2D9",
+        fontsize=8.2,
+    )
+
+    # --- Draw Panel B ---
+    # Colorblind-safe sequential map anchored from Okabe-Ito vermillion (0 digits) to blue (15)
+    from matplotlib.colors import LinearSegmentedColormap
+
+    cmap = LinearSegmentedColormap.from_list(
+        "okabe_lre", ["#D55E00", "#E69F00", "#F0E442", "#56B4E9", "#0072B2"]
+    )
+    cmap.set_bad(color="#F1F5F9")
+    im = ax2.imshow(mat, aspect="auto", cmap=cmap, vmin=0.0, vmax=15.0)
+
+    # Subtle grid lines between heatmap cells
+    ax2.set_xticks(np.arange(len(envs_b)))
+    ax2.set_xticklabels([lbl for _, lbl in envs_b], fontsize=8.6)
+    ax2.set_yticks(np.arange(len(funcs_b)))
+    ax2.set_yticklabels(funcs_b, fontsize=8.7)
+    ax2.set_xticks(np.arange(-0.5, len(envs_b), 1), minor=True)
+    ax2.set_yticks(np.arange(-0.5, len(funcs_b), 1), minor=True)
+    ax2.grid(which="minor", color="white", linestyle="-", linewidth=1.2)
+    ax2.tick_params(which="minor", bottom=False, left=False)
+    for spine in ax2.spines.values():
+        spine.set_visible(False)
+
+    # Visual divider separating log-tails (top 13) from stress logpdf/pmf/cdf rows (bottom 5)
+    ax2.axhline(12.5, color=C_DARK, linewidth=1.6)
+
+    for i in range(len(funcs_b)):
+        for j in range(len(envs_b)):
+            v = mat[i, j]
+            if np.isnan(v):
+                ax2.text(j, i, "—", ha="center", va="center", fontsize=8.5, color="#94A3B8")
+            else:
+                txt_col = "white" if (v <= 2.2 or v >= 12.2) else C_DARK
+                ax2.text(
+                    j,
+                    i,
+                    f"{v:.1f}",
+                    ha="center",
+                    va="center",
+                    fontsize=8.3,
+                    fontweight="bold" if v < 12.0 else "normal",
+                    color=txt_col,
+                )
+
+    cbar = fig.colorbar(im, ax=ax2, fraction=0.042, pad=0.03)
+    cbar.set_label("Worst LRE (significant digits kept; f64 tol = 12)", fontsize=8.8)
+    cbar.ax.tick_params(labelsize=8.4)
+    ax2.set_title(
+        "B. Worst LRE by Function (f64 dists)",
+        loc="left",
+        pad=10,
+        color=C_DARK,
+    )
+
+    fig.suptitle(
+        f"Battery 4 Log-Tail & Distribution Census Across Precisions and Devices ({gpu_name})",
+        fontsize=13.8,
+        fontweight="bold",
+        color=C_DARK,
+        y=0.975,
+    )
+    fig.text(
+        0.5,
+        0.012,
+        f"Source: statcensus table {summary['table']} (results/census.csv & results/wrong.csv). "
+        "Panel B divider separates log tails (top) from named stress families (bottom); "
+        "bold cells < 12 digits.",
+        ha="center",
+        fontsize=8.5,
+        color=C_GREY,
+    )
+    fig.subplots_adjust(left=0.165, right=0.935, top=0.885, bottom=0.145)
+    out = OUT / "m3-logtails-precision-lre.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
 def main() -> None:
     _style()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -657,7 +947,8 @@ def main() -> None:
     p1 = make_headline_error_rates(summary)
     p2 = make_gpu_vs_cpu_pytorch(summary, census, gpu_rows)
     p3 = make_log_tail_and_drift(census, wrong_rows, drift_rows)
-    for p in (p1, p2, p3):
+    p4 = make_m3_logtails_precision_lre(summary, census, wrong_rows)
+    for p in (p1, p2, p3, p4):
         print(f"wrote {p.relative_to(ROOT)} ({p.stat().st_size:,} bytes)")
 
 
