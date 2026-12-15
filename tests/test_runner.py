@@ -170,3 +170,83 @@ def test_statsmodels_adapter_skips_battery_4_functions():
     for pid in ROUTES:
         v = make_vector(parse_id(pid), "binary64", enclose_point(parse_id(pid)))
         assert list(ad.apis(v.function, decode_args(v.args), ctx)) == [], pid
+
+
+BATTERY5_SCIPY = {
+    "ncx2.cdf(df=5.0;nc=10.0;x=12.0)": {"stats.ncx2.cdf", "special.chndtr"},
+    "ncx2.ppf(df=5.0;nc=10.0;p=0.95)": {"stats.ncx2.ppf", "special.chndtrix"},
+    "ncf.cdf(dfn=2.0;dfd=20.0;nc=10.0;x=5.0)": {"stats.ncf.cdf", "special.ncfdtr"},
+    "ncf.ppf(dfn=2.0;dfd=20.0;nc=10.0;p=0.5)": {"stats.ncf.ppf", "special.ncfdtri"},
+    "nct.cdf(df=5.0;nc=3.0;x=2.0)": {"stats.nct.cdf", "special.nctdtr"},
+    "nct.ppf(df=5.0;nc=3.0;p=0.05)": {"stats.nct.ppf", "special.nctdtrit"},
+    "nct.isf(df=5.0;nc=3.0;p=0.05)": {"stats.nct.isf"},
+}
+
+BATTERY5_SM = {
+    "ttest1.power(es=0.5;n=30;alpha=0.05;alternative=two-sided)": {
+        "stats.power.TTestPower.power",
+        "stats.power.tt_solve_power",
+    },
+    "ttest2.power(es=0.5;n=20;ratio=2.0;alpha=0.05;alternative=two-sided)": {
+        "stats.power.TTestIndPower.power",
+        "stats.power.tt_ind_solve_power",
+    },
+    "ztest1.power(es=0.5;n=30;alpha=0.05;alternative=two-sided)": {
+        "stats.power.normal_power",
+        "stats.power.NormalIndPower.power(ratio=0)",
+    },
+    "ztest2.power(es=0.5;n=50;ratio=0.5;alpha=0.05;alternative=two-sided)": {
+        "stats.power.NormalIndPower.power",
+        "stats.power.zt_ind_solve_power",
+    },
+    "anova.power(es=0.4;n=50;k=5;alpha=0.01)": {"stats.power.FTestAnovaPower.power"},
+    "ftest.power(es=0.4;dfn=4.0;dfd=45.0;ncc=1;alpha=0.01)": {
+        "stats.power.FTestPower.power",
+        "stats.power.ftest_power",
+    },
+    "gof.power(es=0.3;n=100;bins=5;ddof=1;alpha=0.05)": {"stats.power.GofChisquarePower.power"},
+}
+
+
+def test_scipy_and_statsmodels_adapters_route_battery_5_functions():
+    import pytest
+
+    pytest.importorskip("scipy")
+    pytest.importorskip("statsmodels")
+    from statcensus.targets.runner import decode_args, load_adapter
+
+    for adapter_file, routes in (("scipy_.py", BATTERY5_SCIPY), ("statsmodels_.py", BATTERY5_SM)):
+        ad = load_adapter(str(envs.ADAPTERS / adapter_file))
+        ctx = ad.setup("binary64", "cpu")
+        for pid, want in routes.items():
+            v = make_vector(parse_id(pid), "binary64", enclose_point(parse_id(pid)))
+            got = {}
+            for api, call in ad.apis(v.function, decode_args(v.args), ctx):
+                value, dtype = call()
+                rec = {"id": pid, "api": api, "value": float(value).hex(), "dtype": dtype}
+                got[api] = score_row(rec, v, "binary64").status
+            assert set(got) == want, (adapter_file, pid, got)
+            assert set(got.values()) == {"correct"}, (adapter_file, pid, got)
+
+
+def test_scipy_and_statsmodels_skip_battery_6_derivatives():
+    """Neither SciPy nor statsmodels is an autodiff target: derivative rows must yield nothing."""
+    import pytest
+
+    pytest.importorskip("scipy")
+    from statcensus.targets.runner import decode_args, load_adapter
+
+    pids = [
+        "norm.dlogpdf(loc=0.0;scale=1.0;x=1.0;wrt=x)",
+        "norm.dlogcdf(x=-10.0;wrt=x)",
+        "gamma.dcdf(shape=2.5;scale=1.0;x=3.0;wrt=shape)",
+        "beta.dcdf(a=2.0;b=5.0;x=0.3;wrt=a)",
+    ]
+    for adapter_file in ("scipy_.py", "statsmodels_.py"):
+        if adapter_file == "statsmodels_.py":
+            pytest.importorskip("statsmodels")
+        ad = load_adapter(str(envs.ADAPTERS / adapter_file))
+        ctx = ad.setup("binary64", "cpu")
+        for pid in pids:
+            v = make_vector(parse_id(pid), "binary64", enclose_point(parse_id(pid)))
+            assert list(ad.apis(v.function, decode_args(v.args), ctx)) == [], (adapter_file, pid)

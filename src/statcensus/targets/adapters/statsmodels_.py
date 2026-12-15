@@ -10,9 +10,9 @@ PACKAGES = ["statsmodels", "scipy", "numpy"]
 def setup(fmt, device):
     if fmt != "binary64" or device != "cpu":
         raise SystemExit("statsmodels adapter: binary64 on cpu only")
-    from statsmodels.stats import proportion
+    from statsmodels.stats import power, proportion
 
-    return {"proportion": proportion}
+    return {"proportion": proportion, "power": power}
 
 
 def _dtype(v):
@@ -35,7 +35,125 @@ def _quiet(fn):
 
 def apis(function, a, ctx):
     prop = ctx["proportion"]
+    pw = ctx["power"]
     fam, fn = function.split(".")
+    if fn == "power":
+        if fam == "ttest1":
+            yield (
+                "stats.power.TTestPower.power",
+                _quiet(
+                    lambda: pw.TTestPower().power(
+                        a["es"], a["n"], a["alpha"], alternative=a["alternative"]
+                    )
+                ),
+            )
+            yield (
+                "stats.power.tt_solve_power",
+                _quiet(
+                    lambda: pw.tt_solve_power(
+                        effect_size=a["es"],
+                        nobs=a["n"],
+                        alpha=a["alpha"],
+                        power=None,
+                        alternative=a["alternative"],
+                    )
+                ),
+            )
+        elif fam == "ttest2":
+            yield (
+                "stats.power.TTestIndPower.power",
+                _quiet(
+                    lambda: pw.TTestIndPower().power(
+                        a["es"], a["n"], a["alpha"], ratio=a["ratio"], alternative=a["alternative"]
+                    )
+                ),
+            )
+            yield (
+                "stats.power.tt_ind_solve_power",
+                _quiet(
+                    lambda: pw.tt_ind_solve_power(
+                        effect_size=a["es"],
+                        nobs1=a["n"],
+                        alpha=a["alpha"],
+                        power=None,
+                        ratio=a["ratio"],
+                        alternative=a["alternative"],
+                    )
+                ),
+            )
+        elif fam == "ztest1":
+            yield (
+                "stats.power.normal_power",
+                _quiet(
+                    lambda: pw.normal_power(
+                        a["es"], a["n"], a["alpha"], alternative=a["alternative"]
+                    )
+                ),
+            )
+            yield (
+                "stats.power.NormalIndPower.power(ratio=0)",
+                _quiet(
+                    lambda: pw.NormalIndPower().power(
+                        a["es"], a["n"], a["alpha"], ratio=0, alternative=a["alternative"]
+                    )
+                ),
+            )
+        elif fam == "ztest2":
+            yield (
+                "stats.power.NormalIndPower.power",
+                _quiet(
+                    lambda: pw.NormalIndPower().power(
+                        a["es"], a["n"], a["alpha"], ratio=a["ratio"], alternative=a["alternative"]
+                    )
+                ),
+            )
+            yield (
+                "stats.power.zt_ind_solve_power",
+                _quiet(
+                    lambda: pw.zt_ind_solve_power(
+                        effect_size=a["es"],
+                        nobs1=a["n"],
+                        alpha=a["alpha"],
+                        power=None,
+                        ratio=a["ratio"],
+                        alternative=a["alternative"],
+                    )
+                ),
+            )
+        elif fam == "anova":
+            yield (
+                "stats.power.FTestAnovaPower.power",
+                _quiet(
+                    lambda: pw.FTestAnovaPower().power(a["es"], a["n"], a["alpha"], k_groups=a["k"])
+                ),
+            )
+        elif fam == "ftest":
+            # FTestPower reverses df_num (denominator df) and df_denom (numerator df);
+            # ftest_power(effect_size, df2, df1, alpha, ncc) uses df2=dfd, df1=dfn.
+            yield (
+                "stats.power.FTestPower.power",
+                _quiet(
+                    lambda: pw.FTestPower().power(
+                        a["es"], a["dfd"], a["dfn"], a["alpha"], ncc=a["ncc"]
+                    )
+                ),
+            )
+            yield (
+                "stats.power.ftest_power",
+                _quiet(
+                    lambda: pw.ftest_power(a["es"], a["dfd"], a["dfn"], a["alpha"], ncc=a["ncc"])
+                ),
+            )
+        elif fam == "gof":
+            yield (
+                "stats.power.GofChisquarePower.power",
+                _quiet(
+                    lambda: pw.GofChisquarePower().power(
+                        a["es"], a["n"], a["alpha"], n_bins=a["bins"], ddof=a["ddof"]
+                    )
+                ),
+            )
+        return
     if fam == "cp":
         i = 0 if fn == "lower" else 1
         # table v2 gives the level; 1 - level is exact in binary64 for a level in [1/2, 1)

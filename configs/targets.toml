@@ -8,7 +8,7 @@
 
 exclude_newer = "2026-11-06T00:00:00Z"
 
-census_sets = ["grid", "random", "everyday", "beta", "objects", "dists"]
+census_sets = ["grid", "random", "everyday", "beta", "objects", "dists", "noncentral", "power", "grad"]
 drift_sets = ["grid", "everyday"]
 
 # Runners. A target runs as a command in its own environment; statcensus appends

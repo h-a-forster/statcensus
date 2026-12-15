@@ -46,16 +46,16 @@ The unit is an evaluation: one point through one API group, where APIs that retu
 | Env | Format | Device | Functions | Evaluations | Wrong | Errors | Dtype | Out of range |
 |---|---|---|---|---|---|---|---|---|
 | distributionsjl-0.25.134 | f64 | cpu | 61 | 30487 | 1700 | 107 | 0 | 0 |
-| jax-0.12.0.1 | f64 | cpu | 33 | 11902 | 835 | 0 | 0 | 0 |
-| torch-2.15.0-cpu | f64 | cpu | 23 | 9473 | 1272 | 0 | 0 | 0 |
-| torch-2.15.0-cu132 | f64 | cuda | 23 | 9473 | 1148 | 0 | 0 | 0 |
-| scipy-1.18.1 | f64 | cpu | 63 | 36212 | 1918 | 0 | 0 | 0 |
-| statsmodels-0.15.0 | f64 | cpu | 4 | 3298 | 0 | 0 | 0 | 0 |
-| tfp-0.25.0 | f64 | cpu | 45 | 20466 | 1528 | 0 | 0 | 0 |
-| jax-0.12.0.1 | f32 | cpu | 31 | 9219 | 661 | 0 | 0 | 0 |
-| torch-2.15.0-cpu | f32 | cpu | 21 | 7588 | 416 | 0 | 0 | 0 |
-| torch-2.15.0-cu132 | f32 | cuda | 21 | 7039 | 390 | 0 | 0 | 0 |
-| tfp-0.25.0 | f32 | cpu | 40 | 14863 | 1021 | 0 | 0 | 0 |
+| jax-0.12.0.1 | f64 | cpu | 45 | 13794 | 970 | 142 | 0 | 0 |
+| torch-2.15.0-cpu | f64 | cpu | 33 | 11085 | 1393 | 540 | 0 | 0 |
+| torch-2.15.0-cu132 | f64 | cuda | 33 | 11049 | 1269 | 540 | 0 | 0 |
+| scipy-1.18.1 | f64 | cpu | 75 | 40858 | 2042 | 1 | 0 | 0 |
+| statsmodels-0.15.0 | f64 | cpu | 11 | 6156 | 489 | 0 | 0 | 0 |
+| tfp-0.25.0 | f64 | cpu | 59 | 24236 | 2139 | 142 | 0 | 0 |
+| jax-0.12.0.1 | f32 | cpu | 43 | 11111 | 797 | 142 | 0 | 0 |
+| torch-2.15.0-cpu | f32 | cpu | 31 | 8888 | 498 | 540 | 312 | 0 |
+| torch-2.15.0-cu132 | f32 | cuda | 31 | 8303 | 472 | 540 | 312 | 0 |
+| tfp-0.25.0 | f32 | cpu | 51 | 17630 | 1298 | 142 | 0 | 0 |
 | jax-0.12.0.1 | f16 | cpu | 25 | 5917 | 670 | 1832 | 0 | 0 |
 | torch-2.15.0-cpu | f16 | cpu | 19 | 5430 | 383 | 445 | 0 | 0 |
 | torch-2.15.0-cu132 | f16 | cuda | 15 | 3271 | 374 | 2604 | 0 | 0 |
@@ -645,11 +645,187 @@ The `dists` set: log tails (`logcdf`, `logsf`) and log densities at battery 1's 
 
 ## Battery 5: noncentral distributions and power calculators
 
-Sets `noncentral`, `power`: no runs yet.
+| Env | Format | Device | Function | API | Wrong | Errors | Worst LRE |
+|---|---|---|---|---|---|---|---|
+| scipy-1.18.1 | f64 | cpu | ncf.cdf | `special.ncfdtr = stats.ncf.cdf` | 0/457 | 0 | 12.5 |
+| scipy-1.18.1 | f64 | cpu | ncf.isf | `stats.ncf.isf` | 23/173 | 1 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | ncf.ppf | `special.ncfdtri = stats.ncf.ppf` | 0/174 | 0 | 12.9 |
+| scipy-1.18.1 | f64 | cpu | ncf.sf | `stats.ncf.sf` | 47/461 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | nct.cdf | `special.nctdtr = stats.nct.cdf` | 15/571 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | nct.isf | `stats.nct.isf` | 13/248 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | nct.ppf | `special.nctdtrit = stats.nct.ppf` | 6/242 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | nct.sf | `stats.nct.sf` | 20/563 | 0 | 0.0 |
+| scipy-1.18.1 | f64 | cpu | ncx2.cdf | `special.chndtr` | 0/417 | 0 | 14.3 |
+| scipy-1.18.1 | f64 | cpu | ncx2.cdf | `stats.ncx2.cdf` | 0/417 | 0 | 13.7 |
+| scipy-1.18.1 | f64 | cpu | ncx2.isf | `stats.ncx2.isf` | 0/169 | 0 | 12.9 |
+| scipy-1.18.1 | f64 | cpu | ncx2.ppf | `special.chndtrix` | 0/168 | 0 | 13.5 |
+| scipy-1.18.1 | f64 | cpu | ncx2.ppf | `stats.ncx2.ppf` | 0/168 | 0 | 13.5 |
+| scipy-1.18.1 | f64 | cpu | ncx2.sf | `stats.ncx2.sf` | 0/418 | 0 | 12.6 |
+| statsmodels-0.15.0 | f64 | cpu | anova.power | `stats.power.FTestAnovaPower.power` | 91/330 | 0 | 8.6 |
+| statsmodels-0.15.0 | f64 | cpu | ftest.power | `stats.power.FTestPower.power = stats.power.ftest_power` | 68/210 | 0 | 8.6 |
+| statsmodels-0.15.0 | f64 | cpu | gof.power | `stats.power.GofChisquarePower.power` | 0/480 | 0 | 14.8 |
+| statsmodels-0.15.0 | f64 | cpu | ttest1.power | `stats.power.TTestPower.power = stats.power.tt_solve_power` | 146/472 | 0 | 0.0 |
+| statsmodels-0.15.0 | f64 | cpu | ttest2.power | `stats.power.TTestIndPower.power = stats.power.tt_ind_solve_power` | 184/526 | 0 | 0.0 |
+| statsmodels-0.15.0 | f64 | cpu | ztest1.power | `stats.power.NormalIndPower.power(ratio=0) = stats.power.normal_power` | 0/300 | 0 | 13.2 |
+| statsmodels-0.15.0 | f64 | cpu | ztest2.power | `stats.power.NormalIndPower.power = stats.power.zt_ind_solve_power` | 0/540 | 0 | 12.7 |
+| tfp-0.25.0 | f64 | cpu | ncx2.cdf | `NoncentralChi2.cdf` | 85/417 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | ncx2.ppf | `NoncentralChi2.quantile` | 72/168 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | ncx2.sf | `NoncentralChi2.survival_function` | 142/418 | 0 | 0.0 |
 
 ## Battery 6: autodiff gradients
 
-Set `grad`: no runs yet.
+| Env | Format | Device | Function | API | Wrong | Errors | Worst LRE |
+|---|---|---|---|---|---|---|---|
+| jax-0.12.0.1 | f32 | cpu | beta.dcdf | `grad:scipy.special.betainc = grad:scipy.stats.beta.cdf = jvp:scipy.special.betainc = jvp:scipy.stats.beta.cdf` | 0/71 | 142 | 4.2 |
+| jax-0.12.0.1 | f32 | cpu | chi2.dcdf | `grad:scipy.special.gammainc = grad:scipy.stats.chi2.cdf = jvp:scipy.special.gammainc = jvp:scipy.stats.chi2.cdf` | 1/102 | 0 | 2.7 |
+| jax-0.12.0.1 | f32 | cpu | chi2.dsf | `grad:scipy.special.gammaincc = grad:scipy.stats.chi2.sf = jvp:scipy.special.gammaincc = jvp:scipy.stats.chi2.sf` | 1/102 | 0 | 2.7 |
+| jax-0.12.0.1 | f32 | cpu | gamma.dcdf | `grad:scipy.special.gammainc = grad:scipy.stats.gamma.cdf = jvp:scipy.special.gammainc = jvp:scipy.stats.gamma.cdf` | 3/156 | 0 | 2.7 |
+| jax-0.12.0.1 | f32 | cpu | gamma.dlogpdf | `grad:scipy.stats.gamma.logpdf` | 15/234 | 0 | 2.1 |
+| jax-0.12.0.1 | f32 | cpu | gamma.dlogpdf | `jvp:scipy.stats.gamma.logpdf` | 3/234 | 0 | 2.1 |
+| jax-0.12.0.1 | f32 | cpu | gamma.dsample | `grad:lax.random_gamma_grad` | 4/57 | 0 | 0.0 |
+| jax-0.12.0.1 | f32 | cpu | norm.dcdf | `grad:scipy.special.ndtr = grad:scipy.stats.norm.cdf` | 0/36 | 0 | 6.4 |
+| jax-0.12.0.1 | f32 | cpu | norm.dcdf | `jvp:scipy.special.ndtr = jvp:scipy.stats.norm.cdf` | 0/36 | 0 | 6.4 |
+| jax-0.12.0.1 | f32 | cpu | norm.dlogcdf | `grad:scipy.special.log_ndtr = grad:scipy.stats.norm.logcdf = jvp:scipy.special.log_ndtr = jvp:scipy.stats.norm.logcdf` | 17/44 | 0 | 0.0 |
+| jax-0.12.0.1 | f32 | cpu | norm.dlogpdf | `grad:scipy.stats.norm.logpdf` | 0/108 | 0 | 6.8 |
+| jax-0.12.0.1 | f32 | cpu | norm.dlogpdf | `jvp:scipy.stats.norm.logpdf` | 0/108 | 0 | 6.8 |
+| jax-0.12.0.1 | f32 | cpu | norm.dppf | `grad:scipy.special.ndtri = grad:scipy.stats.norm.ppf = jvp:scipy.special.ndtri = jvp:scipy.stats.norm.ppf` | 0/28 | 0 | 6.9 |
+| jax-0.12.0.1 | f32 | cpu | norm.dsf | `grad:scipy.stats.norm.sf` | 0/36 | 0 | 6.4 |
+| jax-0.12.0.1 | f32 | cpu | norm.dsf | `jvp:scipy.stats.norm.sf` | 0/36 | 0 | 6.4 |
+| jax-0.12.0.1 | f32 | cpu | t.dlogpdf | `grad:scipy.stats.t.logpdf` | 48/252 | 0 | 0.0 |
+| jax-0.12.0.1 | f32 | cpu | t.dlogpdf | `jvp:scipy.stats.t.logpdf` | 44/252 | 0 | 0.0 |
+| jax-0.12.0.1 | f64 | cpu | beta.dcdf | `grad:scipy.special.betainc = grad:scipy.stats.beta.cdf = jvp:scipy.special.betainc = jvp:scipy.stats.beta.cdf` | 0/71 | 142 | 12.6 |
+| jax-0.12.0.1 | f64 | cpu | chi2.dcdf | `grad:scipy.special.gammainc = grad:scipy.stats.chi2.cdf = jvp:scipy.special.gammainc = jvp:scipy.stats.chi2.cdf` | 4/102 | 0 | 11.0 |
+| jax-0.12.0.1 | f64 | cpu | chi2.dsf | `grad:scipy.special.gammaincc = grad:scipy.stats.chi2.sf = jvp:scipy.special.gammaincc = jvp:scipy.stats.chi2.sf` | 4/102 | 0 | 11.0 |
+| jax-0.12.0.1 | f64 | cpu | gamma.dcdf | `grad:scipy.special.gammainc = grad:scipy.stats.gamma.cdf = jvp:scipy.special.gammainc = jvp:scipy.stats.gamma.cdf` | 6/156 | 0 | 11.0 |
+| jax-0.12.0.1 | f64 | cpu | gamma.dlogpdf | `grad:scipy.stats.gamma.logpdf` | 12/234 | 0 | 12.0 |
+| jax-0.12.0.1 | f64 | cpu | gamma.dlogpdf | `jvp:scipy.stats.gamma.logpdf` | 0/234 | 0 | 12.0 |
+| jax-0.12.0.1 | f64 | cpu | gamma.dsample | `grad:lax.random_gamma_grad` | 1/57 | 0 | 1.3 |
+| jax-0.12.0.1 | f64 | cpu | norm.dcdf | `grad:scipy.special.ndtr = grad:scipy.stats.norm.cdf` | 0/36 | 0 | 12.9 |
+| jax-0.12.0.1 | f64 | cpu | norm.dcdf | `jvp:scipy.special.ndtr = jvp:scipy.stats.norm.cdf` | 0/36 | 0 | 12.9 |
+| jax-0.12.0.1 | f64 | cpu | norm.dlogcdf | `grad:scipy.special.log_ndtr = grad:scipy.stats.norm.logcdf = jvp:scipy.special.log_ndtr = jvp:scipy.stats.norm.logcdf` | 20/44 | 0 | 0.0 |
+| jax-0.12.0.1 | f64 | cpu | norm.dlogpdf | `grad:scipy.stats.norm.logpdf` | 0/108 | 0 | 15.0 |
+| jax-0.12.0.1 | f64 | cpu | norm.dlogpdf | `jvp:scipy.stats.norm.logpdf` | 0/108 | 0 | 15.0 |
+| jax-0.12.0.1 | f64 | cpu | norm.dppf | `grad:scipy.special.ndtri = grad:scipy.stats.norm.ppf = jvp:scipy.special.ndtri = jvp:scipy.stats.norm.ppf` | 0/28 | 0 | 15.0 |
+| jax-0.12.0.1 | f64 | cpu | norm.dsf | `grad:scipy.stats.norm.sf` | 0/36 | 0 | 12.9 |
+| jax-0.12.0.1 | f64 | cpu | norm.dsf | `jvp:scipy.stats.norm.sf` | 0/36 | 0 | 12.9 |
+| jax-0.12.0.1 | f64 | cpu | t.dlogpdf | `grad:scipy.stats.t.logpdf` | 45/252 | 0 | 0.0 |
+| jax-0.12.0.1 | f64 | cpu | t.dlogpdf | `jvp:scipy.stats.t.logpdf` | 43/252 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | beta.dcdf | `grad:Beta.cdf` | 13/213 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | beta.dcdf | `grad:tf.math.betainc` | 0/71 | 142 | 4.5 |
+| tfp-0.25.0 | f32 | cpu | beta.dcdf | `jvp:Beta.cdf = jvp:tf.math.betainc` | 118/213 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | chi2.dcdf | `grad:Chi2.cdf = grad:tf.math.igamma` | 2/102 | 0 | 1.7 |
+| tfp-0.25.0 | f32 | cpu | chi2.dcdf | `jvp:Chi2.cdf = jvp:tf.math.igamma` | 2/102 | 0 | 1.7 |
+| tfp-0.25.0 | f32 | cpu | chi2.dsf | `grad:Chi2.survival_function = grad:tf.math.igammac` | 2/102 | 0 | 1.7 |
+| tfp-0.25.0 | f32 | cpu | chi2.dsf | `jvp:Chi2.survival_function` | 2/102 | 0 | 1.7 |
+| tfp-0.25.0 | f32 | cpu | chi2.dsf | `jvp:tf.math.igammac` | 2/102 | 0 | 1.7 |
+| tfp-0.25.0 | f32 | cpu | gamma.dcdf | `grad:Gamma.cdf = grad:tf.math.igamma` | 6/156 | 0 | 1.7 |
+| tfp-0.25.0 | f32 | cpu | gamma.dcdf | `jvp:Gamma.cdf = jvp:tf.math.igamma` | 6/156 | 0 | 1.7 |
+| tfp-0.25.0 | f32 | cpu | gamma.dlogpdf | `grad:Gamma.log_prob` | 11/234 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | gamma.dlogpdf | `jvp:Gamma.log_prob` | 11/234 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | norm.dcdf | `grad:Normal.cdf` | 0/36 | 0 | 6.3 |
+| tfp-0.25.0 | f32 | cpu | norm.dcdf | `jvp:Normal.cdf` | 0/36 | 0 | 6.3 |
+| tfp-0.25.0 | f32 | cpu | norm.dlogcdf | `grad:Normal.log_cdf` | 1/44 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | norm.dlogcdf | `jvp:Normal.log_cdf` | 3/44 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | norm.dlogpdf | `grad:Normal.log_prob` | 0/108 | 0 | 4.0 |
+| tfp-0.25.0 | f32 | cpu | norm.dlogpdf | `jvp:Normal.log_prob` | 0/108 | 0 | 4.0 |
+| tfp-0.25.0 | f32 | cpu | norm.dppf | `grad:Normal.quantile = jvp:Normal.quantile` | 0/28 | 0 | 5.0 |
+| tfp-0.25.0 | f32 | cpu | norm.dsf | `grad:Normal.survival_function` | 0/36 | 0 | 6.3 |
+| tfp-0.25.0 | f32 | cpu | norm.dsf | `jvp:Normal.survival_function` | 0/36 | 0 | 6.3 |
+| tfp-0.25.0 | f32 | cpu | t.dlogpdf | `grad:StudentT.log_prob` | 47/252 | 0 | 0.0 |
+| tfp-0.25.0 | f32 | cpu | t.dlogpdf | `jvp:StudentT.log_prob` | 51/252 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | beta.dcdf | `grad:Beta.cdf` | 26/213 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | beta.dcdf | `grad:tf.math.betainc` | 0/71 | 142 | 12.6 |
+| tfp-0.25.0 | f64 | cpu | beta.dcdf | `jvp:Beta.cdf = jvp:tf.math.betainc` | 140/213 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | chi2.dcdf | `grad:Chi2.cdf = grad:tf.math.igamma` | 3/102 | 0 | 4.0 |
+| tfp-0.25.0 | f64 | cpu | chi2.dcdf | `jvp:Chi2.cdf = jvp:tf.math.igamma` | 3/102 | 0 | 4.0 |
+| tfp-0.25.0 | f64 | cpu | chi2.dsf | `grad:Chi2.survival_function = grad:tf.math.igammac` | 3/102 | 0 | 4.0 |
+| tfp-0.25.0 | f64 | cpu | chi2.dsf | `jvp:Chi2.survival_function` | 3/102 | 0 | 4.0 |
+| tfp-0.25.0 | f64 | cpu | chi2.dsf | `jvp:tf.math.igammac` | 3/102 | 0 | 4.0 |
+| tfp-0.25.0 | f64 | cpu | gamma.dcdf | `grad:Gamma.cdf = grad:tf.math.igamma` | 9/156 | 0 | 4.0 |
+| tfp-0.25.0 | f64 | cpu | gamma.dcdf | `jvp:Gamma.cdf = jvp:tf.math.igamma` | 9/156 | 0 | 4.0 |
+| tfp-0.25.0 | f64 | cpu | gamma.dlogpdf | `grad:Gamma.log_prob` | 10/234 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | gamma.dlogpdf | `jvp:Gamma.log_prob` | 10/234 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | norm.dcdf | `grad:Normal.cdf` | 0/36 | 0 | 12.8 |
+| tfp-0.25.0 | f64 | cpu | norm.dcdf | `jvp:Normal.cdf` | 0/36 | 0 | 12.8 |
+| tfp-0.25.0 | f64 | cpu | norm.dlogcdf | `grad:Normal.log_cdf` | 2/44 | 0 | 10.1 |
+| tfp-0.25.0 | f64 | cpu | norm.dlogcdf | `jvp:Normal.log_cdf` | 2/44 | 0 | 10.1 |
+| tfp-0.25.0 | f64 | cpu | norm.dlogpdf | `grad:Normal.log_prob` | 0/108 | 0 | 12.9 |
+| tfp-0.25.0 | f64 | cpu | norm.dlogpdf | `jvp:Normal.log_prob` | 0/108 | 0 | 12.9 |
+| tfp-0.25.0 | f64 | cpu | norm.dppf | `grad:Normal.quantile = jvp:Normal.quantile` | 0/28 | 0 | 13.6 |
+| tfp-0.25.0 | f64 | cpu | norm.dsf | `grad:Normal.survival_function` | 0/36 | 0 | 12.8 |
+| tfp-0.25.0 | f64 | cpu | norm.dsf | `jvp:Normal.survival_function` | 0/36 | 0 | 12.8 |
+| tfp-0.25.0 | f64 | cpu | t.dlogpdf | `grad:StudentT.log_prob` | 46/252 | 0 | 0.0 |
+| tfp-0.25.0 | f64 | cpu | t.dlogpdf | `jvp:StudentT.log_prob` | 43/252 | 0 | 0.0 |
+| torch-2.15.0-cpu | f32 | cpu | chi2.dcdf | `grad:distributions.Chi2.cdf = grad:special.gammainc` | 1/51 | 51 | 2.7 |
+| torch-2.15.0-cpu | f32 | cpu | chi2.dcdf | `jvp:distributions.Chi2.cdf = jvp:special.gammainc` | - | 102 | - |
+| torch-2.15.0-cpu | f32 | cpu | chi2.dsf | `grad:special.gammaincc` | 1/51 | 51 | 2.7 |
+| torch-2.15.0-cpu | f32 | cpu | chi2.dsf | `jvp:special.gammaincc` | - | 102 | - |
+| torch-2.15.0-cpu | f32 | cpu | gamma.dcdf | `grad:distributions.Gamma.cdf = grad:special.gammainc` | 3/78 | 78 | 2.7 |
+| torch-2.15.0-cpu | f32 | cpu | gamma.dcdf | `jvp:distributions.Gamma.cdf = jvp:special.gammainc` | - | 156 | - |
+| torch-2.15.0-cpu | f32 | cpu | gamma.dlogpdf | `grad:distributions.Gamma.log_prob` | 3/234 | 0 | 2.1 |
+| torch-2.15.0-cpu | f32 | cpu | gamma.dlogpdf | `jvp:distributions.Gamma.log_prob` | 3/234 | 0 | 2.1 |
+| torch-2.15.0-cpu | f32 | cpu | norm.dcdf | `grad:distributions.Normal.cdf` | 0/36 | 0 | 6.5 |
+| torch-2.15.0-cpu | f32 | cpu | norm.dcdf | `grad:special.ndtr = jvp:special.ndtr` | 0/36 | 0 | 6.3 |
+| torch-2.15.0-cpu | f32 | cpu | norm.dlogcdf | `grad:special.log_ndtr = jvp:special.log_ndtr` | 18/44 | 0 | 0.0 |
+| torch-2.15.0-cpu | f32 | cpu | norm.dlogpdf | `grad:distributions.Normal.log_prob` | 0/108 | 0 | 6.8 |
+| torch-2.15.0-cpu | f32 | cpu | norm.dppf | `grad:distributions.Normal.icdf = jvp:distributions.Normal.icdf` | 11/28 | 0 | 0.0 |
+| torch-2.15.0-cpu | f32 | cpu | norm.dppf | `grad:special.ndtri = jvp:special.ndtri` | 0/28 | 0 | 5.0 |
+| torch-2.15.0-cpu | f32 | cpu | norm.dsf | `grad:special.ndtr(-x) = jvp:special.ndtr(-x)` | 0/36 | 0 | 6.3 |
+| torch-2.15.0-cpu | f32 | cpu | t.dlogpdf | `grad:distributions.StudentT.log_prob` | 42/252 | 0 | 0.0 |
+| torch-2.15.0-cpu | f32 | cpu | t.dlogpdf | `jvp:distributions.StudentT.log_prob` | 0/84 | 0 | 6.9 |
+| torch-2.15.0-cpu | f64 | cpu | chi2.dcdf | `grad:distributions.Chi2.cdf = grad:special.gammainc` | 1/51 | 51 | 11.4 |
+| torch-2.15.0-cpu | f64 | cpu | chi2.dcdf | `jvp:distributions.Chi2.cdf = jvp:special.gammainc` | - | 102 | - |
+| torch-2.15.0-cpu | f64 | cpu | chi2.dsf | `grad:special.gammaincc` | 1/51 | 51 | 11.4 |
+| torch-2.15.0-cpu | f64 | cpu | chi2.dsf | `jvp:special.gammaincc` | - | 102 | - |
+| torch-2.15.0-cpu | f64 | cpu | gamma.dcdf | `grad:distributions.Gamma.cdf = grad:special.gammainc` | 3/78 | 78 | 11.4 |
+| torch-2.15.0-cpu | f64 | cpu | gamma.dcdf | `jvp:distributions.Gamma.cdf = jvp:special.gammainc` | - | 156 | - |
+| torch-2.15.0-cpu | f64 | cpu | gamma.dlogpdf | `grad:distributions.Gamma.log_prob` | 2/234 | 0 | 10.5 |
+| torch-2.15.0-cpu | f64 | cpu | gamma.dlogpdf | `jvp:distributions.Gamma.log_prob` | 2/234 | 0 | 10.4 |
+| torch-2.15.0-cpu | f64 | cpu | norm.dcdf | `grad:distributions.Normal.cdf` | 0/36 | 0 | 13.5 |
+| torch-2.15.0-cpu | f64 | cpu | norm.dcdf | `grad:special.ndtr = jvp:special.ndtr` | 0/36 | 0 | 12.8 |
+| torch-2.15.0-cpu | f64 | cpu | norm.dcdf | `jvp:distributions.Normal.cdf` | 0/36 | 0 | 13.5 |
+| torch-2.15.0-cpu | f64 | cpu | norm.dlogcdf | `grad:special.log_ndtr = jvp:special.log_ndtr` | 18/44 | 0 | 0.0 |
+| torch-2.15.0-cpu | f64 | cpu | norm.dlogpdf | `grad:distributions.Normal.log_prob` | 0/108 | 0 | 15.0 |
+| torch-2.15.0-cpu | f64 | cpu | norm.dlogpdf | `jvp:distributions.Normal.log_prob` | 0/108 | 0 | 15.0 |
+| torch-2.15.0-cpu | f64 | cpu | norm.dppf | `grad:distributions.Normal.icdf = jvp:distributions.Normal.icdf` | 10/28 | 0 | 0.0 |
+| torch-2.15.0-cpu | f64 | cpu | norm.dppf | `grad:special.ndtri = jvp:special.ndtri` | 0/28 | 0 | 13.6 |
+| torch-2.15.0-cpu | f64 | cpu | norm.dsf | `grad:special.ndtr(-x) = jvp:special.ndtr(-x)` | 0/36 | 0 | 12.8 |
+| torch-2.15.0-cpu | f64 | cpu | t.dlogpdf | `grad:distributions.StudentT.log_prob` | 45/252 | 0 | 0.0 |
+| torch-2.15.0-cpu | f64 | cpu | t.dlogpdf | `jvp:distributions.StudentT.log_prob` | 39/252 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f32 | cuda | chi2.dcdf | `grad:distributions.Chi2.cdf = grad:special.gammainc` | 1/51 | 51 | 2.7 |
+| torch-2.15.0-cu132 | f32 | cuda | chi2.dcdf | `jvp:distributions.Chi2.cdf = jvp:special.gammainc` | - | 102 | - |
+| torch-2.15.0-cu132 | f32 | cuda | chi2.dsf | `grad:special.gammaincc` | 1/51 | 51 | 2.7 |
+| torch-2.15.0-cu132 | f32 | cuda | chi2.dsf | `jvp:special.gammaincc` | - | 102 | - |
+| torch-2.15.0-cu132 | f32 | cuda | gamma.dcdf | `grad:distributions.Gamma.cdf = grad:special.gammainc` | 3/78 | 78 | 2.7 |
+| torch-2.15.0-cu132 | f32 | cuda | gamma.dcdf | `jvp:distributions.Gamma.cdf = jvp:special.gammainc` | - | 156 | - |
+| torch-2.15.0-cu132 | f32 | cuda | gamma.dlogpdf | `grad:distributions.Gamma.log_prob` | 3/234 | 0 | 2.1 |
+| torch-2.15.0-cu132 | f32 | cuda | gamma.dlogpdf | `jvp:distributions.Gamma.log_prob` | 3/234 | 0 | 2.1 |
+| torch-2.15.0-cu132 | f32 | cuda | norm.dcdf | `grad:distributions.Normal.cdf = grad:special.ndtr = jvp:special.ndtr` | 0/36 | 0 | 6.2 |
+| torch-2.15.0-cu132 | f32 | cuda | norm.dlogcdf | `grad:special.log_ndtr = jvp:special.log_ndtr` | 18/44 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f32 | cuda | norm.dlogpdf | `grad:distributions.Normal.log_prob` | 0/108 | 0 | 6.8 |
+| torch-2.15.0-cu132 | f32 | cuda | norm.dppf | `grad:distributions.Normal.icdf = jvp:distributions.Normal.icdf` | 11/28 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f32 | cuda | norm.dppf | `grad:special.ndtri = jvp:special.ndtri` | 0/28 | 0 | 5.0 |
+| torch-2.15.0-cu132 | f32 | cuda | norm.dsf | `grad:special.ndtr(-x) = jvp:special.ndtr(-x)` | 0/36 | 0 | 6.2 |
+| torch-2.15.0-cu132 | f32 | cuda | t.dlogpdf | `grad:distributions.StudentT.log_prob` | 42/252 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f32 | cuda | t.dlogpdf | `jvp:distributions.StudentT.log_prob` | 0/84 | 0 | 6.9 |
+| torch-2.15.0-cu132 | f64 | cuda | chi2.dcdf | `grad:distributions.Chi2.cdf = grad:special.gammainc` | 1/51 | 51 | 11.4 |
+| torch-2.15.0-cu132 | f64 | cuda | chi2.dcdf | `jvp:distributions.Chi2.cdf = jvp:special.gammainc` | - | 102 | - |
+| torch-2.15.0-cu132 | f64 | cuda | chi2.dsf | `grad:special.gammaincc` | 1/51 | 51 | 11.4 |
+| torch-2.15.0-cu132 | f64 | cuda | chi2.dsf | `jvp:special.gammaincc` | - | 102 | - |
+| torch-2.15.0-cu132 | f64 | cuda | gamma.dcdf | `grad:distributions.Gamma.cdf = grad:special.gammainc` | 3/78 | 78 | 11.4 |
+| torch-2.15.0-cu132 | f64 | cuda | gamma.dcdf | `jvp:distributions.Gamma.cdf = jvp:special.gammainc` | - | 156 | - |
+| torch-2.15.0-cu132 | f64 | cuda | gamma.dlogpdf | `grad:distributions.Gamma.log_prob` | 2/234 | 0 | 10.5 |
+| torch-2.15.0-cu132 | f64 | cuda | gamma.dlogpdf | `jvp:distributions.Gamma.log_prob` | 2/234 | 0 | 10.4 |
+| torch-2.15.0-cu132 | f64 | cuda | norm.dcdf | `grad:distributions.Normal.cdf = jvp:distributions.Normal.cdf` | 0/36 | 0 | 13.5 |
+| torch-2.15.0-cu132 | f64 | cuda | norm.dcdf | `grad:special.ndtr = jvp:special.ndtr` | 0/36 | 0 | 12.8 |
+| torch-2.15.0-cu132 | f64 | cuda | norm.dlogcdf | `grad:special.log_ndtr = jvp:special.log_ndtr` | 18/44 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f64 | cuda | norm.dlogpdf | `grad:distributions.Normal.log_prob` | 0/108 | 0 | 15.0 |
+| torch-2.15.0-cu132 | f64 | cuda | norm.dlogpdf | `jvp:distributions.Normal.log_prob` | 0/108 | 0 | 15.0 |
+| torch-2.15.0-cu132 | f64 | cuda | norm.dppf | `grad:distributions.Normal.icdf = jvp:distributions.Normal.icdf` | 10/28 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f64 | cuda | norm.dppf | `grad:special.ndtri = jvp:special.ndtri` | 0/28 | 0 | 13.6 |
+| torch-2.15.0-cu132 | f64 | cuda | norm.dsf | `grad:special.ndtr(-x) = jvp:special.ndtr(-x)` | 0/36 | 0 | 12.8 |
+| torch-2.15.0-cu132 | f64 | cuda | t.dlogpdf | `grad:distributions.StudentT.log_prob` | 45/252 | 0 | 0.0 |
+| torch-2.15.0-cu132 | f64 | cuda | t.dlogpdf | `jvp:distributions.StudentT.log_prob` | 39/252 | 0 | 0.0 |
 
 ## Battery 3: version drift, scored against battery 1
 
@@ -684,11 +860,13 @@ GPU runs: PyTorch 2.15.0+cu132 on NVIDIA GeForce RTX 4070 SUPER, CUDA 13.2 (Wind
 | torch | 2.15.0 | f16 | random | 1754 | 986 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 |
 | torch | 2.15.0 | f32 | dists | 3875 | 2932 | 254 | 7 | 5 | 103 | 55 | 31 | 93 | 2.9 |
 | torch | 2.15.0 | f32 | everyday | 413 | 280 | 9 | 3 | 0 | 8 | 10 | 6 | 7 | 2.2 |
+| torch | 2.15.0 | f32 | grad | 2152 | 1345 | 82 | 0 | 0 | 16 | 18 | 5 | 17 | 1.9 |
 | torch | 2.15.0 | f32 | grid | 727 | 587 | 11 | 0 | 0 | 9 | 9 | 8 | 11 | 2.2 |
 | torch | 2.15.0 | f32 | random | 2573 | 2346 | 137 | 2 | 0 | 10 | 28 | 13 | 8 | 2.0 |
 | torch | 2.15.0 | f64 | beta | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 |
 | torch | 2.15.0 | f64 | dists | 4318 | 3185 | 294 | 4 | 51 | 178 | 72 | 63 | 16 | 3.0 |
 | torch | 2.15.0 | f64 | everyday | 413 | 266 | 23 | 0 | 34 | 6 | 14 | 48 | 2 | 3.0 |
+| torch | 2.15.0 | f64 | grad | 2152 | 1482 | 121 | 0 | 0 | 13 | 6 | 1 | 3 | 1.2 |
 | torch | 2.15.0 | f64 | grid | 735 | 574 | 24 | 0 | 28 | 11 | 22 | 31 | 0 | 3.0 |
 | torch | 2.15.0 | f64 | objects | 600 | 562 | 167 | 0 | 0 | 0 | 1 | 0 | 0 | 0.2 |
 | torch | 2.15.0 | f64 | random | 3407 | 3155 | 636 | 0 | 15 | 14 | 21 | 24 | 0 | 3.0 |
