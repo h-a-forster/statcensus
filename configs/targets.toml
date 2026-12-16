@@ -146,4 +146,5 @@ package = "tensorflow-probability"
 adapter = "tfp"
 python = "3.12"
 baseline = "tfp-0.25.0"
-with = ["tensorflow", "tf-keras"]
+# tensorflow 2.22+ dropped setuptools, which tfp 0.25 still imports as distutils on Python 3.12.
+with = ["tensorflow", "tf-keras", "setuptools"]

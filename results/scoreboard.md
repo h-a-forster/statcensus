@@ -36,7 +36,7 @@ The unit is an evaluation: one point through one API group, where APIs that retu
 - TFP's `survival_function` falls back to `1 - cdf` (tfp#2040): wrong at 33 of 555 everyday binary64 evaluations, against 1 of 555 for its `cdf`.
 - CPU and CUDA verdicts differ at 5 binary32 evaluations of PyTorch in battery 1, each within 0.5 digits of LRE (for example `norm.cdf(x=-3.9916698932647705)`: 3.6 digits on the CPU, 3.2 on CUDA). The binary32 tolerance (0.00054 relative, about 3.3 digits) falls between them: a threshold effect, not a CUDA-only defect.
 - Quantiles whose true value lies below 2^-1100 or beyond 2^1100 (table v1 left them out) are now scored in binary64; beyond 2^1100 only an infinity of the right sign is right, below 2^-1100 anything within DBL_MIN of zero. Wrong, by what was returned: Distributions.jl 100 of 341 (below 2^-1100: 100 finite); SciPy 166 of 341 (beyond 2^1100: 99 finite; below 2^-1100: 67 finite); TFP 0 of 154.
-- Log tails (`logcdf`, `logsf`, binary64, `dists` set): wrong at Distributions.jl 338 of 4999 (165 of them 0 or -inf); JAX 577 of 2635 (419 of them 0 or -inf); PyTorch 0 of 426 (0 of them 0 or -inf); SciPy 996 of 10113 (742 of them 0 or -inf); TFP 802 of 4135 (552 of them 0 or -inf). At every such point the true log is finite and nonzero; 0 and -inf are what the log of a probability rounded to 1 or 0 returns.
+- Log tails (`logcdf`, `logsf`, binary64, `dists` set): wrong at Distributions.jl 338 of 4999 (165 of them 0 or -inf); JAX 577 of 2635 (419 of them 0 or -inf); PyTorch 0 of 426 (0 of them 0 or -inf); SciPy 996 of 10158 (742 of them 0 or -inf); TFP 802 of 4135 (552 of them 0 or -inf). At every such point the true log is finite and nonzero; 0 and -inf are what the log of a probability rounded to 1 or 0 returns.
 - `t.logpdf` at df 1e8 and 1e10, where `lgamma((df+1)/2) - lgamma(df/2)` cancels if computed as written, worst digits in binary64: Distributions.jl 5.0 (`logpdf(TDist)`); JAX 5.0 (`scipy.stats.t.logpdf`); PyTorch 5.1 (`distributions.StudentT.log_prob`); SciPy 14.8 (`stats.make_distribution(t).logpdf = stats.t.logpdf`); TFP 14.7 (`StudentT.log_prob`).
 - On the `dists` set in binary64, PyTorch's `gamma.cdf` and `gamma.sf` are wrong at 40 of 770 evaluations on the CPU against 0 of 770 on CUDA (the same CPU-only `gammainc` defect, pytorch#204127).
 - Distributions.jl 0.25.134 (Julia 1.13.3) (all sets, binary64): most wrong values in `quantile(TDist)` 298 of 1181, `cquantile(TDist)` 283 of 1169, `cquantile(FDist)` 223 of 990.
@@ -49,7 +49,7 @@ The unit is an evaluation: one point through one API group, where APIs that retu
 | jax-0.12.0.1 | f64 | cpu | 45 | 13794 | 970 | 142 | 0 | 0 |
 | torch-2.15.0-cpu | f64 | cpu | 33 | 11085 | 1393 | 540 | 0 | 0 |
 | torch-2.15.0-cu132 | f64 | cuda | 33 | 11049 | 1269 | 540 | 0 | 0 |
-| scipy-1.18.1 | f64 | cpu | 75 | 40858 | 2042 | 1 | 0 | 0 |
+| scipy-1.18.1 | f64 | cpu | 75 | 40903 | 2042 | 1 | 0 | 0 |
 | statsmodels-0.15.0 | f64 | cpu | 11 | 6156 | 489 | 0 | 0 | 0 |
 | tfp-0.25.0 | f64 | cpu | 59 | 24236 | 2139 | 142 | 0 | 0 |
 | jax-0.12.0.1 | f32 | cpu | 43 | 11111 | 797 | 142 | 0 | 0 |
@@ -167,7 +167,7 @@ One evaluation per point in each cell, so the random interval is Clopper-Pearson
 | JAX | 0.12.0.1 | f64 | cpu | 577/2635 | 0.0 | 111/2155 | 5.0 | 26/1457 | 7.6 | 0 |
 | PyTorch | 2.15.0 | f64 | cpu | 0/426 | 13.1 | 95/2477 | 5.1 | 250/1415 | 0.0 | 0 |
 | PyTorch | 2.15.0+cu132 | f64 | cuda | 0/426 | 13.1 | 88/2477 | 5.1 | 210/1415 | 0.0 | 0 |
-| SciPy | 1.18.1 | f64 | cpu | 996/10113 | 0.0 | 43/2477 | 7.1 | 0/2366 | 12.9 | 0 |
+| SciPy | 1.18.1 | f64 | cpu | 996/10158 | 0.0 | 43/2477 | 7.1 | 0/2366 | 12.9 | 0 |
 | TFP | 0.25.0 (TF 2.21.0) | f64 | cpu | 802/4135 | 0.0 | 22/2155 | 7.7 | 104/1946 | 0.0 | 0 |
 | JAX | 0.12.0.1 | f32 | cpu | 560/2635 | 0.0 | 66/1734 | 0.0 | 26/1441 | 0.0 | 0 |
 | PyTorch | 2.15.0 | f32 | cpu | 0/426 | 5.3 | 76/2056 | 0.0 | 183/1393 | 0.0 | 0 |
@@ -330,18 +330,19 @@ The `dists` set: log tails (`logcdf`, `logsf`) and log densities at battery 1's 
 | scipy-1.18.1 | f64 | cpu | beta.logsf | `stats.beta.logsf` | 5/182 | 0 | 0.0 |
 | scipy-1.18.1 | f64 | cpu | beta.logsf | `stats.make_distribution(beta).logccdf` | 30/182 | 0 | 0.0 |
 | scipy-1.18.1 | f64 | cpu | binom.logpmf | `stats.Binomial.logpmf = stats.binom.logpmf` | 0/368 | 0 | 12.0 |
-| scipy-1.18.1 | f64 | cpu | cauchy.cdf | `stats.cauchy.cdf(loc,scale)` | 0/33 | 0 | 15.0 |
-| scipy-1.18.1 | f64 | cpu | cauchy.ppf | `stats.cauchy.ppf(loc,scale)` | 0/36 | 0 | 15.0 |
-| scipy-1.18.1 | f64 | cpu | cauchy.sf | `stats.cauchy.sf(loc,scale)` | 0/33 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | cauchy.cdf | `stats.cauchy.cdf(loc,scale) = stats.make_distribution(cauchy)*scale+loc.cdf` | 0/33 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | cauchy.ppf | `stats.cauchy.ppf(loc,scale) = stats.make_distribution(cauchy)*scale+loc.icdf` | 0/36 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | cauchy.sf | `stats.cauchy.sf(loc,scale) = stats.make_distribution(cauchy)*scale+loc.ccdf` | 0/33 | 0 | 15.0 |
 | scipy-1.18.1 | f64 | cpu | chi2.logcdf | `stats.chi2.logcdf` | 87/521 | 0 | 0.0 |
 | scipy-1.18.1 | f64 | cpu | chi2.logcdf | `stats.make_distribution(chi2).logcdf` | 75/521 | 0 | 0.0 |
 | scipy-1.18.1 | f64 | cpu | chi2.logpdf | `stats.chi2.logpdf = stats.make_distribution(chi2).logpdf` | 2/365 | 0 | 10.1 |
 | scipy-1.18.1 | f64 | cpu | chi2.logsf | `stats.chi2.logsf` | 59/509 | 0 | 0.0 |
 | scipy-1.18.1 | f64 | cpu | chi2.logsf | `stats.make_distribution(chi2).logccdf` | 89/509 | 0 | 0.0 |
-| scipy-1.18.1 | f64 | cpu | expon.cdf | `stats.expon.cdf(scale)` | 0/45 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | expon.cdf | `stats.expon.cdf(scale) = stats.make_distribution(expon)*scale.cdf` | 0/45 | 0 | 15.0 |
 | scipy-1.18.1 | f64 | cpu | expon.logcdf | `stats.expon.logcdf(scale)` | 0/45 | 0 | 4.1 |
-| scipy-1.18.1 | f64 | cpu | expon.ppf | `stats.expon.ppf(scale)` | 0/60 | 0 | 15.0 |
-| scipy-1.18.1 | f64 | cpu | expon.sf | `stats.expon.sf(scale)` | 0/45 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | expon.logcdf | `stats.make_distribution(expon)*scale.logcdf` | 0/45 | 0 | 4.1 |
+| scipy-1.18.1 | f64 | cpu | expon.ppf | `stats.expon.ppf(scale) = stats.make_distribution(expon)*scale.icdf` | 0/60 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | expon.sf | `stats.expon.sf(scale) = stats.make_distribution(expon)*scale.ccdf` | 0/45 | 0 | 15.0 |
 | scipy-1.18.1 | f64 | cpu | f.logcdf | `stats.f.logcdf` | 40/468 | 0 | 0.0 |
 | scipy-1.18.1 | f64 | cpu | f.logcdf | `stats.make_distribution(f).logcdf` | 71/468 | 0 | 0.0 |
 | scipy-1.18.1 | f64 | cpu | f.logpdf | `stats.f.logpdf = stats.make_distribution(f).logpdf` | 16/322 | 0 | 7.1 |
@@ -356,9 +357,9 @@ The `dists` set: log tails (`logcdf`, `logsf`) and log densities at battery 1's 
 | scipy-1.18.1 | f64 | cpu | gamma.logsf | `stats.make_distribution(gamma)*scale.logccdf` | 50/385 | 0 | 0.0 |
 | scipy-1.18.1 | f64 | cpu | gamma.ppf | `stats.gamma.ppf(scale) = stats.make_distribution(gamma)*scale.icdf` | 0/420 | 0 | 13.4 |
 | scipy-1.18.1 | f64 | cpu | gamma.sf | `stats.gamma.sf(scale) = stats.make_distribution(gamma)*scale.ccdf` | 0/385 | 0 | 13.7 |
-| scipy-1.18.1 | f64 | cpu | laplace.cdf | `stats.laplace.cdf(loc,scale)` | 0/33 | 0 | 15.0 |
-| scipy-1.18.1 | f64 | cpu | laplace.ppf | `stats.laplace.ppf(loc,scale)` | 0/36 | 0 | 15.0 |
-| scipy-1.18.1 | f64 | cpu | laplace.sf | `stats.laplace.sf(loc,scale)` | 0/33 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | laplace.cdf | `stats.laplace.cdf(loc,scale) = stats.make_distribution(laplace)*scale+loc.cdf` | 0/33 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | laplace.ppf | `stats.laplace.ppf(loc,scale) = stats.make_distribution(laplace)*scale+loc.icdf` | 0/36 | 0 | 15.0 |
+| scipy-1.18.1 | f64 | cpu | laplace.sf | `stats.laplace.sf(loc,scale) = stats.make_distribution(laplace)*scale+loc.ccdf` | 0/33 | 0 | 15.0 |
 | scipy-1.18.1 | f64 | cpu | norm.cdf | `stats.norm.cdf(loc,scale)` | 0/432 | 0 | 12.9 |
 | scipy-1.18.1 | f64 | cpu | norm.logcdf | `special.log_ndtr = stats.norm.logcdf` | 0/197 | 0 | 13.2 |
 | scipy-1.18.1 | f64 | cpu | norm.logcdf | `stats.Normal.logcdf` | 0/197 | 0 | 13.2 |

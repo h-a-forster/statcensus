@@ -72,14 +72,30 @@ def _quiet(fn):
     return call
 
 
+_MADE = {}
+
+
+def _make_cls(stats, fam):
+    """Cached ``stats.make_distribution(getattr(stats, fam))``, or None if absent."""
+    make = getattr(stats, "make_distribution", None)
+    if make is None:
+        return None
+    key = (id(stats), fam)
+    cls = _MADE.get(key)
+    if cls is None:
+        cls = make(getattr(stats, fam))
+        _MADE[key] = cls
+    return cls
+
+
 def _new_infra(stats, fam, shape_args):
     """The new-infrastructure object, or None when the release does not have it."""
     if fam == "norm":
         return getattr(stats, "Normal", None) and stats.Normal(mu=0.0, sigma=1.0)
-    make = getattr(stats, "make_distribution", None)
-    if make is None:
+    cls = _make_cls(stats, fam)
+    if cls is None:
         return None
-    return make(getattr(stats, fam))(**shape_args)
+    return cls(**shape_args)
 
 
 def _battery4(stats, special, fam, fn, a):
@@ -109,9 +125,9 @@ def _battery4(stats, special, fam, fn, a):
             "stats.gamma.%s(scale)" % fn,
             _quiet(lambda: getattr(stats.gamma, fn)(arg, a["shape"], scale=a["scale"])),
         )
-        make = getattr(stats, "make_distribution", None)
-        if make is not None:
-            d = make(stats.gamma)(a=a["shape"]) * a["scale"]
+        cls = _make_cls(stats, "gamma")
+        if cls is not None:
+            d = cls(a=a["shape"]) * a["scale"]
             yield (
                 "stats.make_distribution(gamma)*scale.%s" % NEW[fn],
                 _quiet(lambda: getattr(d, NEW[fn])(arg)),
@@ -121,11 +137,25 @@ def _battery4(stats, special, fam, fn, a):
             "stats.expon.%s(scale)" % fn,
             _quiet(lambda: getattr(stats.expon, fn)(arg, scale=a["scale"])),
         )
+        cls = _make_cls(stats, "expon")
+        if cls is not None:
+            d = cls() * a["scale"]
+            yield (
+                "stats.make_distribution(expon)*scale.%s" % NEW[fn],
+                _quiet(lambda: getattr(d, NEW[fn])(arg)),
+            )
     elif fam in ("cauchy", "laplace"):
         yield (
             "stats.%s.%s(loc,scale)" % (fam, fn),
             _quiet(lambda: getattr(getattr(stats, fam), fn)(arg, loc=a["loc"], scale=a["scale"])),
         )
+        cls = _make_cls(stats, fam)
+        if cls is not None:
+            d = cls() * a["scale"] + a["loc"]
+            yield (
+                "stats.make_distribution(%s)*scale+loc.%s" % (fam, NEW[fn]),
+                _quiet(lambda: getattr(d, NEW[fn])(arg)),
+            )
     elif (fam, fn) == ("binom", "logpmf"):
         yield "stats.binom.logpmf", _quiet(lambda: stats.binom.logpmf(a["k"], a["n"], a["p"]))
         if getattr(stats, "Binomial", None) is not None:

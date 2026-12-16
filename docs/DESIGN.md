@@ -253,7 +253,7 @@ Adapters (`src/statcensus/targets/adapters/`):
 
 | Adapter | Formats, devices | APIs |
 |---|---|---|
-| `scipy_` | binary64 CPU (binary32 for StRD only) | `scipy.stats` distribution methods (log methods included), `special.log_ndtr`, the new infrastructure (`stats.Normal`, `stats.Binomial`, `stats.make_distribution` of t, chi2, F, beta, gamma), `binomtest(...).proportion_ci` (given the level itself, table v2), `fisher_exact`, `wilcoxon`, `mannwhitneyu`, `kstwo` |
+| `scipy_` | binary64 CPU (binary32 for StRD only) | `scipy.stats` distribution methods (log methods included), `special.log_ndtr`, the new infrastructure (`stats.Normal`, `stats.Binomial`, `stats.make_distribution` of t, chi2, F, beta, gamma, expon, cauchy, laplace), `binomtest(...).proportion_ci` (given the level itself, table v2), `fisher_exact`, `wilcoxon`, `mannwhitneyu`, `kstwo` |
 | `statsmodels_` | binary64 CPU | `proportion_confint(method='beta')`, `binom_test` tails; OLS for StRD |
 | `torch_` | all four formats; CPU and CUDA | `distributions.Normal/Chi2`, `special.ndtr/ndtri/gammainc/gammaincc/log_ndtr`; battery 4: `log_prob` of StudentT, Chi2, FisherSnedecor, Beta, Gamma, Binomial, Poisson; `cdf`/`icdf` of Gamma, Exponential, Cauchy, Laplace where defined |
 | `jax_` | all four formats; CPU (GPU needs a CUDA jaxlib: Linux only) | every `jax.scipy.stats` method that exists in the release |

@@ -212,6 +212,14 @@ function done_pairs(path)
     return pairs, complete
 end
 
+"Version of a loaded (possibly indirect) dependency, or nothing."
+function loaded_pkgversion(name::AbstractString)
+    for (pkgid, mod) in Base.loaded_modules
+        pkgid.name == name && return pkgversion(mod)
+    end
+    return nothing
+end
+
 function main(args)
     a = parse_args(args)
     isempty(a["tasks"]) || (println(stderr, "julia runner: no StRD tasks"); exit(2))
@@ -231,6 +239,10 @@ function main(args)
             "StatsFuns" => jstr(string(pkgversion(StatsFuns))),
             "SpecialFunctions" => jstr(string(pkgversion(SpecialFunctions))),
         )
+        rmath_jll = loaded_pkgversion("Rmath_jll")
+        if rmath_jll !== nothing
+            versions["Rmath_jll"] = jstr(string(rmath_jll))
+        end
         os = Sys.iswindows() ? "Windows" : Sys.islinux() ? "Linux" : Sys.isapple() ? "Darwin" : string(Sys.KERNEL)
         meta = Dict(
             "contract" => string(CONTRACT),

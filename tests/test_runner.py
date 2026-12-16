@@ -129,8 +129,12 @@ ROUTES = {  # one point per battery 4 family pattern -> the SciPy APIs it must r
     "beta.logpdf(a=2.0;b=5.0;x=0.3)": {"stats.beta.logpdf", "stats.make_distribution(beta).logpdf"},
     "gamma.isf(shape=2.5;scale=4.0;p=0.05)": {
         "stats.gamma.isf(scale)", "stats.make_distribution(gamma)*scale.iccdf"},
-    "expon.logcdf(scale=0.125;x=0.001)": {"stats.expon.logcdf(scale)"},
-    "laplace.ppf(loc=-3.5;scale=0.25;p=0.975)": {"stats.laplace.ppf(loc,scale)"},
+    "expon.logcdf(scale=0.125;x=0.001)": {
+        "stats.expon.logcdf(scale)", "stats.make_distribution(expon)*scale.logcdf"},
+    "cauchy.cdf(loc=-2.0;scale=0.5;x=0.0)": {
+        "stats.cauchy.cdf(loc,scale)", "stats.make_distribution(cauchy)*scale+loc.cdf"},
+    "laplace.ppf(loc=-3.5;scale=0.25;p=0.975)": {
+        "stats.laplace.ppf(loc,scale)", "stats.make_distribution(laplace)*scale+loc.icdf"},
     "binom.logpmf(n=20;p=0.25;k=5)": {"stats.binom.logpmf", "stats.Binomial.logpmf"},
     "poisson.logpmf(mu=3.0;k=2)": {"stats.poisson.logpmf"},
 }  # fmt: skip
@@ -250,3 +254,37 @@ def test_scipy_and_statsmodels_skip_battery_6_derivatives():
         for pid in pids:
             v = make_vector(parse_id(pid), "binary64", enclose_point(parse_id(pid)))
             assert list(ad.apis(v.function, decode_args(v.args), ctx)) == [], (adapter_file, pid)
+
+
+def test_julia_runner_records_rmath_jll_version(tmp_path):
+    """Distributions.jl runner records the indirect Rmath_jll version in meta.versions."""
+    import pytest
+
+    cfg = envs.load_config()
+    dist_env = next(e for e in envs.environments(cfg) if e.runner == "julia")
+    try:
+        cmd = envs.runner_command(dist_env)
+    except FileNotFoundError:
+        pytest.skip("pinned Julia not installed")
+
+    pid = "norm.cdf(x=0.0)"
+    v = make_vector(parse_id(pid), "binary64", enclose_point(parse_id(pid)))
+    vfile = tmp_path / "v.csv"
+    write_vectors(vfile, [v])
+    out = tmp_path / "out.jsonl"
+    f = envs.run_target(
+        cmd,
+        vfile,
+        out,
+        "binary64",
+        "cpu",
+        target=dist_env.name,
+        vectors_sha256="x",
+        runner="julia",
+        log=lambda m: None,
+    )
+    meta, rows, complete = read_results(out)
+    assert complete and f == {"timeouts": 0, "crashes": 0}
+    assert meta["versions"].get("Rmath_jll"), meta["versions"]
+    assert len(rows) == 1
+    assert score_row(rows[0], v, "binary64").status == "correct"

@@ -107,7 +107,7 @@ Log tails, log densities, and distribution objects on the `dists` set across CPU
 | JAX | 0.12.0.1 | f64 | cpu | 577/2635 | 0.0 | 111/2155 | 5.0 | 26/1457 | 7.6 | 0 |
 | PyTorch | 2.15.0 | f64 | cpu | 0/426 | 13.1 | 95/2477 | 5.1 | 250/1415 | 0.0 | 0 |
 | PyTorch | 2.15.0+cu132 | f64 | cuda | 0/426 | 13.1 | 88/2477 | 5.1 | 210/1415 | 0.0 | 0 |
-| SciPy | 1.18.1 | f64 | cpu | 996/10113 | 0.0 | 43/2477 | 7.1 | 0/2366 | 12.9 | 0 |
+| SciPy | 1.18.1 | f64 | cpu | 996/10158 | 0.0 | 43/2477 | 7.1 | 0/2366 | 12.9 | 0 |
 | TFP | 0.25.0 (TF 2.21.0) | f64 | cpu | 802/4135 | 0.0 | 22/2155 | 7.7 | 104/1946 | 0.0 | 0 |
 | JAX | 0.12.0.1 | f32 | cpu | 560/2635 | 0.0 | 66/1734 | 0.0 | 26/1441 | 0.0 | 0 |
 | PyTorch | 2.15.0 | f32 | cpu | 0/426 | 5.3 | 76/2056 | 0.0 | 183/1393 | 0.0 | 0 |
@@ -124,7 +124,7 @@ Log tails, log densities, and distribution objects on the `dists` set across CPU
 
 The `dists` set: log tails (`logcdf`, `logsf`) and log densities at battery 1's parameters, deep tails included, where the reference is the log of the Arb ball itself (a real number with relative digits even where the probability underflows every format); gamma, exponential, Cauchy and Laplace objects; binomial and Poisson log pmfs. Libraries cover different functions, so a row is not a ranking. Per function and API: the battery 4 table of `results/scoreboard.md` and `results/census.csv` (set `dists`).
 
-- Log tails (`logcdf`, `logsf`, binary64, `dists` set): wrong at Distributions.jl 338 of 4999 (165 of them 0 or -inf); JAX 577 of 2635 (419 of them 0 or -inf); PyTorch 0 of 426 (0 of them 0 or -inf); SciPy 996 of 10113 (742 of them 0 or -inf); TFP 802 of 4135 (552 of them 0 or -inf). At every such point the true log is finite and nonzero; 0 and -inf are what the log of a probability rounded to 1 or 0 returns.
+- Log tails (`logcdf`, `logsf`, binary64, `dists` set): wrong at Distributions.jl 338 of 4999 (165 of them 0 or -inf); JAX 577 of 2635 (419 of them 0 or -inf); PyTorch 0 of 426 (0 of them 0 or -inf); SciPy 996 of 10158 (742 of them 0 or -inf); TFP 802 of 4135 (552 of them 0 or -inf). At every such point the true log is finite and nonzero; 0 and -inf are what the log of a probability rounded to 1 or 0 returns.
 - `t.logpdf` at df 1e8 and 1e10, where `lgamma((df+1)/2) - lgamma(df/2)` cancels if computed as written, worst digits in binary64: Distributions.jl 5.0 (`logpdf(TDist)`); JAX 5.0 (`scipy.stats.t.logpdf`); PyTorch 5.1 (`distributions.StudentT.log_prob`); SciPy 14.8 (`stats.make_distribution(t).logpdf = stats.t.logpdf`); TFP 14.7 (`StudentT.log_prob`).
 - On the `dists` set in binary64, PyTorch's `gamma.cdf` and `gamma.sf` are wrong at 40 of 770 evaluations on the CPU against 0 of 770 on CUDA (the same CPU-only `gammainc` defect, pytorch#204127).
 
