@@ -1,5 +1,28 @@
 # statcensus
 
+**In plain English:** When data scientists or machine-learning engineers compute a p-value, a probability, or a quantile, they trust libraries like SciPy, PyTorch, JAX, TensorFlow Probability, and Julia's Distributions.jl to get the math right. In reality, subtle rounding and formula bugs can quietly lose several digits of accuracy—or return infinity or zero when the true answer is finite—without ever raising an error. Comparing a CPU against a GPU won't catch a bug both devices share, and checking one floating-point library against another cannot prove which one is right.
+
+`statcensus` computes guaranteed mathematical intervals around the true answer for every test input and counts how often popular statistical and ML libraries fall outside their allowed precision tolerance across `binary64`, `binary32`, `binary16`, and `bfloat16` on CPU and CUDA:
+- **Wide gaps across libraries:** On shared `binary64` random inputs, Distributions.jl has zero certified errors and SciPy has almost none, while TensorFlow Probability misses a couple percent and PyTorch misses nearly a fifth of evaluations.
+- **Hidden tail and precision bugs:** Deep log-tail functions frequently collapse to zero or negative infinity when the true log-probability is finite, and several defects affect everyday inputs without any warning.
+- **Real upstream fixes:** The audit has already surfaced five upstream bug reports across SciPy, Distributions.jl, PyTorch, JAX, and TensorFlow Probability, including a Distributions.jl fix merged within hours.
+
+<details>
+<summary>Key terms (plain English)</summary>
+
+- **Floating-point precision (`binary64`, `binary32`, `binary16`, `bfloat16`):** Different ways computers store decimal numbers using more or fewer bits; fewer bits run faster on ML hardware but hold fewer accurate digits.
+- **Arb ball arithmetic:** A high-precision calculation method that outputs a guaranteed interval (a "ball") proven to contain the exact mathematical answer, rather than a single rounded guess.
+- **Certified wrong:** An output proven to lie farther from the true mathematical value than the format's allowed rounding tolerance, with no ambiguity from the reference itself.
+- **LRE (Log Relative Error):** Roughly how many leading significant digits of a library's answer are correct—higher is better, and zero means not even the first digit is right.
+- **Survival function (`sf`) and log-tail (`logcdf`, `logsf`):** Functions that measure extreme tail probabilities (or their logarithms) directly, avoiding the precision loss of subtracting a probability close to one from one.
+- **Quantile (`ppf` / `icdf`):** The inverse of a cumulative distribution function: given a target probability, it returns the cutoff value below which that fraction of outcomes falls.
+
+</details>
+
+---
+
+## Technical Overview
+
 **Certified numerical accuracy for statistical and ML libraries — across releases, precisions, and devices.**
 
 Statistical pipelines, scientific code, and ML frameworks rely on the same distribution and
